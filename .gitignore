@@ -8,4 +8,6 @@ target/
 .env
 .env.local
 deploy/data/
+web/test-results/
+web/playwright-report/
 

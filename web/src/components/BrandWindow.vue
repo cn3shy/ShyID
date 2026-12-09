@@ -12,7 +12,7 @@
 
 <style scoped>
 .brand-foot {
-  color: #a98d96;
+  color: #c99cab;
   font-size: 12px;
 }
 </style>

@@ -32,7 +32,8 @@
 - [x] S1-M1-14 账户最小页（名片编辑、安全、登录设备；撤销单台 / 全部）
 - [x] S1-M1-15 管理台 shell（208px 导航 + 概览 / 用户 / 应用 / 客户端 / 邀请码 / 审计 / 设置占位）
 - [~] S1-M1-16 Compose 与镜像（Containerfile / compose.yaml / compose.dev.yaml 已写；本机无 Podman，未实际构建）
-- [~] S1-M1-17 M1 测试与 CI（后端 7 个测试通过；前端 build 通过；CI 未接）
+- [x] S1-M1-17 M1 测试（后端 7 个测试通过；前端 `vue-tsc + vite build` 通过；Playwright 冒烟 1 个通过）
+  - [ ] CI workflow（待接 GitHub Actions）
 - [ ] S1-M1-18 M1 验收（S1-M2 OIDC / 管理台最小集 / demo 客户端仍待完成）
 
 ## 已验证命令
@@ -52,6 +53,8 @@ $env:Path = 'C:\DEV\jdk\jdk21\bin;' + $env:Path
 - 同一用户两个会话：设备列表 2 条；撤销另一台 204，另一台再访问 401；撤销全部其他会话 204。
 - 登录后旧 CSRF token 被清除；SPA 必须重新 `GET /api/v1/csrf`。
 - 响应头：CSP / X-Frame-Options DENY / Referrer-Policy / Permissions-Policy / nosniff；本地无 HSTS、无 Secure Cookie（生产开启）。
+- 前端：`vue-tsc + vite build` 通过；Playwright（本机 Chrome）验证登录页渲染、品牌句、邀请码入口和错误提示。
+- 视觉：粉雾底 + 墨梅品牌窗 + 霓粉光点 + 绛玫瑰主按钮；截图在 `server-java/target/login2.png`（构建产物，不提交）。
 
 ## 备注
 

@@ -67,8 +67,25 @@ button {
   justify-content: space-between;
   overflow: hidden;
   padding: var(--space-8) var(--space-7);
-  background: var(--color-ink);
-  color: var(--color-mist);
+  background: linear-gradient(160deg, #3a1f2b 0%, var(--color-ink) 55%, #22151c 100%);
+  color: #fff4f6;
+}
+
+.brand-window::before {
+  content: "";
+  position: absolute;
+  left: -160px;
+  top: 14%;
+  width: 540px;
+  height: 540px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(217, 85, 126, 0.3), rgba(217, 85, 126, 0) 68%);
+  pointer-events: none;
+}
+
+.brand-window > * {
+  position: relative;
+  z-index: 1;
 }
 
 .brand-window a {
@@ -102,7 +119,7 @@ button {
 
 .brand-sub {
   max-width: 30ch;
-  color: #d9c4cb;
+  color: #e6c9d2;
   font-size: 15px;
   line-height: 1.8;
 }
@@ -132,7 +149,9 @@ button {
   align-items: center;
   justify-content: center;
   padding: var(--space-8) var(--space-5);
-  background: var(--color-surface);
+  background:
+    radial-gradient(900px 420px at 85% -10%, rgba(217, 85, 126, 0.11), transparent 62%),
+    var(--color-surface);
 }
 
 .form-panel {
@@ -221,12 +240,12 @@ button {
 }
 
 .btn-primary {
-  background: var(--color-ink);
-  color: var(--color-mist);
+  background: var(--color-rose);
+  color: #fff7fa;
 }
 
 .btn-primary:hover {
-  background: #3b2631;
+  background: #7f2f4e;
 }
 
 .btn-beacon {
