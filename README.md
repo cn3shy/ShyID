@@ -48,13 +48,9 @@ podman compose -f deploy/compose.dev.yaml up -d
 # 然后在环境里设置 DB_HOST=127.0.0.1 DB_PORT=13306
 ```
 
-```sql
--- 方式二：使用已有 MySQL 实例
-CREATE DATABASE IF NOT EXISTS shyid
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE USER IF NOT EXISTS 'shyid'@'localhost' IDENTIFIED BY 'shyid';
-GRANT ALL PRIVILEGES ON shyid.* TO 'shyid'@'localhost';
-FLUSH PRIVILEGES;
+```bash
+# 方式二：使用已有 MySQL 实例，执行根目录的 init.sql
+mysql -u root -p < init.sql
 ```
 
 本机曾使用的便携 MySQL 数据目录已在验证完成后清理；README 不再依赖本机固定路径。
