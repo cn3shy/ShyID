@@ -32,9 +32,24 @@
 - [x] S1-M1-14 账户最小页（名片编辑、安全、登录设备；撤销单台 / 全部）
 - [x] S1-M1-15 管理台 shell（208px 导航 + 概览 / 用户 / 应用 / 客户端 / 邀请码 / 审计 / 设置占位）
 - [~] S1-M1-16 Compose 与镜像（Containerfile / compose.yaml / compose.dev.yaml 已写；本机无 Podman，未实际构建）
-- [x] S1-M1-17 M1 测试（后端 7 个测试通过；前端 `vue-tsc + vite build` 通过；Playwright 冒烟 1 个通过）
+- [x] S1-M1-17 M1 测试（后端 7 个测试通过；前端 `vue-tsc + vite build` 通过；Playwright 3 个通过）
   - [ ] CI workflow（待接 GitHub Actions）
 - [ ] S1-M1-18 M1 验收（S1-M2 OIDC / 管理台最小集 / demo 客户端仍待完成）
+
+## S1-M2 进度
+
+- [x] V4 apps / app_clients；管理端创建应用 / 客户端；secret 一次性；禁用 fail-closed
+- [x] token `app_id` claim；ID token 基础 claims（name / preferred_username / email 按 scope）
+- [x] consent 服务端页 + 用户「已停靠」列表 / 撤销授权
+- [x] refresh token family 重用检测（旧 refresh 重放撤销整条链）
+- [x] 管理端 users（搜索 / 禁用级联 / 角色 / 临时密码）
+- [x] 管理端 invites（生成 / 列表 / 停用 / 删除）
+- [x] 管理端 dashboard / audit / settings
+- [x] 管理台前端页面接入真实 API
+- [x] demo-client BFF + `docs/integration/oidc-quickstart.md`；Playwright 第三方登录通过
+- [ ] MFA / TOTP（可顺延到 S2 前）
+- [ ] S1 完整安全验收清单（§10.11 会话 / CSRF / CORS / CSP / OIDC / secret）
+- [ ] Podman Compose 实机启动（本机未安装 Podman）
 
 ## 已验证命令
 

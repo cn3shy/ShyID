@@ -14,6 +14,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
@@ -48,7 +49,9 @@ public class SecurityConfig {
                                             CsrfTokenRepository csrfTokenRepository,
                                             CsrfTokenRequestHandler csrfTokenRequestHandler,
                                             AbsoluteSessionTimeoutFilter absoluteSessionTimeoutFilter,
-                                            NoStoreFilter noStoreFilter) throws Exception {
+                                            NoStoreFilter noStoreFilter,
+                                            RequestCache requestCache) throws Exception {
+        http.requestCache(cache -> cache.requestCache(requestCache));
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/healthz", "/api/v1/csrf",
                         "/api/v1/auth/login", "/api/v1/auth/register",

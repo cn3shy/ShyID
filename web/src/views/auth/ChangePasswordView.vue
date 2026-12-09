@@ -23,9 +23,17 @@ async function submit() {
     await auth.changePassword(form.currentPassword, form.newPassword)
     const returnTo = sessionStorage.getItem('shyid.returnTo')
     sessionStorage.removeItem('shyid.returnTo')
-    await router.push(
-      returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/me',
-    )
+    const safe =
+      returnTo &&
+      returnTo.startsWith('/') &&
+      !returnTo.startsWith('//') &&
+      !returnTo.startsWith('/api/') &&
+      !returnTo.startsWith('/oauth2/consent')
+    if (safe && (returnTo.startsWith('/oauth2/') || returnTo.startsWith('/connect/'))) {
+      window.location.assign(returnTo)
+    } else {
+      await router.push(safe ? returnTo : '/me')
+    }
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '改密没有成功，请稍后再试。'
   } finally {

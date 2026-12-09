@@ -121,12 +121,13 @@ public class AuthService {
             return null;
         }
         if (redirectUrl.startsWith("/") && !redirectUrl.startsWith("//")) {
-            return redirectUrl;
+            return isSpaReturnTo(redirectUrl) ? redirectUrl : null;
         }
         try {
             java.net.URI uri = java.net.URI.create(redirectUrl);
             String path = uri.getRawPath();
-            if (path == null || !path.startsWith("/") || path.startsWith("//")) {
+            if (path == null || !path.startsWith("/") || path.startsWith("//")
+                    || !isSpaReturnTo(path)) {
                 return null;
             }
             String query = uri.getRawQuery();
@@ -134,6 +135,13 @@ public class AuthService {
         } catch (IllegalArgumentException ex) {
             return null;
         }
+    }
+
+    private boolean isSpaReturnTo(String path) {
+        return !path.startsWith("/api/")
+                && !path.startsWith("/login")
+                && !path.startsWith("/register")
+                && !path.startsWith("/oauth2/consent");
     }
 
     public void logout(HttpServletRequest request, HttpServletResponse response) {

@@ -47,3 +47,77 @@ export interface ApiErrorBody {
   message: string
   requestId: string
 }
+
+export interface PageResponse<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface DashboardStats {
+  users: number
+  apps: number
+  clients: number
+}
+
+export interface AdminUser {
+  id: string
+  username: string
+  displayName: string
+  role: Role
+  status: 'ACTIVE' | 'DISABLED' | 'DELETED'
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export interface AdminApp {
+  id: string
+  dockNo: string
+  name: string
+  description: string | null
+  logoUrl: string | null
+  homepageUrl: string | null
+  type: 'FIRST_PARTY' | 'THIRD_PARTY' | 'SERVICE'
+  status: 'ACTIVE' | 'DISABLED'
+  createdAt: string
+}
+
+export interface AdminClient {
+  clientId: string
+  clientName: string
+  kind: 'WEB' | 'PUBLIC' | 'SERVICE'
+  enabled: boolean
+  clientSecret: string | null
+}
+
+export interface AdminInvite {
+  codeHash: string
+  maxUses: number
+  usedCount: number
+  expiresAt: string | null
+  disabled: boolean
+  createdAt: string
+}
+
+export interface CreatedInvite {
+  code: string
+  codeHash: string
+  maxUses: number
+  expiresAt: string | null
+}
+
+export interface AuditItem {
+  id: number
+  actorUserId: string | null
+  action: string
+  targetType: string | null
+  targetId: string | null
+  ipHash: string | null
+  createdAt: string
+}
+
+export interface SettingItem {
+  key: string
+  valueJson: string
+}

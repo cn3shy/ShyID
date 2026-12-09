@@ -10,4 +10,6 @@ target/
 deploy/data/
 web/test-results/
 web/playwright-report/
+demo-client/*.log
+demo-client/*.pid
 

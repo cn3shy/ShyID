@@ -17,6 +17,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationConsentService;
 import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationConsentService;
@@ -47,7 +48,8 @@ public class AuthorizationServerConfig {
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
     SecurityFilterChain authorizationServerSecurityFilterChain(
-            HttpSecurity http, CsrfTokenRepository csrfTokenRepository) throws Exception {
+            HttpSecurity http, CsrfTokenRepository csrfTokenRepository,
+            RequestCache requestCache) throws Exception {
         OAuth2AuthorizationServerConfigurer authorizationServerConfigurer =
                 new OAuth2AuthorizationServerConfigurer();
         http.securityMatcher(authorizationServerConfigurer.getEndpointsMatcher())
@@ -55,6 +57,7 @@ public class AuthorizationServerConfig {
                         .oidc(Customizer.withDefaults())
                         .authorizationEndpoint(endpoint -> endpoint.consentPage("/oauth2/consent")));
         http.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository));
+        http.requestCache(cache -> cache.requestCache(requestCache));
         http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
         http.exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
                 new LoginUrlAuthenticationEntryPoint("/login"),

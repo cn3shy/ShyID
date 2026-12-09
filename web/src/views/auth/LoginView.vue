@@ -13,14 +13,26 @@ const error = ref('')
 const submitting = ref(false)
 
 function redirectTarget(): string {
-  const value = route.query.redirect
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
-    ? value
-    : '/me'
+  return localPath(typeof route.query.redirect === 'string' ? route.query.redirect : null) ?? '/me'
 }
 
 function localPath(value: string | null): string | null {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : null
+  if (!value || !value.startsWith('/') || value.startsWith('//')) {
+    return null
+  }
+  if (
+    value.startsWith('/api/') ||
+    value.startsWith('/login') ||
+    value.startsWith('/register') ||
+    value.startsWith('/oauth2/consent')
+  ) {
+    return null
+  }
+  return value
+}
+
+function isServerRedirect(target: string): boolean {
+  return target.startsWith('/oauth2/') || target.startsWith('/connect/')
 }
 
 async function submit() {
@@ -34,6 +46,8 @@ async function submit() {
         sessionStorage.setItem('shyid.returnTo', target)
       }
       await router.push('/change-password')
+    } else if (isServerRedirect(target)) {
+      window.location.assign(target)
     } else {
       await router.push(target)
     }

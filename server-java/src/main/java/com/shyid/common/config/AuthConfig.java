@@ -51,6 +51,11 @@ public class AuthConfig {
 
     @Bean
     RequestCache requestCache() {
-        return new HttpSessionRequestCache();
+        HttpSessionRequestCache cache = new HttpSessionRequestCache();
+        // API 401s must not overwrite the OIDC authorization request saved by a
+        // browser navigation. Only SPA/OIDC navigation is replayed after login.
+        cache.setRequestMatcher(request -> !request.getRequestURI().startsWith("/api/")
+                && !request.getRequestURI().startsWith("/internal/"));
+        return cache;
     }
 }

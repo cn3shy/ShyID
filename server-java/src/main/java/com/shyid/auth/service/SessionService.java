@@ -48,6 +48,12 @@ public class SessionService {
         auditService.record(userId, "session.revoked", "SESSION", sessionId, null, null);
     }
 
+    public void revokeAll(String userId) {
+        Map<String, ? extends Session> sessions = sessionRepository.findByPrincipalName(userId);
+        sessions.keySet().forEach(sessionRepository::deleteById);
+        auditService.record(userId, "session.revoked_all", "USER", userId, null, null);
+    }
+
     public void revokeOthers(String userId, HttpServletRequest request) {
         recentAuthenticationGuard.require(request);
         String currentId = currentSessionId(request);

@@ -13,3 +13,47 @@ test('login page renders and surfaces invalid credentials', async ({ page }) => 
 
   await expect(page.getByRole('alert')).toContainText('用户名或密码不正确')
 })
+
+test('demo BFF completes the ShyID login flow', async ({ page }) => {
+  const password = process.env.SHYID_E2E_OWNER_PASSWORD ?? 'OwnerPass12345'
+
+  await page.goto('http://localhost:3000/')
+  await page.getByRole('link', { name: '使用 ShyID 登录' }).click()
+
+  await expect(page).toHaveURL(/localhost:8088\/login/)
+  await page.getByLabel('用户名').fill('owner')
+  await page.getByLabel('密码').fill(password)
+  await page.getByRole('button', { name: '登录 ShyID' }).click()
+
+  await page.waitForURL(
+    (url) => url.pathname === '/oauth2/consent' || url.origin === 'http://localhost:3000',
+    { timeout: 10_000 },
+  )
+  if (page.url().includes('/oauth2/consent')) {
+    await page.getByRole('button', { name: '允许停靠' }).click()
+  }
+
+  await expect(page).toHaveURL(/localhost:3000\/$/)
+  await expect(page.getByRole('heading', { name: '已使用 ShyID 登录' })).toBeVisible()
+  await expect(page.getByText('app_id')).toBeVisible()
+})
+
+test('owner signs in and opens the admin console', async ({ page }) => {
+  const password = process.env.SHYID_E2E_OWNER_PASSWORD ?? 'OwnerPass12345'
+
+  await page.goto('/login')
+  await page.getByLabel('用户名').fill('owner')
+  await page.getByLabel('密码').fill(password)
+  await page.getByRole('button', { name: '登录 ShyID' }).click()
+
+  await expect(page).toHaveURL(/\/me$/)
+  await expect(page.getByRole('heading', { name: /^我的 ShyID ·/ })).toBeVisible()
+
+  await page.getByRole('link', { name: '管理台' }).click()
+  await expect(page).toHaveURL(/\/admin\/dashboard$/)
+  await expect(page.getByRole('heading', { name: '概览' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Shy友（用户）' }).click()
+  await expect(page.getByRole('heading', { name: 'Shy友（用户）' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'owner' }).first()).toBeVisible()
+})
