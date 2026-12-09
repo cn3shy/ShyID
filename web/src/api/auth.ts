@@ -1,9 +1,9 @@
 import { get, patch, post } from './http'
-import type { Me, RegisterResponse } from './types'
+import type { LoginResponse, Me, RegisterResponse } from './types'
 
 export const authApi = {
   login(username: string, password: string) {
-    return post<Me>('/api/v1/auth/login', { username, password })
+    return post<LoginResponse>('/api/v1/auth/login', { username, password })
   },
 
   register(input: {

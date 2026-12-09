@@ -52,6 +52,9 @@ $env:Path = 'C:\DEV\jdk\jdk21\bin;' + $env:Path
 - 邀请码注册 `shyfriend` → 201；登录 200；`SPRING_SESSION.PRINCIPAL_NAME` 为 user UUID，`MAX_INACTIVE_INTERVAL=604800`。
 - 同一用户两个会话：设备列表 2 条；撤销另一台 204，另一台再访问 401；撤销全部其他会话 204。
 - 登录后旧 CSRF token 被清除；SPA 必须重新 `GET /api/v1/csrf`。
+- OIDC：`/oauth2/authorize` → `/login` → consent 页 200 → approve 302（带 code）→ `/oauth2/token` 200（access + refresh + id token）→ refresh 200（新 refresh）。
+- 旧 refresh 重放返回 400 `invalid_grant`；但重放后新 refresh 仍可刷新（SAS 无令牌族撤销，自研 `RefreshTokenFamilyService` 待接）。
+- consent 页由服务端 Thymeleaf 渲染，复用粉色 token；表单含 `_csrf`，与 SAS 链共用 `CsrfTokenRepository`。
 - 响应头：CSP / X-Frame-Options DENY / Referrer-Policy / Permissions-Policy / nosniff；本地无 HSTS、无 Secure Cookie（生产开启）。
 - 前端：`vue-tsc + vite build` 通过；Playwright（本机 Chrome）验证登录页渲染、品牌句、邀请码入口和错误提示。
 - 视觉：粉雾底 + 墨梅品牌窗 + 霓粉光点 + 绛玫瑰主按钮；截图在 `server-java/target/login2.png`（构建产物，不提交）。

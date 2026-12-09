@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>停靠许可 · ShyID</title>
+  <style>
+    :root {
+      --mist: #fbe9ee;
+      --surface: #fff8fa;
+      --ink: #2c1b24;
+      --beacon: #d9557e;
+      --rose: #9b3b5f;
+      --silt: #6d5a62;
+      --line: #edd3dc;
+      --line-strong: #ddc0cb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px 16px;
+      background: var(--mist);
+      color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.75;
+    }
+    .sheet {
+      width: min(560px, 100%);
+      padding: 40px clamp(24px, 5vw, 52px);
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 600; }
+    .brand::after { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--beacon); }
+    .app { display: flex; align-items: center; gap: 14px; margin-top: 28px; }
+    .app-mark {
+      display: grid; place-items: center; width: 48px; height: 48px;
+      border-radius: 12px; background: var(--ink); color: #fff4f6; font-weight: 600;
+    }
+    h1 { margin: 12px 0 0; font-size: 24px; line-height: 1.4; font-weight: 600; }
+    h1 .accent { color: var(--rose); }
+    .lead { margin: 8px 0 0; color: var(--silt); font-size: 14px; }
+    .rule { height: 1px; margin: 24px 0; background: var(--line); }
+    .scopes { display: grid; gap: 10px; }
+    .scope { display: flex; gap: 10px; align-items: flex-start; }
+    .scope input { margin-top: 5px; accent-color: var(--rose); }
+    .scope .code { display: block; color: var(--silt); font-family: ui-monospace, monospace; font-size: 11px; }
+    .scope.required { color: var(--silt); font-size: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+    button {
+      min-height: 44px; padding: 10px 20px; border-radius: 3px;
+      border: 1px solid transparent; font: inherit; cursor: pointer;
+    }
+    .allow { background: var(--rose); color: #fff7fa; }
+    .deny { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+    .note { margin: 18px 0 0; color: var(--silt); font-size: 12px; }
+    .foot { margin-top: 26px; color: var(--silt); font-size: 12px; }
+  </style>
+</head>
+<body>
+<main class="sheet">
+  <div class="brand">ShyID</div>
+
+  <div class="app">
+    <div class="app-mark" th:text="${#strings.substring(clientName, 0, 1)}">A</div>
+    <div>
+      <h1>Shy港「<span class="accent" th:text="${clientName}">应用</span>」请求访问你的 ShyID 名片</h1>
+      <p class="lead">允许后，它可以读取下列信息；你可以随时撤销。</p>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <form method="post" th:action="@{/oauth2/authorize}">
+    <input type="hidden" name="client_id" th:value="${clientId}">
+    <input type="hidden" name="state" th:value="${state}">
+    <input type="hidden" th:name="${csrfParameterName}" th:value="${csrfToken}">
+
+    <div class="scopes">
+      <label class="scope required" th:each="scope : ${scopes}" th:if="${scope.required}">
+        <span>已包含：<span th:text="${scope.label}">使用 ShyID 登录</span></span>
+        <input type="hidden" name="scope" th:value="${scope.code}">
+      </label>
+
+      <label class="scope" th:each="scope : ${scopes}" th:if="${!scope.required}">
+        <input type="checkbox" name="scope" th:value="${scope.code}" checked>
+        <span>
+          <span th:text="${scope.label}">权限</span>
+          <span class="code" th:text="${scope.code}">scope</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="actions">
+      <button class="allow" type="submit">允许停靠</button>
+    </div>
+  </form>
+
+  <form method="post" th:action="@{/oauth2/authorize}">
+    <input type="hidden" name="client_id" th:value="${clientId}">
+    <input type="hidden" name="state" th:value="${state}">
+    <input type="hidden" th:name="${csrfParameterName}" th:value="${csrfToken}">
+    <div class="actions">
+      <button class="deny" type="submit">暂不允许</button>
+    </div>
+  </form>
+
+  <p class="note">你可以随时在「已停靠的 Shy港」中撤销这次授权。</p>
+  <p class="foot">ShyID：每个 Shy，都有自己的 Shine。</p>
+</main>
+</body>
+</html>

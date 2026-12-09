@@ -1,7 +1,6 @@
 package com.shyid.auth.controller;
 
 import com.shyid.auth.dto.SessionResponse;
-import com.shyid.auth.security.ShyIdUserPrincipal;
 import com.shyid.auth.service.SessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
@@ -26,23 +25,23 @@ public class SessionController {
     }
 
     @GetMapping
-    public List<SessionResponse> list(@AuthenticationPrincipal ShyIdUserPrincipal principal,
+    public List<SessionResponse> list(@AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
                                       HttpServletRequest request) {
-        return sessionService.list(principal.getId(), request);
+        return sessionService.list(principal.getUsername(), request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> revoke(@AuthenticationPrincipal ShyIdUserPrincipal principal,
+    public ResponseEntity<Void> revoke(@AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
                                        @PathVariable String id,
                                        HttpServletRequest request) {
-        sessionService.revoke(principal.getId(), id, request);
+        sessionService.revoke(principal.getUsername(), id, request);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/revoke-all")
-    public ResponseEntity<Void> revokeAll(@AuthenticationPrincipal ShyIdUserPrincipal principal,
+    public ResponseEntity<Void> revokeAll(@AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
                                           HttpServletRequest request) {
-        sessionService.revokeOthers(principal.getId(), request);
+        sessionService.revokeOthers(principal.getUsername(), request);
         return ResponseEntity.noContent().build();
     }
 }

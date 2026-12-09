@@ -2,8 +2,8 @@ package com.shyid.auth.service;
 
 import com.shyid.auth.dto.ChangePasswordRequest;
 import com.shyid.auth.dto.LoginRequest;
+import com.shyid.auth.dto.LoginResponse;
 import com.shyid.auth.dto.MeResponse;
-import com.shyid.auth.security.ShyIdUserPrincipal;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.config.ShyIdProperties;
 import com.shyid.common.crypto.HashUtil;
@@ -26,6 +26,8 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.savedrequest.RequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
@@ -44,23 +46,26 @@ public class AuthService {
     private final AuditService auditService;
     private final ShyIdProperties properties;
     private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
+    private final RequestCache requestCache;
 
     public AuthService(AuthenticationManager authenticationManager,
                        SecurityContextRepository securityContextRepository,
                        UserService userService,
                        AuditService auditService,
                        ShyIdProperties properties,
-                       FindByIndexNameSessionRepository<? extends Session> sessionRepository) {
+                       FindByIndexNameSessionRepository<? extends Session> sessionRepository,
+                       RequestCache requestCache) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.userService = userService;
         this.auditService = auditService;
         this.properties = properties;
         this.sessionRepository = sessionRepository;
+        this.requestCache = requestCache;
     }
 
-    public MeResponse login(LoginRequest request, HttpServletRequest httpRequest,
-                            HttpServletResponse httpResponse) {
+    public LoginResponse login(LoginRequest request, HttpServletRequest httpRequest,
+                               HttpServletResponse httpResponse) {
         String ipHash = ipHash(httpRequest.getRemoteAddr());
         UsernamePasswordAuthenticationToken token =
                 UsernamePasswordAuthenticationToken.unauthenticated(
@@ -74,10 +79,12 @@ public class AuthService {
             throw exception;
         }
 
-        ShyIdUserPrincipal principal = (ShyIdUserPrincipal) authentication.getPrincipal();
+        org.springframework.security.core.userdetails.User principal =
+                (org.springframework.security.core.userdetails.User) authentication.getPrincipal();
+        User dbUser = userService.requireById(principal.getUsername());
         HttpSession session = httpRequest.getSession(true);
         httpRequest.changeSessionId();
-        boolean admin = UserRole.from(principal.getRole()).isAdmin();
+        boolean admin = UserRole.from(dbUser.getRole()).isAdmin();
         long idleSeconds = admin ? properties.adminIdleTimeoutSeconds() : properties.userIdleTimeoutSeconds();
         long absoluteSeconds = admin
                 ? properties.adminAbsoluteTimeoutSeconds() : properties.userAbsoluteTimeoutSeconds();
@@ -98,9 +105,35 @@ public class AuthService {
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, httpRequest, httpResponse);
 
-        userService.updateLastLogin(principal.getId());
-        auditService.record(principal.getId(), "user.login", "USER", principal.getId(), null, ipHash);
-        return userService.toMe(userService.requireById(principal.getId()));
+        userService.updateLastLogin(dbUser.getId());
+        auditService.record(dbUser.getId(), "user.login", "USER", dbUser.getId(), null, ipHash);
+
+        SavedRequest savedRequest = requestCache.getRequest(httpRequest, httpResponse);
+        String returnTo = savedRequest == null ? null : safeReturnTo(savedRequest.getRedirectUrl());
+        if (savedRequest != null) {
+            requestCache.removeRequest(httpRequest, httpResponse);
+        }
+        return new LoginResponse(userService.toMe(userService.requireById(dbUser.getId())), returnTo);
+    }
+
+    private String safeReturnTo(String redirectUrl) {
+        if (redirectUrl == null || redirectUrl.isBlank()) {
+            return null;
+        }
+        if (redirectUrl.startsWith("/") && !redirectUrl.startsWith("//")) {
+            return redirectUrl;
+        }
+        try {
+            java.net.URI uri = java.net.URI.create(redirectUrl);
+            String path = uri.getRawPath();
+            if (path == null || !path.startsWith("/") || path.startsWith("//")) {
+                return null;
+            }
+            String query = uri.getRawQuery();
+            return query == null ? path : path + "?" + query;
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     public void logout(HttpServletRequest request, HttpServletResponse response) {

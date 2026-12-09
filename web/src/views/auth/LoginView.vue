@@ -19,15 +19,23 @@ function redirectTarget(): string {
     : '/me'
 }
 
+function localPath(value: string | null): string | null {
+  return value && value.startsWith('/') && !value.startsWith('//') ? value : null
+}
+
 async function submit() {
   error.value = ''
   submitting.value = true
   try {
-    const me = await auth.login(form.username, form.password)
-    if (me.mustChangePassword) {
+    const result = await auth.login(form.username, form.password)
+    const target = localPath(result.returnTo) ?? redirectTarget()
+    if (result.user.mustChangePassword) {
+      if (result.returnTo) {
+        sessionStorage.setItem('shyid.returnTo', target)
+      }
       await router.push('/change-password')
     } else {
-      await router.push(redirectTarget())
+      await router.push(target)
     }
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '登录没有成功，请稍后再试。'

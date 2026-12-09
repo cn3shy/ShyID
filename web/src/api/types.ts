@@ -10,6 +10,11 @@ export interface Me {
   mustChangePassword: boolean
 }
 
+export interface LoginResponse {
+  user: Me
+  returnTo: string | null
+}
+
 export interface RegisterResponse {
   id: string
   username: string

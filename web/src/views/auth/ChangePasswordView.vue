@@ -21,7 +21,11 @@ async function submit() {
   submitting.value = true
   try {
     await auth.changePassword(form.currentPassword, form.newPassword)
-    await router.push('/me')
+    const returnTo = sessionStorage.getItem('shyid.returnTo')
+    sessionStorage.removeItem('shyid.returnTo')
+    await router.push(
+      returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/me',
+    )
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '改密没有成功，请稍后再试。'
   } finally {

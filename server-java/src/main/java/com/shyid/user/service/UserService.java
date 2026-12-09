@@ -4,7 +4,6 @@ import com.shyid.auth.dto.ChangePasswordRequest;
 import com.shyid.auth.dto.MeResponse;
 import com.shyid.auth.dto.RegisterRequest;
 import com.shyid.auth.dto.UpdateProfileRequest;
-import com.shyid.auth.security.ShyIdUserPrincipal;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.error.ApiException;
 import com.shyid.user.dto.RegisterResponse;
@@ -150,8 +149,12 @@ public class UserService {
         userMapper.updateById(user);
     }
 
-    public ShyIdUserPrincipal toPrincipal(User user) {
-        return ShyIdUserPrincipal.from(user);
+    public org.springframework.security.core.userdetails.User toSecurityUser(User user) {
+        return (org.springframework.security.core.userdetails.User)
+                org.springframework.security.core.userdetails.User.withUsername(user.getId())
+                        .password(user.getPasswordHash() == null ? "" : user.getPasswordHash())
+                        .authorities("ROLE_" + user.getRole())
+                        .build();
     }
 
     public MeResponse toMe(User user) {

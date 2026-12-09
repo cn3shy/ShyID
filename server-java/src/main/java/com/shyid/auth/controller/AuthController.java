@@ -2,10 +2,10 @@ package com.shyid.auth.controller;
 
 import com.shyid.auth.dto.ChangePasswordRequest;
 import com.shyid.auth.dto.LoginRequest;
+import com.shyid.auth.dto.LoginResponse;
 import com.shyid.auth.dto.MeResponse;
 import com.shyid.auth.dto.RegisterRequest;
 import com.shyid.auth.dto.UpdateProfileRequest;
-import com.shyid.auth.security.ShyIdUserPrincipal;
 import com.shyid.auth.service.AuthService;
 import com.shyid.common.crypto.HashUtil;
 import com.shyid.user.dto.RegisterResponse;
@@ -38,9 +38,9 @@ public class AuthController {
     }
 
     @PostMapping("/auth/login")
-    public MeResponse login(@Valid @RequestBody LoginRequest request,
-                            HttpServletRequest httpRequest,
-                            HttpServletResponse httpResponse) {
+    public LoginResponse login(@Valid @RequestBody LoginRequest request,
+                               HttpServletRequest httpRequest,
+                               HttpServletResponse httpResponse) {
         return authService.login(request, httpRequest, httpResponse);
     }
 
@@ -64,23 +64,23 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public MeResponse me(@AuthenticationPrincipal ShyIdUserPrincipal principal) {
-        return authService.me(principal.getId());
+    public MeResponse me(@AuthenticationPrincipal org.springframework.security.core.userdetails.User principal) {
+        return authService.me(principal.getUsername());
     }
 
     @PatchMapping("/me")
-    public MeResponse updateMe(@AuthenticationPrincipal ShyIdUserPrincipal principal,
+    public MeResponse updateMe(@AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
                                @Valid @RequestBody UpdateProfileRequest request,
                                HttpServletRequest httpRequest) {
         String ipHash = HashUtil.sha256Hex(httpRequest.getRemoteAddr());
-        return userService.updateProfile(principal.getId(), request, ipHash);
+        return userService.updateProfile(principal.getUsername(), request, ipHash);
     }
 
     @PostMapping("/me/password")
-    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal ShyIdUserPrincipal principal,
+    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
                                                @Valid @RequestBody ChangePasswordRequest request,
                                                HttpServletRequest httpRequest) {
-        authService.changePassword(principal.getId(), request, httpRequest);
+        authService.changePassword(principal.getUsername(), request, httpRequest);
         return ResponseEntity.noContent().build();
     }
 }

@@ -11,8 +11,14 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ShyIdAuthenticationProvider implements AuthenticationProvider {
 
@@ -50,9 +56,13 @@ public class ShyIdAuthenticationProvider implements AuthenticationProvider {
         }
 
         throttleService.reset(ip, username);
-        ShyIdUserPrincipal principal = userService.toPrincipal(user);
-        return UsernamePasswordAuthenticationToken.authenticated(
-                principal, null, principal.getAuthorities());
+        org.springframework.security.core.userdetails.User principal = userService.toSecurityUser(user);
+        List<GrantedAuthority> authorities = new ArrayList<>(principal.getAuthorities());
+        authorities.add(FactorGrantedAuthority
+                .withAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY)
+                .issuedAt(Instant.now())
+                .build());
+        return UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities);
     }
 
     @Override

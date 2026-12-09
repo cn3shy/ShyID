@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { authApi } from '@/api/auth'
 import { refreshCsrf } from '@/api/csrf'
 import { ApiError } from '@/api/http'
-import type { Me } from '@/api/types'
+import type { LoginResponse, Me } from '@/api/types'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<Me | null>(null)
@@ -29,13 +29,14 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value
   }
 
-  async function login(username: string, password: string): Promise<Me> {
+  async function login(username: string, password: string): Promise<LoginResponse> {
     loading.value = true
     try {
-      user.value = await authApi.login(username, password)
+      const result = await authApi.login(username, password)
+      user.value = result.user
       loaded.value = true
       await refreshCsrf()
-      return user.value
+      return result
     } finally {
       loading.value = false
     }

@@ -55,7 +55,7 @@ public class SecurityConfig {
                         "/api/v1/auth/providers", "/api/v1/docks/**",
                         "/badges/**", "/error").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("OWNER", "ADMIN")
-                .requestMatchers("/api/**").authenticated()
+                .requestMatchers("/api/**", "/oauth2/consent").authenticated()
                 .anyRequest().permitAll());
 
         http.csrf(csrf -> csrf
