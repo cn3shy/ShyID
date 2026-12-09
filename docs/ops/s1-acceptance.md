@@ -22,11 +22,11 @@
 - [x] S1-M1-04 核心迁移 V1（MySQL 8.4.13 迁移成功）
 - [x] S1-M1-05 会话与 SAS 迁移 V2/V3（`PRIMARY_ID` / `SESSION_ID` 均 `VARCHAR(64)`；SAS 表 + refresh family 表）
 - [x] S1-M1-06 分层与 ArchUnit（controller/job/consumer 不依赖 mapper；service 禁止 raw Map 签名）
-- [ ] S1-M1-07 安全基线（Cookie / CSRF / headers / 绝对超时 / 256 位 session id）
-- [ ] S1-M1-08 本地账号与邀请码
-- [ ] S1-M1-09 会话管理
-- [ ] S1-M1-10 Redis 限流与锁定
-- [ ] S1-M1-11 审计与 requestId
+- [x] S1-M1-07 安全基线（CSP / X-Frame-Options / Referrer-Policy / Permissions-Policy / nosniff；CSRF；host-only Cookie；绝对超时；43 字符 session id）
+- [x] S1-M1-08 本地账号与邀请码（站长初始化、邀请码注册、登录 / 登出 / me / 改密；Argon2id）
+- [x] S1-M1-09 会话管理（设备列表、撤销单台、撤销全部其他会话；撤销全部要求最近认证）
+- [~] S1-M1-10 登录限流与锁定（当前用 `rate_limit_counters` 的数据库实现；Redis 滑动窗口待 Redis 运行环境就绪）
+- [x] S1-M1-11 审计与 requestId（登录 / 失败 / 改密 / 会话撤销 / 注册 / 站长初始化；`X-Request-Id`）
 - [ ] S1-M1-12 前端骨架
 - [ ] S1-M1-13 登录 / 注册 / 强制改密
 - [ ] S1-M1-14 账户最小页
@@ -43,7 +43,15 @@ $env:Path = 'C:\DEV\jdk\jdk21\bin;' + $env:Path
 .\server-java\mvnw.cmd -f server-java\pom.xml test
 ```
 
-结果：`Tests run: 4, Failures: 0, Errors: 0, Skipped: 0`。
+结果：`Tests run: 7, Failures: 0, Errors: 0, Skipped: 0`。
+
+## 手工验证（2026-12-09）
+
+- 站长 `owner` 登录 → `/api/v1/me` 200 → 登出 204 → 再访问 `/me` 401。
+- 邀请码注册 `shyfriend` → 201；登录 200；`SPRING_SESSION.PRINCIPAL_NAME` 为 user UUID，`MAX_INACTIVE_INTERVAL=604800`。
+- 同一用户两个会话：设备列表 2 条；撤销另一台 204，另一台再访问 401；撤销全部其他会话 204。
+- 登录后旧 CSRF token 被清除；SPA 必须重新 `GET /api/v1/csrf`。
+- 响应头：CSP / X-Frame-Options DENY / Referrer-Policy / Permissions-Policy / nosniff；本地无 HSTS、无 Secure Cookie（生产开启）。
 
 ## 备注
 

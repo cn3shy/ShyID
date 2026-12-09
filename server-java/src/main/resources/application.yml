@@ -22,3 +22,7 @@ shyid:
   owner:
     username: ${SHYID_OWNER_USERNAME:owner}
     password: ${SHYID_OWNER_PASSWORD:}
+  user-idle-timeout-seconds: 604800
+  user-absolute-timeout-seconds: 2592000
+  admin-idle-timeout-seconds: 1800
+  admin-absolute-timeout-seconds: 43200

@@ -13,7 +13,11 @@ public record ShyIdProperties(
         String cookieName,
         boolean cookieSecure,
         Owner owner,
-        String encryptionKey
+        String encryptionKey,
+        long userIdleTimeoutSeconds,
+        long userAbsoluteTimeoutSeconds,
+        long adminIdleTimeoutSeconds,
+        long adminAbsoluteTimeoutSeconds
 ) {
 
     public ShyIdProperties {
@@ -25,6 +29,18 @@ public record ShyIdProperties(
         }
         if (cookieName == null || cookieName.isBlank()) {
             cookieName = "SHYID_SESSION";
+        }
+        if (userIdleTimeoutSeconds <= 0) {
+            userIdleTimeoutSeconds = 7L * 24 * 60 * 60;
+        }
+        if (userAbsoluteTimeoutSeconds <= 0) {
+            userAbsoluteTimeoutSeconds = 30L * 24 * 60 * 60;
+        }
+        if (adminIdleTimeoutSeconds <= 0) {
+            adminIdleTimeoutSeconds = 30L * 60;
+        }
+        if (adminAbsoluteTimeoutSeconds <= 0) {
+            adminAbsoluteTimeoutSeconds = 12L * 60 * 60;
         }
     }
 

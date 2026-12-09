@@ -24,10 +24,11 @@ class UserMapperIntegrationTest {
     @Test
     void insertsAndFindsUserByCaseInsensitiveUsername() {
         String id = UUID.randomUUID().toString();
+        String username = "Shy" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         Instant now = Instant.now();
         User user = new User();
         user.setId(id);
-        user.setUsername("ShyFriend");
+        user.setUsername(username);
         user.setDisplayName("Shy友");
         user.setPasswordHash("{argon2}placeholder");
         user.setMustChangePassword(false);
@@ -39,10 +40,10 @@ class UserMapperIntegrationTest {
 
         assertThat(userMapper.insert(user)).isEqualTo(1);
 
-        User found = userMapper.findByUsername("shyfriend");
+        User found = userMapper.findByUsername(username.toLowerCase());
         assertThat(found).isNotNull();
         assertThat(found.getId()).isEqualTo(id);
-        assertThat(found.getUsername()).isEqualTo("ShyFriend");
+        assertThat(found.getUsername()).isEqualTo(username);
         assertThat(found.getCreatedAt()).isNotNull();
     }
 }

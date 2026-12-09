@@ -1,0 +1,76 @@
+package com.shyid.auth.controller;
+
+import com.shyid.auth.dto.ChangePasswordRequest;
+import com.shyid.auth.dto.LoginRequest;
+import com.shyid.auth.dto.MeResponse;
+import com.shyid.auth.dto.RegisterRequest;
+import com.shyid.auth.security.ShyIdUserPrincipal;
+import com.shyid.auth.service.AuthService;
+import com.shyid.common.crypto.HashUtil;
+import com.shyid.user.dto.RegisterResponse;
+import com.shyid.user.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1")
+public class AuthController {
+
+    private final AuthService authService;
+    private final UserService userService;
+
+    public AuthController(AuthService authService, UserService userService) {
+        this.authService = authService;
+        this.userService = userService;
+    }
+
+    @PostMapping("/auth/login")
+    public MeResponse login(@Valid @RequestBody LoginRequest request,
+                            HttpServletRequest httpRequest,
+                            HttpServletResponse httpResponse) {
+        return authService.login(request, httpRequest, httpResponse);
+    }
+
+    @PostMapping("/auth/logout")
+    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+        authService.logout(request, response);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/auth/register")
+    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request,
+                                                     HttpServletRequest httpRequest) {
+        String ipHash = HashUtil.sha256Hex(httpRequest.getRemoteAddr());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(userService.register(request, ipHash));
+    }
+
+    @GetMapping("/auth/providers")
+    public List<String> providers() {
+        return List.of();
+    }
+
+    @GetMapping("/me")
+    public MeResponse me(@AuthenticationPrincipal ShyIdUserPrincipal principal) {
+        return authService.me(principal.getId());
+    }
+
+    @PostMapping("/me/password")
+    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal ShyIdUserPrincipal principal,
+                                               @Valid @RequestBody ChangePasswordRequest request,
+                                               HttpServletRequest httpRequest) {
+        authService.changePassword(principal.getId(), request, httpRequest);
+        return ResponseEntity.noContent().build();
+    }
+}

@@ -1,0 +1,73 @@
+package com.shyid.auth.service;
+
+import com.shyid.auth.dto.SessionResponse;
+import com.shyid.common.audit.AuditService;
+import com.shyid.common.error.ApiException;
+import com.shyid.common.security.RecentAuthenticationGuard;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
+import org.springframework.stereotype.Service;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class SessionService {
+
+    private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
+    private final RecentAuthenticationGuard recentAuthenticationGuard;
+    private final AuditService auditService;
+
+    public SessionService(FindByIndexNameSessionRepository<? extends Session> sessionRepository,
+                          RecentAuthenticationGuard recentAuthenticationGuard,
+                          AuditService auditService) {
+        this.sessionRepository = sessionRepository;
+        this.recentAuthenticationGuard = recentAuthenticationGuard;
+        this.auditService = auditService;
+    }
+
+    public List<SessionResponse> list(String userId, HttpServletRequest request) {
+        String currentId = currentSessionId(request);
+        Map<String, ? extends Session> sessions = sessionRepository.findByPrincipalName(userId);
+        return sessions.values().stream()
+                .sorted(Comparator.comparing(Session::getCreationTime).reversed())
+                .map(session -> toResponse(session, currentId))
+                .toList();
+    }
+
+    public void revoke(String userId, String sessionId, HttpServletRequest request) {
+        Map<String, ? extends Session> sessions = sessionRepository.findByPrincipalName(userId);
+        if (!sessions.containsKey(sessionId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "session_not_found", "没有找到这个登录设备");
+        }
+        sessionRepository.deleteById(sessionId);
+        auditService.record(userId, "session.revoked", "SESSION", sessionId, null, null);
+    }
+
+    public void revokeOthers(String userId, HttpServletRequest request) {
+        recentAuthenticationGuard.require(request);
+        String currentId = currentSessionId(request);
+        Map<String, ? extends Session> sessions = sessionRepository.findByPrincipalName(userId);
+        sessions.keySet().stream()
+                .filter(id -> !id.equals(currentId))
+                .forEach(sessionRepository::deleteById);
+        auditService.record(userId, "session.revoked_all_others", "USER", userId, null, null);
+    }
+
+    private SessionResponse toResponse(Session session, String currentId) {
+        Object userAgent = session.getAttribute("shyid.userAgent");
+        return new SessionResponse(session.getId(), session.getCreationTime(),
+                session.getLastAccessedTime(),
+                userAgent instanceof String value ? value : null,
+                session.getId().equals(currentId));
+    }
+
+    private String currentSessionId(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session == null ? null : session.getId();
+    }
+}
