@@ -12,4 +12,5 @@ web/test-results/
 web/playwright-report/
 demo-client/*.log
 demo-client/*.pid
+scripts/env/
 
