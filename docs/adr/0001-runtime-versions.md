@@ -21,7 +21,7 @@
 | JUnit | Jupiter 6.0.3 | Boot 4.1.3 BOM 管理；禁止 pin 5.x |
 | Testcontainers | 2.0.5 | Boot 4.1.3 BOM 管理；2.x artifact 前缀 |
 | MyBatis-Plus | 3.5.18.1 | `mybatis-plus-spring-boot4-starter`；3.5.13 起支持 Boot 4 |
-| MySQL | 8.4.13 LTS | 本机便携实例；`utf8mb4_0900_ai_ci` |
+| MySQL | 8.4.13 LTS | 验证时使用临时便携实例（已清理）；生产用 `mysql:8.4.13`；`utf8mb4_0900_ai_ci` |
 | Jackson | 3.1.8 | Boot 4.1.3 BOM 管理；Security 7 使用 Jackson 3 |
 | Node / pnpm | 22.12+ / 12.x | 本机 Node 25 可用；生产构建用 Node 22.12+ |
 | Vite / Vue / Pinia / Naive UI | 8.3.8 / 3.5.45 / 4.1.0 / 2.45.3 | 前端稳定线；Vite 8 需 Node 22.12+ |

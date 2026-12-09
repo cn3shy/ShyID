@@ -38,22 +38,26 @@ $env:Path = 'C:\DEV\jdk\jdk21\bin;' + $env:Path
 
 健康检查：`http://localhost:8088/healthz`
 
-### 本地 MySQL（便携版）
+### 本地 MySQL
 
-本机使用 `C:\DEV\mysql` 下的 MySQL 8.4.13，不安装 Windows 服务：
+需要 MySQL 8.4（`utf8mb4` / `utf8mb4_0900_ai_ci`）。二选一：
 
-```powershell
-$mysql = 'C:\DEV\mysql\mysql-8.4.13-winx64'
-$data  = 'C:\DEV\mysql\data'
-& "$mysql\bin\mysqld.exe" --basedir="$mysql" --datadir="$data" --port=3306 --console
+```bash
+# 方式一：Podman Compose（容器端口 13306）
+podman compose -f deploy/compose.dev.yaml up -d
+# 然后在环境里设置 DB_HOST=127.0.0.1 DB_PORT=13306
 ```
 
-首次初始化（数据目录为空时）：
-
-```powershell
-& "$mysql\bin\mysqld.exe" --initialize-insecure --basedir="$mysql" --datadir="$data"
-& "$mysql\bin\mysql.exe" -u root --port=3306 -e "CREATE DATABASE IF NOT EXISTS shyid CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; CREATE USER IF NOT EXISTS 'shyid'@'localhost' IDENTIFIED BY 'shyid'; GRANT ALL PRIVILEGES ON shyid.* TO 'shyid'@'localhost'; FLUSH PRIVILEGES;"
+```sql
+-- 方式二：使用已有 MySQL 实例
+CREATE DATABASE IF NOT EXISTS shyid
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER IF NOT EXISTS 'shyid'@'localhost' IDENTIFIED BY 'shyid';
+GRANT ALL PRIVILEGES ON shyid.* TO 'shyid'@'localhost';
+FLUSH PRIVILEGES;
 ```
+
+本机曾使用的便携 MySQL 数据目录已在验证完成后清理；README 不再依赖本机固定路径。
 
 ### 前端
 

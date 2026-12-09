@@ -9,7 +9,7 @@
 | --- | --- |
 | JDK | 21.0.9（`C:\DEV\jdk\jdk21`） |
 | Maven | 3.9.16（IntelliJ 内置；仓库内 `mvnw` 已生成） |
-| MySQL | 8.4.13 便携实例（`C:\DEV\mysql`，端口 3306，`shyid` 库） |
+| MySQL | 8.4.13 临时便携实例（验证后已清理；重新验证需按 README 准备） |
 | Node / pnpm | Node 25 / pnpm 12.11.2（构建要求 Node 22.12+） |
 | 容器 | 本机暂无 Podman / Docker / WSL；Compose 验收待补 |
 
@@ -80,6 +80,7 @@ $env:Path = 'C:\DEV\jdk\jdk21\bin;' + $env:Path
 
 ## 备注
 
-- 本机使用便携 MySQL，不安装 Windows 服务；启动命令与数据目录见 `README.md` 后续补充。
+- 验证时使用临时便携 MySQL；结束后已停止进程并删除 `C:\DEV\mysql`。后续验证按 README 使用 Podman Compose 或已有 MySQL。
+- 本机未下载 / 安装 Redis；登录限流当前使用数据库兜底实现，Redis 滑动窗口待运行环境就绪。
 - `/oauth2/introspect`、`/oauth2/revoke` 已由 SAS 暴露，具体行为在 M2 验收。
 - SAS 7.1.3 没有开箱 refresh token 重用检测的结论仍待 M2 实测；V3 已预留 `oauth2_refresh_token_history`。
