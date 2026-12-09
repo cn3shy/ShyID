@@ -3,6 +3,7 @@ package com.shyid.user.service;
 import com.shyid.auth.dto.ChangePasswordRequest;
 import com.shyid.auth.dto.MeResponse;
 import com.shyid.auth.dto.RegisterRequest;
+import com.shyid.auth.dto.UpdateProfileRequest;
 import com.shyid.auth.security.ShyIdUserPrincipal;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.error.ApiException;
@@ -95,6 +96,36 @@ public class UserService {
     }
 
     @Transactional
+    public MeResponse updateProfile(String userId, UpdateProfileRequest request,
+                                    String ipHash) {
+        User user = requireById(userId);
+        if (request.displayName() != null) {
+            String displayName = request.displayName().trim();
+            if (displayName.isEmpty()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_display_name",
+                        "显示名不能为空");
+            }
+            user.setDisplayName(displayName);
+        }
+        if (request.avatarUrl() != null) {
+            String avatarUrl = request.avatarUrl().trim();
+            if (!avatarUrl.isEmpty() && !avatarUrl.startsWith("https://")) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_avatar_url",
+                        "头像地址必须是 HTTPS 链接");
+            }
+            user.setAvatarUrl(avatarUrl.isEmpty() ? null : avatarUrl);
+        }
+        if (request.bio() != null) {
+            String bio = request.bio().trim();
+            user.setBio(bio.isEmpty() ? null : bio);
+        }
+        user.setUpdatedAt(Instant.now());
+        userMapper.updateById(user);
+        auditService.record(userId, "user.profile_updated", "USER", userId, null, ipHash);
+        return toMe(user);
+    }
+
+    @Transactional
     public void changePassword(String userId, ChangePasswordRequest request, String ipHash) {
         User user = requireById(userId);
         if (user.getPasswordHash() == null
@@ -125,7 +156,7 @@ public class UserService {
 
     public MeResponse toMe(User user) {
         return new MeResponse(user.getId(), user.getUsername(), user.getDisplayName(),
-                user.getRole(), user.isMustChangePassword());
+                user.getAvatarUrl(), user.getBio(), user.getRole(), user.isMustChangePassword());
     }
 
     private void validateUsername(String username) {

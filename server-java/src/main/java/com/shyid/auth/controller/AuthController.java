@@ -4,6 +4,7 @@ import com.shyid.auth.dto.ChangePasswordRequest;
 import com.shyid.auth.dto.LoginRequest;
 import com.shyid.auth.dto.MeResponse;
 import com.shyid.auth.dto.RegisterRequest;
+import com.shyid.auth.dto.UpdateProfileRequest;
 import com.shyid.auth.security.ShyIdUserPrincipal;
 import com.shyid.auth.service.AuthService;
 import com.shyid.common.crypto.HashUtil;
@@ -16,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -64,6 +66,14 @@ public class AuthController {
     @GetMapping("/me")
     public MeResponse me(@AuthenticationPrincipal ShyIdUserPrincipal principal) {
         return authService.me(principal.getId());
+    }
+
+    @PatchMapping("/me")
+    public MeResponse updateMe(@AuthenticationPrincipal ShyIdUserPrincipal principal,
+                               @Valid @RequestBody UpdateProfileRequest request,
+                               HttpServletRequest httpRequest) {
+        String ipHash = HashUtil.sha256Hex(httpRequest.getRemoteAddr());
+        return userService.updateProfile(principal.getId(), request, ipHash);
     }
 
     @PostMapping("/me/password")

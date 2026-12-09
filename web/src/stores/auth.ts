@@ -1,0 +1,92 @@
+import { computed, ref } from 'vue'
+import { defineStore } from 'pinia'
+import { authApi } from '@/api/auth'
+import { refreshCsrf } from '@/api/csrf'
+import { ApiError } from '@/api/http'
+import type { Me } from '@/api/types'
+
+export const useAuthStore = defineStore('auth', () => {
+  const user = ref<Me | null>(null)
+  const loaded = ref(false)
+  const loading = ref(false)
+
+  const isAdmin = computed(() => user.value?.role === 'OWNER' || user.value?.role === 'ADMIN')
+
+  async function loadMe(): Promise<Me | null> {
+    if (loaded.value) {
+      return user.value
+    }
+    try {
+      user.value = await authApi.me()
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) {
+        throw error
+      }
+      user.value = null
+    } finally {
+      loaded.value = true
+    }
+    return user.value
+  }
+
+  async function login(username: string, password: string): Promise<Me> {
+    loading.value = true
+    try {
+      user.value = await authApi.login(username, password)
+      loaded.value = true
+      await refreshCsrf()
+      return user.value
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function register(input: {
+    inviteCode: string
+    username: string
+    password: string
+    displayName?: string
+  }) {
+    return authApi.register(input)
+  }
+
+  async function logout(): Promise<void> {
+    try {
+      await authApi.logout()
+    } finally {
+      user.value = null
+      loaded.value = true
+      await refreshCsrf()
+    }
+  }
+
+  async function updateProfile(input: {
+    displayName?: string
+    avatarUrl?: string | null
+    bio?: string | null
+  }): Promise<Me> {
+    user.value = await authApi.updateProfile(input)
+    return user.value
+  }
+
+  async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await authApi.changePassword(currentPassword, newPassword)
+    if (user.value) {
+      user.value = { ...user.value, mustChangePassword: false }
+    }
+    await refreshCsrf()
+  }
+
+  return {
+    user,
+    loaded,
+    loading,
+    isAdmin,
+    loadMe,
+    login,
+    register,
+    logout,
+    updateProfile,
+    changePassword,
+  }
+})

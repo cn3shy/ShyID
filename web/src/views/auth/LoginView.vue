@@ -1,0 +1,86 @@
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import AuthLayout from '@/layouts/AuthLayout.vue'
+import { ApiError } from '@/api/http'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+const form = reactive({ username: '', password: '' })
+const error = ref('')
+const submitting = ref(false)
+
+function redirectTarget(): string {
+  const value = route.query.redirect
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
+    ? value
+    : '/me'
+}
+
+async function submit() {
+  error.value = ''
+  submitting.value = true
+  try {
+    const me = await auth.login(form.username, form.password)
+    if (me.mustChangePassword) {
+      await router.push('/change-password')
+    } else {
+      await router.push(redirectTarget())
+    }
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '登录没有成功，请稍后再试。'
+  } finally {
+    submitting.value = false
+  }
+}
+</script>
+
+<template>
+  <AuthLayout>
+    <p class="form-kicker">欢迎回来，Shy友</p>
+    <h1 class="form-title">登录 ShyID</h1>
+    <p class="form-sub">一个 ShyID，停靠你所有的 Shy港。</p>
+
+    <form class="form-stack" @submit.prevent="submit">
+      <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+
+      <div class="field">
+        <label for="username">用户名</label>
+        <input
+          id="username"
+          v-model="form.username"
+          name="username"
+          autocomplete="username"
+          required
+          maxlength="24"
+        />
+      </div>
+
+      <div class="field">
+        <label for="password">密码</label>
+        <input
+          id="password"
+          v-model="form.password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          maxlength="128"
+        />
+      </div>
+
+      <button class="btn btn-primary" type="submit" :disabled="submitting">
+        {{ submitting ? '正在登录…' : '登录 ShyID' }}
+      </button>
+
+      <p class="field-hint">连续 5 次失败会锁定 15 分钟。</p>
+    </form>
+
+    <p class="exchange">
+      <span>还没有 ShyID？</span>
+      <RouterLink to="/register">用邀请码注册</RouterLink>
+    </p>
+  </AuthLayout>
+</template>

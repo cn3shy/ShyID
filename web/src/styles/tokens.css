@@ -1,0 +1,30 @@
+:root {
+  --color-mist: #fbf3f4;
+  --color-surface: #fff9fa;
+  --color-ink: #2c1b24;
+  --color-beacon: #d9557e;
+  --color-rose: #9b3b5f;
+  --color-reef: #a32e3e;
+  --color-silt: #6d5a62;
+  --color-jade: #2f6b62;
+  --color-line: #e7d8dc;
+  --color-line-strong: #d8c2c8;
+
+  --font-display: "LXGW WenKai Screen", "Noto Serif SC", "Songti SC", serif;
+  --font-ui: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "Noto Sans Mono", "Cascadia Mono", ui-monospace, monospace;
+
+  --radius-control: 3px;
+  --radius-pill: 999px;
+  --shadow-pop: 0 16px 40px rgba(44, 27, 36, 0.16);
+  --focus-ring: 0 0 0 2px var(--color-mist), 0 0 0 4px var(--color-rose);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+}

@@ -27,13 +27,13 @@
 - [x] S1-M1-09 会话管理（设备列表、撤销单台、撤销全部其他会话；撤销全部要求最近认证）
 - [~] S1-M1-10 登录限流与锁定（当前用 `rate_limit_counters` 的数据库实现；Redis 滑动窗口待 Redis 运行环境就绪）
 - [x] S1-M1-11 审计与 requestId（登录 / 失败 / 改密 / 会话撤销 / 注册 / 站长初始化；`X-Request-Id`）
-- [ ] S1-M1-12 前端骨架
-- [ ] S1-M1-13 登录 / 注册 / 强制改密
-- [ ] S1-M1-14 账户最小页
-- [ ] S1-M1-15 管理台 shell
-- [ ] S1-M1-16 Compose 与镜像
-- [ ] S1-M1-17 M1 测试与 CI
-- [ ] S1-M1-18 M1 验收
+- [x] S1-M1-12 前端骨架（Vue 3 / Vite 8 / TS / Pinia / 粉色 token；`vue-tsc + vite build` 通过）
+- [x] S1-M1-13 登录 / 注册 / 强制改密（对接真实 API；CSRF 内存持有；登录后重取）
+- [x] S1-M1-14 账户最小页（名片编辑、安全、登录设备；撤销单台 / 全部）
+- [x] S1-M1-15 管理台 shell（208px 导航 + 概览 / 用户 / 应用 / 客户端 / 邀请码 / 审计 / 设置占位）
+- [~] S1-M1-16 Compose 与镜像（Containerfile / compose.yaml / compose.dev.yaml 已写；本机无 Podman，未实际构建）
+- [~] S1-M1-17 M1 测试与 CI（后端 7 个测试通过；前端 build 通过；CI 未接）
+- [ ] S1-M1-18 M1 验收（S1-M2 OIDC / 管理台最小集 / demo 客户端仍待完成）
 
 ## 已验证命令
 
