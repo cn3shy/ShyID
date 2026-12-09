@@ -1,6 +1,6 @@
 # ShyID 实施计划
 
-> 状态：待批准
+> 状态：执行中（S1-M1 完成；S1-M2 核心完成，MFA / Podman Compose 实机 / 完整安全验收待补）
 > 基线：`design.md`（2026-12-09，已合入首轮设计评审意见）
 > 粒度：S1–S7 总计划；S1 细化到文件 / 任务级
 > 仓库：`https://github.com/cn3shy/ShyID`（`main`）
