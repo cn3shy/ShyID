@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: shyid
+  profiles:
+    default: local
+  flyway:
+    enabled: false
+  session:
+    jdbc:
+      initialize-schema: never
+
+server:
+  port: 8088
+  forward-headers-strategy: framework
+
+shyid:
+  base-url: ${SHYID_BASE_URL:http://localhost:8088}
+  issuer: ${SHYID_ISSUER:${SHYID_BASE_URL:http://localhost:8088}}
+  cookie-name: ${SHYID_COOKIE_NAME:SHYID_SESSION}
+  cookie-secure: ${SHYID_COOKIE_SECURE:false}
+  encryption-key: ${SHYID_ENCRYPTION_KEY:}
+  owner:
+    username: ${SHYID_OWNER_USERNAME:owner}
+    password: ${SHYID_OWNER_PASSWORD:}
