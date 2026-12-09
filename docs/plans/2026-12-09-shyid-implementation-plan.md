@@ -148,7 +148,7 @@ ShyID/
 1. **不存在 Spring Authorization Server 2.x GA。** 2.0 只有里程碑版本，项目已并入 Spring Security 7。实现改用 `org.springframework.security:spring-security-oauth2-authorization-server:7.1.3`，版本随 Security，而不是独立的 2.x。
 2. **SAS 支持 refresh token 轮换，但没有开箱的「重用检测 + 令牌族撤销」。** 旧 token 重放返回 `invalid_grant`，但已签发的新 token 仍可继续刷新；检测重放并撤销整条授权链需要自研。
 3. **公开客户端默认拿不到 refresh token。** 官方 PKCE 指南建议浏览器客户端走 BFF；设计 §4.4 中「公开 SPA 按需签发 refresh token」需要改为 BFF 优先，若必须支持则自研并单独评审。
-4. **Boot 4 的自动配置按模块拆分。** Flyway 必须用 `spring-boot-starter-flyway` + `flyway-mysql`；Spring Session JDBC 必须用 `spring-boot-starter-session-jdbc`，且默认 `SESSION_ID CHAR(36)` 与 256 位会话 ID 冲突，必须用 Flyway 自建 `VARCHAR(64)` 并设置 `initialize-schema=never`。
+4. **Boot 4 的自动配置按模块拆分。** Flyway 必须用 `spring-boot-starter-flyway` + `flyway-mysql`；Spring Session JDBC 必须用 `spring-boot-starter-session-jdbc`，且默认 `PRIMARY_ID` / `SESSION_ID CHAR(36)` 与 256 位会话 ID 冲突，必须用 Flyway 自建 `VARCHAR(64)` 并设置 `initialize-schema=never`。
 
 | 组件 | 建议版本 | 关键说明 | 置信度 |
 | --- | --- | --- | --- |
@@ -198,7 +198,7 @@ ShyID/
 | D1 | §2.1 | Spring Authorization Server 2.x | Security 7.1.3 内置 Authorization Server | 2.x 无 GA，已并入 Security 7 |
 | D2 | §2.1 | JUnit 5 | JUnit Jupiter 6 | Boot 4.1 管理 JUnit 6 |
 | D3 | §4.4 | 公开 SPA 按需签发 refresh token | 默认 BFF；M1-03 实测 SAS 行为后确认；若实际会签发，再决定是否恢复公开 refresh；必须支持时自研 | SAS 默认不向 public client 签发 |
-| D4 | §8.2 | Spring Session JDBC 默认 schema | 自建 `SESSION_ID VARCHAR(64)`，`initialize-schema=never` | 256 位会话 ID 超出 `CHAR(36)` |
+| D4 | §8.2 | Spring Session JDBC 默认 schema | 自建 `PRIMARY_ID` / `SESSION_ID VARCHAR(64)`，`initialize-schema=never` | 256 位会话 ID 超出 `CHAR(36)` |
 | D5 | §2.1 | Flyway（未指定 starter） | `spring-boot-starter-flyway` + `flyway-mysql` | Boot 4 自动配置拆分 |
 | D6 | §2.1 | MyBatis-Plus 3.5.13+ | 3.5.18.1（最低 3.5.13） | Boot 4.1 适配与分页依赖 |
 | D7 | §10.4 | CSRF 仅描述 SPA token | 显式 repository + request handler，禁用 `csrf.spa()` | 避免覆盖自定义 repository |
@@ -467,7 +467,7 @@ S1 = M1 + M2：
 | 版本 | 文件 | 归属切片 | 内容 |
 | --- | --- | --- | --- |
 | V1 | `V1__core_auth.sql` | S1 | `users`、`invites`、`user_mfa`、`mfa_recovery_codes`、`settings`、`audit_logs`、`rate_limit_counters`、`idempotency_keys` |
-| V2 | `V2__spring_session.sql` | S1 | `spring_session`、`spring_session_attributes`（`SESSION_ID VARCHAR(64)`） |
+| V2 | `V2__spring_session.sql` | S1 | `spring_session`、`spring_session_attributes`（`PRIMARY_ID` / `SESSION_ID` 均 `VARCHAR(64)`） |
 | V3 | `V3__oauth2_server.sql` | S1 | `oauth2_registered_client`、`oauth2_authorization`、`oauth2_authorization_consent`、`oauth2_refresh_token_history`（自研重用检测用） |
 | V4 | `V4__apps_and_clients.sql` | S1 M2 | `apps`、`app_clients` |
 | V5 | `V5__app_memberships.sql` | S2 | `app_memberships` |
@@ -493,7 +493,7 @@ S1 = M1 + M2：
 | S1-M1-02 | 后端骨架 | `server-java/pom.xml`、`mvnw`、`ShyIdApplication`、`application*.yml`、`ShyIdProperties` | local profile 启动；`GET /healthz` 200；JSON 日志含 requestId |
 | S1-M1-03 | 版本钉死 ADR | `docs/adr/0001-runtime-versions.md`、最小 SAS 冒烟测试 | Boot 4.1.3+ / Security 7.1.3 / SAS 7.1.3 / Spring Session 4.1.x / Flyway starter / MyBatis-Plus 3.5.18.1 实际编译通过；effective POM 无混版；SAS 轮换 / 重用检测 / 公开客户端 refresh 结论与 §4.1 D1–D8 勘误落 ADR |
 | S1-M1-04 | 核心迁移 V1 | `V1__core_auth.sql`、`user/model/User.java`、`mapper/UserMapper.java` | MySQL 8.4 全新库 `flyway migrate` 通过；`lower(username)` 生成列唯一索引生效；`rate_limit_counters` / `idempotency_keys` 可用；`balance` 等后续切片约束在对应切片验证 |
-| S1-M1-05 | 会话与 SAS 迁移 V2/V3 | `V2__spring_session.sql`、`V3__oauth2_server.sql`、`common/config/JacksonConfig` | 自建 Spring Session schema：`SESSION_ID VARCHAR(64)`、`PRINCIPAL_NAME` 索引、attributes 外键，`initialize-schema=never`；V3 含 `oauth2_refresh_token_history`；SAS JDBC 仓库启动成功；集成测试写入 / 读出会话与客户端；Jackson 3 下重启可反序列化 |
+| S1-M1-05 | 会话与 SAS 迁移 V2/V3 | `V2__spring_session.sql`、`V3__oauth2_server.sql`、`common/config/JacksonConfig` | 自建 Spring Session schema：`PRIMARY_ID` / `SESSION_ID` 均 `VARCHAR(64)`、`PRINCIPAL_NAME` 索引、attributes 外键，`initialize-schema=never`；V3 含 `oauth2_refresh_token_history`；SAS JDBC 仓库启动成功；集成测试写入 / 读出会话与客户端；Jackson 3 下重启可反序列化 |
 | S1-M1-06 | 分层与 ArchUnit | `common/persistence/MyBatisConfig`、`ArchitectureTest` | controller/job/consumer 不得依赖 mapper；service 签名不得出现 `Map`；测试在 CI 中失败即阻断 |
 | S1-M1-07 | 安全基线 | `common/config/SecurityConfig`、`common/security/SpaCsrfTokenRequestHandler`、`AbsoluteSessionTimeoutFilter`、`SessionIdGenerator`、`RecentAuthenticationGuard` | Cookie：`__Secure-SHYID_SESSION`、HttpOnly、Secure、SameSite=Lax、host-only、无 Max-Age；显式 CSRF repository + request handler（不用 `csrf.spa()`），同时接受 `X-CSRF-TOKEN` 与 `_csrf` 表单参数，登录后重新取 token；`lastAuthenticationAt` 支持敏感操作再认证；§10.11 会话 / CSRF / CORS / CSP / 安全头条目通过 |
 | S1-M1-08 | 本地账号 | `auth/controller/AuthController`、`auth/service/LocalAuthService`、`user/service/InviteService`、`OwnerBootstrapRunner` | 站长初始化；邀请码注册；登录 / 登出 / `/me` / 改密；首次强制改密；用户名 3–24 / 保留字 / 大小写不敏感唯一；密码 10–128、Argon2id；改密要求最近认证；失败不区分「用户不存在 / 密码错」 |

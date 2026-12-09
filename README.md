@@ -38,6 +38,23 @@ $env:Path = 'C:\DEV\jdk\jdk21\bin;' + $env:Path
 
 健康检查：`http://localhost:8088/healthz`
 
+### 本地 MySQL（便携版）
+
+本机使用 `C:\DEV\mysql` 下的 MySQL 8.4.13，不安装 Windows 服务：
+
+```powershell
+$mysql = 'C:\DEV\mysql\mysql-8.4.13-winx64'
+$data  = 'C:\DEV\mysql\data'
+& "$mysql\bin\mysqld.exe" --basedir="$mysql" --datadir="$data" --port=3306 --console
+```
+
+首次初始化（数据目录为空时）：
+
+```powershell
+& "$mysql\bin\mysqld.exe" --initialize-insecure --basedir="$mysql" --datadir="$data"
+& "$mysql\bin\mysql.exe" -u root --port=3306 -e "CREATE DATABASE IF NOT EXISTS shyid CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; CREATE USER IF NOT EXISTS 'shyid'@'localhost' IDENTIFIED BY 'shyid'; GRANT ALL PRIVILEGES ON shyid.* TO 'shyid'@'localhost'; FLUSH PRIVILEGES;"
+```
+
 ### 前端
 
 ```bash

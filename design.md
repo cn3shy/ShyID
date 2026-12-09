@@ -1341,3 +1341,29 @@ services:
 - OAuth 2.1 / OpenID Connect Core
 - Spring Security / Spring Authorization Server 文档
 - 微信开放平台 / 公众平台 / 小程序登录文档（接入时以官方最新文档为准）
+
+---
+
+## 15. 实施勘误（2026-12-09）
+
+以下为实施调研与真实构建后的勘误，原文保留，以本节为准；详细依据见 `docs/adr/0001-runtime-versions.md`。
+
+| # | 原文位置 | 勘误 |
+| --- | --- | --- |
+| D1 | §2.1 | Spring Authorization Server 无 2.x GA；改用 `spring-security-oauth2-authorization-server` 7.1.3（随 Spring Security 7.1.3） |
+| D2 | §2.1 | JUnit 5 改为 JUnit Jupiter 6.0.3（Boot 4.1.3 管理） |
+| D3 | §4.4 | 浏览器客户端默认 BFF；公开客户端默认不签发 refresh token，若必须支持则自研并单独评审 |
+| D4 | §8.2 | Spring Session `PRIMARY_ID` / `SESSION_ID` 改为 `VARCHAR(64)`，`initialize-schema=never`，由 Flyway 建表 |
+| D5 | §2.1 | Flyway 使用 `spring-boot-starter-flyway` + `flyway-mysql`，不能只加 `flyway-core` |
+| D6 | §2.1 | MyBatis-Plus 使用 `mybatis-plus-spring-boot4-starter` 3.5.18.1（最低 3.5.13） |
+| D7 | §10.4 | 不使用 `csrf.spa()`；显式配置 `CsrfTokenRepository` + `CsrfTokenRequestHandler`，同时接受 `X-CSRF-TOKEN` 与 `_csrf` 表单参数 |
+| D8 | §8.2 / §4.4 | Security 7 默认 Jackson 3；自定义 principal 需 `SecurityJacksonModules` + `PolymorphicTypeValidator` |
+
+补充实现约束：
+
+- 公开客户端不签发 refresh token；S1 的 demo client 用机密 Web / BFF。
+- `oauth2_authorization_consent.principal_name` 固定为 user UUID；登录 username 只作查找键。
+- `oauth2_authorization_consent.registered_client_id` 关联 `oauth2_registered_client.id`，不是 `client_id`。
+- `app_clients.enabled` / `apps.status` 必须让 OIDC token 请求 fail-closed。
+- S1 起所有 WEB / PUBLIC 客户端强制 `requireAuthorizationConsent(true)`。
+
