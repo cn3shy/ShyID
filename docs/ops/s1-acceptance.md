@@ -33,7 +33,7 @@
 - [x] S1-M1-15 管理台 shell（208px 导航 + 概览 / 用户 / 应用 / 客户端 / 邀请码 / 审计 / 设置占位）
 - [~] S1-M1-16 Compose 与镜像（Containerfile / compose.yaml / compose.dev.yaml 已写；本机无 Podman，未实际构建）
 - [x] S1-M1-17 M1 测试（后端 7 个测试通过；前端 `vue-tsc + vite build` 通过；Playwright 3 个通过）
-  - [ ] CI workflow（待接 GitHub Actions）
+  - [x] CI workflow 已写（backend MySQL 8.4 service + frontend build；待首次 Actions 运行确认）
 - [ ] S1-M1-18 M1 验收（S1-M2 OIDC / 管理台最小集 / demo 客户端仍待完成）
 
 ## S1-M2 进度
@@ -70,6 +70,7 @@ $env:Path = 'C:\DEV\jdk\jdk21\bin;' + $env:Path
 - OIDC：`/oauth2/authorize` → `/login` → consent 页 200 → approve 302（带 code）→ `/oauth2/token` 200（access + refresh + id token）→ refresh 200（新 refresh）。
 - 旧 refresh 重放返回 400 `invalid_grant`；自研 `RefreshTokenFamilyAuthorizationService` 会撤销整条 family，重放后新 refresh 也返回 400；历史表为 ROTATED / REVOKED。
 - access token / ID token 均含 `app_id=demo`；ID token 含 `name` / `preferred_username` / `auth_time`。
+- `/userinfo` 200，返回 `sub` / `name` / `preferred_username`。
 - consent 页由服务端 Thymeleaf 渲染，复用粉色 token；表单含 `_csrf`，与 SAS 链共用 `CsrfTokenRepository`。
 - 管理端：创建 app 201、创建 WEB client 201（secret 一次性、`Cache-Control: no-store`）、client 列表不再返回 secret。
 - 用户端：`GET /api/v1/me/apps` 返回已停靠的 demo；`DELETE /api/v1/me/apps/demo/consent` 204；再次查询为空。
