@@ -1,16 +1,20 @@
+# Dependencies and build output
 node_modules/
 dist/
 target/
-.idea/
-.vscode/
-*.log
-.DS_Store
-.env
-.env.local
-deploy/data/
 web/test-results/
 web/playwright-report/
-demo-client/*.log
-demo-client/*.pid
-scripts/env/
 
+# Local runtime, secrets, and logs
+data/
+.env
+.env.*
+!.env.example
+*.log
+*.pid
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

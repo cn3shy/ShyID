@@ -20,8 +20,8 @@ services:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ushyid -pshyid --silent"]
       interval: 10s
       timeout: 5s
-      retries: 10
-      start_period: 20s
+      retries: 12
+      start_period: 30s
 
   redis:
     image: redis:7.4.11
@@ -33,4 +33,4 @@ services:
       test: ["CMD-SHELL", "redis-cli -a shyid-dev ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 12

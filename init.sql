@@ -7,9 +7,8 @@
 -- 用法（本机 MySQL，root 有权限时）：
 --   mysql -u root -p < init.sql
 --
--- 然后启动 ShyID：
---   cd server-java
---   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+-- 然后启动 ShyID（在项目根目录）：
+--   mvn -f server-java/pom.xml spring-boot:run -Dspring-boot.run.profiles=local
 --
 -- 生产环境请先修改下面的密码，或创建后执行：
 --   ALTER USER 'shyid'@'%' IDENTIFIED BY '<strong-password>';
