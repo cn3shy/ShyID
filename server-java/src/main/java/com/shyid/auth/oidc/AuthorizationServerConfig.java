@@ -4,6 +4,7 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.shyid.common.audit.AuditService;
 import com.shyid.common.config.ShyIdProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -68,8 +69,12 @@ public class AuthorizationServerConfig {
 
     @Bean
     OAuth2AuthorizationService authorizationService(DataSource dataSource,
-                                                     RegisteredClientRepository registeredClientRepository) {
-        return new JdbcOAuth2AuthorizationService(new JdbcTemplate(dataSource), registeredClientRepository);
+                                                     RegisteredClientRepository registeredClientRepository,
+                                                     AuditService auditService) {
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        return new RefreshTokenFamilyAuthorizationService(
+                new JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository),
+                jdbcTemplate, auditService);
     }
 
     @Bean

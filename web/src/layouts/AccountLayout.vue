@@ -21,6 +21,7 @@ async function logout() {
         <RouterLink to="/me">我的 ShyID</RouterLink>
         <RouterLink to="/security">安全</RouterLink>
         <RouterLink to="/sessions">登录设备</RouterLink>
+        <RouterLink to="/apps">已停靠</RouterLink>
         <RouterLink v-if="auth.isAdmin" to="/admin">管理台</RouterLink>
       </nav>
       <span v-if="user" class="muted small">Shy友 · {{ user.displayName }}</span>

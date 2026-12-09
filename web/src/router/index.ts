@@ -38,6 +38,11 @@ const router = createRouter({
       component: () => import('@/views/account/SessionsView.vue'),
     },
     {
+      path: '/apps',
+      name: 'stopped-apps',
+      component: () => import('@/views/account/StoppedAppsView.vue'),
+    },
+    {
       path: '/admin',
       component: () => import('@/views/admin/AdminLayout.vue'),
       meta: { admin: true },

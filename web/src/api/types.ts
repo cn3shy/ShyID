@@ -21,6 +21,13 @@ export interface RegisterResponse {
   displayName: string
 }
 
+export interface MyApp {
+  appId: string
+  name: string
+  logoUrl: string | null
+  homepageUrl: string | null
+}
+
 export interface SessionInfo {
   id: string
   createdAt: string
