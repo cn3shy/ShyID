@@ -43,6 +43,12 @@ const router = createRouter({
       component: () => import('@/views/account/StoppedAppsView.vue'),
     },
     {
+      path: '/docks/:dockNo',
+      name: 'dock-verify',
+      component: () => import('@/views/DockView.vue'),
+      meta: { public: true },
+    },
+    {
       path: '/admin',
       component: () => import('@/views/admin/AdminLayout.vue'),
       meta: { admin: true },
@@ -51,6 +57,7 @@ const router = createRouter({
         { path: 'dashboard', name: 'admin-dashboard', component: () => import('@/views/admin/DashboardView.vue') },
         { path: 'users', name: 'admin-users', component: () => import('@/views/admin/UsersView.vue') },
         { path: 'apps', name: 'admin-apps', component: () => import('@/views/admin/AppsView.vue') },
+        { path: 'members', name: 'admin-members', component: () => import('@/views/admin/MembersView.vue') },
         { path: 'clients', name: 'admin-clients', component: () => import('@/views/admin/AppClientsView.vue') },
         { path: 'invites', name: 'admin-invites', component: () => import('@/views/admin/InvitesView.vue') },
         { path: 'audit', name: 'admin-audit', component: () => import('@/views/admin/AuditView.vue') },
