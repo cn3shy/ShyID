@@ -1,0 +1,64 @@
+server-java/src/main/java/com/shyid/app/service/AdminMembershipService.java
+  h_1402c17f9baf5b 35,40-41,46-58,94,131
+server-java/src/main/java/com/shyid/auth/service/AuthService.java
+  h_1402c17f9baf5b 45
+server-java/src/main/java/com/shyid/identity/controller/IdentityController.java
+  h_1402c17f9baf5b 1-84
+server-java/src/main/java/com/shyid/identity/mapper/UserIdentityMapper.java
+  h_1402c17f9baf5b 1-16
+server-java/src/main/java/com/shyid/identity/model/UserIdentity.java
+  h_1402c17f9baf5b 1-116
+server-java/src/main/java/com/shyid/identity/provider/GenericOidcProvider.java
+  h_1402c17f9baf5b 1-103
+server-java/src/main/java/com/shyid/identity/provider/GitHubProvider.java
+  h_1402c17f9baf5b 1-87
+server-java/src/main/java/com/shyid/identity/provider/InboundAuthProvider.java
+  h_1402c17f9baf5b 1-26
+server-java/src/main/java/com/shyid/identity/service/InboundAuthService.java
+  h_1402c17f9baf5b 1-292
+server-java/src/main/java/com/shyid/user/service/UserService.java
+  h_1402c17f9baf5b 36,40-41,47,61-65,105-111
+server-java/src/main/java/com/shyid/vip/job/OutboxRelayJob.java
+  h_1402c17f9baf5b 4,11-13,21,23,25,30
+server-java/src/main/java/com/shyid/vip/service/VipService.java
+  h_1402c17f9baf5b 315-346,350-352,355,359-360
+server-java/src/main/java/com/shyid/webhook/controller/AdminWebhookController.java
+  h_1402c17f9baf5b 1-90
+server-java/src/main/java/com/shyid/webhook/job/WebhookDeliveryJob.java
+  h_1402c17f9baf5b 1-31
+server-java/src/main/java/com/shyid/webhook/mapper/AppWebhookMapper.java
+  h_1402c17f9baf5b 1-25
+server-java/src/main/java/com/shyid/webhook/mapper/WebhookDeliveryMapper.java
+  h_1402c17f9baf5b 1-26
+server-java/src/main/java/com/shyid/webhook/model/AppWebhook.java
+  h_1402c17f9baf5b 1-93
+server-java/src/main/java/com/shyid/webhook/model/WebhookDelivery.java
+  h_1402c17f9baf5b 1-134
+server-java/src/main/java/com/shyid/webhook/service/SsrfGuard.java
+  h_1402c17f9baf5b 1-76
+server-java/src/main/java/com/shyid/webhook/service/WebhookService.java
+  h_1402c17f9baf5b 1-243
+server-java/src/main/resources/db/migration/V9__identities_webhooks.sql
+  h_1402c17f9baf5b 1-51
+web/src/api/identity.ts
+  h_1402c17f9baf5b 1-23
+web/src/api/webhooks.ts
+  h_1402c17f9baf5b 1-55
+web/src/views/account/SecurityView.vue
+  h_1402c17f9baf5b 7-8,13-28,46-61,317-346,429-451
+web/src/views/admin/WebhooksView.vue
+  h_1402c17f9baf5b 1-218
+web/src/views/auth/LoginView.vue
+  h_1402c17f9baf5b 2,7,14,29-45,186-194,213-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "688c8919de497872f35d778b92d357a7a9cc8cc7",
+  "prompts": {},
+  "humans": {
+    "h_1402c17f9baf5b": {
+      "author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
