@@ -56,6 +56,7 @@ public class PointsService {
     private final AppMapper appMapper;
     private final UserMapper userMapper;
     private final RateLimitService rateLimitService;
+    private final com.shyid.vip.service.VipService vipService;
 
     public PointsService(PointsLedgerService ledger,
                          PointAccountMapper accountMapper,
@@ -63,7 +64,8 @@ public class PointsService {
                          SettingMapper settingMapper,
                          AppMapper appMapper,
                          UserMapper userMapper,
-                         RateLimitService rateLimitService) {
+                         RateLimitService rateLimitService,
+                         com.shyid.vip.service.VipService vipService) {
         this.ledger = ledger;
         this.accountMapper = accountMapper;
         this.transactionMapper = transactionMapper;
@@ -71,6 +73,7 @@ public class PointsService {
         this.appMapper = appMapper;
         this.userMapper = userMapper;
         this.rateLimitService = rateLimitService;
+        this.vipService = vipService;
     }
 
     // ---------- reads ----------
@@ -108,15 +111,29 @@ public class PointsService {
             return new CheckinResponse(false, 0, currentBalance(userId));
         }
         String today = LocalDate.now(CHECKIN_ZONE).format(CHECKIN_DAY);
-        String idempotencyKey = "checkin:%s:%s:base".formatted(userId, today);
 
-        PointTransaction existing = transactionMapper.findByIdemKey(SCOPE_PLATFORM, idempotencyKey);
+        // Base reward; the unique day key makes concurrent replays safe (6.2).
+        String baseKey = "checkin:%s:%s:base".formatted(userId, today);
+        PointTransaction existing = transactionMapper.findByIdemKey(SCOPE_PLATFORM, baseKey);
         if (existing != null) {
             return new CheckinResponse(false, 0, currentBalance(userId));
         }
-        PointTransaction applied = applyOrReplay(userId, reward, "EARN", "CHECKIN",
-                SCOPE_PLATFORM, idempotencyKey, null, null, null, null);
-        return new CheckinResponse(true, reward, applied.getBalanceAfter());
+        PointTransaction base = applyOrReplay(userId, reward, "EARN", "CHECKIN",
+                SCOPE_PLATFORM, baseKey, null, null, null, null);
+
+        // VIP extra bonus as a separate transaction; eligibility per the VIP
+        // state when this check-in transaction began (design 6.2).
+        long bonus = vipService.checkinBonusFor(userId);
+        if (bonus > 0) {
+            String vipKey = "checkin:%s:%s:vip".formatted(userId, today);
+            if (transactionMapper.findByIdemKey(SCOPE_PLATFORM, vipKey) == null) {
+                applyOrReplay(userId, bonus, "EARN", "VIP_MULTIPLIER",
+                        SCOPE_PLATFORM, vipKey, "VIP",
+                        base.getId() == null ? null : String.valueOf(base.getId()),
+                        "Shine 会员签到加成", null);
+            }
+        }
+        return new CheckinResponse(true, reward + Math.max(bonus, 0), currentBalance(userId));
     }
 
     /** Called inside user registration; joins that transaction, replay-safe. */
@@ -133,8 +150,10 @@ public class PointsService {
 
     public InternalPointsChangeResponse award(String appId, InternalPointsChangeRequest request) {
         requireUser(request.userId());
-        long multiplier = 1; // S4 wires the VIP multiplier; meta keeps the audit trail.
-        long applied = request.amount() * multiplier;
+        // VIP multiplier applied server-side; meta records the audit trail
+        // (original / multiplier / applied) for later review (design 6.2).
+        double multiplier = vipService.pointsMultiplierFor(request.userId());
+        long applied = Math.round(request.amount() * multiplier);
         String idempotencyKey = request.idempotencyKey();
         PointTransaction existing = transactionMapper.findByIdemKey(appId, idempotencyKey);
         if (existing != null) {
@@ -310,7 +329,7 @@ public class PointsService {
         }
     }
 
-    private static String changeMeta(long original, long multiplier, long applied) {
+    private static String changeMeta(long original, double multiplier, long applied) {
         return new tools.jackson.databind.json.JsonMapper()
                 .createObjectNode()
                 .put("original", original)

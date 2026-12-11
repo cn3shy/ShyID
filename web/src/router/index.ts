@@ -33,6 +33,11 @@ const router = createRouter({
       component: () => import('@/views/account/PointsView.vue'),
     },
     {
+      path: '/vip',
+      name: 'vip',
+      component: () => import('@/views/account/VipView.vue'),
+    },
+    {
       path: '/security',
       name: 'security',
       component: () => import('@/views/account/SecurityView.vue'),
@@ -62,6 +67,7 @@ const router = createRouter({
         { path: 'dashboard', name: 'admin-dashboard', component: () => import('@/views/admin/DashboardView.vue') },
         { path: 'users', name: 'admin-users', component: () => import('@/views/admin/UsersView.vue') },
         { path: 'points', name: 'admin-points', component: () => import('@/views/admin/PointsAdminView.vue') },
+        { path: 'vip', name: 'admin-vip', component: () => import('@/views/admin/VipAdminView.vue') },
         { path: 'apps', name: 'admin-apps', component: () => import('@/views/admin/AppsView.vue') },
         { path: 'members', name: 'admin-members', component: () => import('@/views/admin/MembersView.vue') },
         { path: 'clients', name: 'admin-clients', component: () => import('@/views/admin/AppClientsView.vue') },

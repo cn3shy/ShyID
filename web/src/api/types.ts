@@ -171,3 +171,52 @@ export interface PointTransaction {
   balanceAfter: number
   createdAt: string
 }
+
+export interface VipStatus {
+  userId: string
+  active: boolean
+  planId: string | null
+  planName: string | null
+  level: number
+  startedAt: string | null
+  expiresAt: string | null
+  benefits: string | null
+}
+
+export interface AppEntitlement {
+  appId: string
+  role: string
+  quotasJson: string | null
+}
+
+export interface Entitlements {
+  vip: VipStatus
+  apps: AppEntitlement[]
+}
+
+export interface AdminVipPlan {
+  id: string
+  name: string
+  level: number
+  description: string | null
+  durationDays: number
+  priceCents: number
+  currency: string
+  benefits: string
+  appEntitlements: string
+  active: boolean
+  sort: number
+  createdAt: string
+}
+
+export interface AdminVipSubscription {
+  id: number
+  userId: string
+  planId: string
+  planName: string
+  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED'
+  source: 'ADMIN' | 'PAYMENT' | 'GIFT' | 'CARD'
+  startedAt: string
+  expiresAt: string
+  createdAt: string
+}

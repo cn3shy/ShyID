@@ -20,6 +20,7 @@ async function logout() {
       <nav class="topnav" aria-label="账户导航">
         <RouterLink to="/me">我的 ShyID</RouterLink>
         <RouterLink to="/points">光点罐</RouterLink>
+        <RouterLink to="/vip">Shine 会员</RouterLink>
         <RouterLink to="/security">安全</RouterLink>
         <RouterLink to="/sessions">登录设备</RouterLink>
         <RouterLink to="/apps">已停靠</RouterLink>

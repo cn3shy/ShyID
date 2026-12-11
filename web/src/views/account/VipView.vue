@@ -1,0 +1,163 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import AccountLayout from '@/layouts/AccountLayout.vue'
+import { vipApi } from '@/api/vip'
+import { ApiError } from '@/api/http'
+import type { AppEntitlement, VipStatus } from '@/api/types'
+
+const vip = ref<VipStatus | null>(null)
+const apps = ref<AppEntitlement[]>([])
+const loading = ref(false)
+
+const benefits = computed<Record<string, unknown>>(() => {
+  if (!vip.value?.benefits) {
+    return {}
+  }
+  try {
+    return JSON.parse(vip.value.benefits) as Record<string, unknown>
+  } catch {
+    return {}
+  }
+})
+
+const BENEFIT_LABELS: Array<{ key: string; label: string; format: (v: unknown) => string }> = [
+  { key: 'pointsMultiplier', label: '光点倍率', format: (v) => `${v}×` },
+  { key: 'dailyCheckinBonus', label: '每日签到加成', format: (v) => `+${v} 光点` },
+  { key: 'badge', label: '会员徽章', format: (v) => String(v) },
+  { key: 'supportLevel', label: '支持优先级', format: (v) => String(v) },
+]
+
+const visibleBenefits = computed(() =>
+  BENEFIT_LABELS.filter((entry) => benefits.value[entry.key] !== undefined).map((entry) => ({
+    label: entry.label,
+    value: entry.format(benefits.value[entry.key]),
+  })),
+)
+
+function formatDay(value: string | null): string {
+  if (!value) {
+    return '—'
+  }
+  return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long' }).format(new Date(value))
+}
+
+onMounted(async () => {
+  loading.value = true
+  try {
+    const result = await vipApi.myEntitlements()
+    vip.value = result.vip
+    apps.value = result.apps
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '会员信息加载失败。')
+  } finally {
+    loading.value = false
+  }
+})
+</script>
+
+<template>
+  <AccountLayout>
+    <section v-loading="loading">
+      <section class="identity-band vip-head">
+        <div>
+          <h1>Shine 会员</h1>
+          <p class="form-sub">会员通过管理员授予或充值获得；到期后自动回到免费档。</p>
+        </div>
+        <el-tag v-if="vip?.active" type="success" size="large" effect="dark">
+          {{ vip.planName }} · Lv.{{ vip.level }}
+        </el-tag>
+        <el-tag v-else type="info" size="large" effect="plain">免费档</el-tag>
+      </section>
+
+      <section v-if="vip?.active" class="vip-detail">
+        <div class="vip-meta">
+          <div>
+            <p class="stat-label">生效套餐</p>
+            <p class="stat-value-small">{{ vip.planName }}</p>
+          </div>
+          <div>
+            <p class="stat-label">开始时间</p>
+            <p class="stat-value-small">{{ formatDay(vip.startedAt) }}</p>
+          </div>
+          <div>
+            <p class="stat-label">到期时间</p>
+            <p class="stat-value-small">{{ formatDay(vip.expiresAt) }}</p>
+          </div>
+        </div>
+
+        <template v-if="visibleBenefits.length">
+          <h2 class="section-title">全局权益</h2>
+          <ul class="benefit-list">
+            <li v-for="item in visibleBenefits" :key="item.label">
+              <span class="muted">{{ item.label }}</span>
+              <strong>{{ item.value }}</strong>
+            </li>
+          </ul>
+        </template>
+
+        <template v-if="apps.length">
+          <h2 class="section-title">Shy港权益</h2>
+          <el-table :data="apps" empty-text="当前套餐没有按应用权益。">
+            <el-table-column label="应用" min-width="140">
+              <template #default="{ row }">
+                <span class="mono">{{ row.appId }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="role" label="应用角色" width="140" />
+          </el-table>
+        </template>
+
+        <p class="muted small" style="margin-top: 24px">
+          续费 / 升级通道在 S5 支付切片接入；当前可联系站长授予或延长。
+        </p>
+      </section>
+
+      <section v-else class="vip-empty">
+        <el-empty description="还没有 Shine 会员。会员权益：光点倍率、每日签到加成、Shy港应用角色等。">
+          <el-button type="primary" disabled>充值购买（S5 接入）</el-button>
+        </el-empty>
+      </section>
+    </section>
+  </AccountLayout>
+</template>
+
+<style scoped>
+.vip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.vip-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.stat-value-small {
+  font-size: 15px;
+}
+
+.benefit-list {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefit-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 420px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px dashed var(--color-line);
+}
+
+.vip-empty {
+  padding-top: var(--space-6);
+}
+</style>

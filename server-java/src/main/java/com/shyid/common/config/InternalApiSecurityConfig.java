@@ -72,6 +72,8 @@ public class InternalApiSecurityConfig {
                 .hasAuthority("SCOPE_internal.points.refund")
                 .requestMatchers(HttpMethod.GET, "/internal/v1/points/balance/*")
                 .hasAuthority("SCOPE_internal.points.read")
+                .requestMatchers(HttpMethod.GET, "/internal/v1/vip/*")
+                .hasAuthority("SCOPE_internal.vip.read")
                 .anyRequest().denyAll());
         http.oauth2ResourceServer(resourceServer -> resourceServer
                 .jwt(jwt -> jwt.decoder(decoder)
