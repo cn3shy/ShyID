@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import AccountLayout from '@/layouts/AccountLayout.vue'
 import { sessionsApi } from '@/api/sessions'
 import { ApiError } from '@/api/http'
 import type { SessionInfo } from '@/api/types'
 
 const sessions = ref<SessionInfo[]>([])
-const error = ref('')
 const loading = ref(false)
 
 function formatTime(value: string): string {
@@ -39,22 +39,22 @@ function shortAgent(value: string | null): string {
 }
 
 async function load() {
-  error.value = ''
   loading.value = true
   try {
     sessions.value = await sessionsApi.list()
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '设备列表加载失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '设备列表加载失败。')
   } finally {
     loading.value = false
   }
 }
 
 async function revoke(session: SessionInfo) {
-  if (!window.confirm('撤销这台设备上的登录？')) {
+  try {
+    await ElMessageBox.confirm('撤销这台设备上的登录？', '撤销会话', { type: 'warning' })
+  } catch {
     return
   }
-  error.value = ''
   try {
     await sessionsApi.revoke(session.id)
     await load()
@@ -62,23 +62,26 @@ async function revoke(session: SessionInfo) {
       window.location.href = '/login'
     }
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '撤销失败，请稍后再试。'
+    ElMessage.error(err instanceof ApiError ? err.message : '撤销失败，请稍后再试。')
   }
 }
 
 async function revokeOthers() {
-  if (!window.confirm('撤销除当前设备外的所有登录？')) {
+  try {
+    await ElMessageBox.confirm('撤销除当前设备外的所有登录？', '撤销其他设备', {
+      type: 'warning',
+    })
+  } catch {
     return
   }
-  error.value = ''
   try {
     await sessionsApi.revokeAllOthers()
     await load()
   } catch (err) {
     if (err instanceof ApiError && err.code === 'reauthentication_required') {
-      error.value = '为了安全，请重新登录后再撤销其他设备。'
+      ElMessage.error('为了安全，请重新登录后再撤销其他设备。')
     } else {
-      error.value = err instanceof ApiError ? err.message : '撤销失败，请稍后再试。'
+      ElMessage.error(err instanceof ApiError ? err.message : '撤销失败，请稍后再试。')
     }
   }
 }
@@ -93,36 +96,41 @@ onMounted(load)
         <h1>登录设备</h1>
         <p class="form-sub">这些设备正在使用你的 ShyID。</p>
       </div>
-      <button class="btn btn-quiet" type="button" @click="revokeOthers">撤销其他设备</button>
+      <el-button @click="revokeOthers">撤销其他设备</el-button>
     </section>
 
-    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-    <p v-if="loading" class="muted">正在读取设备…</p>
+    <div v-loading="loading" class="session-area">
+      <template v-if="sessions.length">
+        <ul class="session-list">
+          <li v-for="session in sessions" :key="session.id" class="session-row">
+            <div>
+              <p class="session-agent">
+                {{ shortAgent(session.userAgent) }}
+                <el-tag v-if="session.current" type="success" size="small" effect="plain">
+                  当前设备
+                </el-tag>
+              </p>
+              <p class="muted small">
+                登录于 {{ formatTime(session.createdAt) }} · 最近活动
+                {{ formatTime(session.lastAccessedAt) }}
+              </p>
+            </div>
+            <el-button
+              v-if="!session.current"
+              type="danger"
+              plain
+              size="small"
+              @click="revoke(session)"
+            >
+              撤销
+            </el-button>
+            <el-tag v-else type="success" size="small" effect="plain">在岸</el-tag>
+          </li>
+        </ul>
+      </template>
 
-    <ul v-if="sessions.length" class="session-list">
-      <li v-for="session in sessions" :key="session.id" class="session-row">
-        <div>
-          <p class="session-agent">
-            {{ shortAgent(session.userAgent) }}
-            <span v-if="session.current" class="current-dot">当前设备</span>
-          </p>
-          <p class="muted small">
-            登录于 {{ formatTime(session.createdAt) }} · 最近活动 {{ formatTime(session.lastAccessedAt) }}
-          </p>
-        </div>
-        <button
-          v-if="!session.current"
-          class="btn btn-danger"
-          type="button"
-          @click="revoke(session)"
-        >
-          撤销
-        </button>
-        <span v-else class="pill">在岸</span>
-      </li>
-    </ul>
-
-    <p v-else-if="!loading" class="muted">还没有其他设备登录你的 ShyID。</p>
+      <el-empty v-else-if="!loading" description="还没有其他设备登录你的 ShyID。" />
+    </div>
   </AccountLayout>
 </template>
 
@@ -132,6 +140,10 @@ onMounted(load)
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
+}
+
+.session-area {
+  min-height: 96px;
 }
 
 .session-list {
@@ -155,11 +167,5 @@ onMounted(load)
   align-items: center;
   gap: var(--space-2);
   font-weight: 600;
-}
-
-.current-dot {
-  color: var(--color-jade);
-  font-size: 12px;
-  font-weight: 400;
 }
 </style>

@@ -25,7 +25,7 @@ async function logout() {
         <RouterLink v-if="auth.isAdmin" to="/admin">管理台</RouterLink>
       </nav>
       <span v-if="user" class="muted small">Shy友 · {{ user.displayName }}</span>
-      <button class="btn btn-quiet" type="button" @click="logout">退出</button>
+      <el-button size="small" @click="logout">退出</el-button>
     </header>
     <main class="account-content">
       <slot />

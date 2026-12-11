@@ -1,9 +1,15 @@
+<script setup lang="ts">
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+</script>
+
 <template>
   <main class="not-found">
     <p class="brand-mark">ShyID</p>
     <h1>这里没有停靠的页面</h1>
     <p class="muted">地址可能写错了，或者页面已经离港。</p>
-    <RouterLink class="btn btn-primary" to="/me">回到我的 ShyID</RouterLink>
+    <el-button type="primary" @click="router.push('/me')">回到我的 ShyID</el-button>
   </main>
 </template>
 

@@ -18,7 +18,7 @@ ShyID 是一个独立部署的用户系统与身份平台：账号、应用、�
 | --- | --- |
 | 后端 | Java 21、Spring Boot 4.1、Spring Security 7、Spring Authorization Server、MyBatis-Plus、Flyway |
 | 数据 | MySQL 8.4、Redis 7.4 |
-| 前端 | Vue 3、Vite、TypeScript、Pinia |
+| 前端 | Vue 3、Vite、TypeScript、Pinia、Element Plus |
 | 部署 | Podman、Compose |
 
 ## 目录

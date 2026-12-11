@@ -53,7 +53,8 @@ test('owner signs in and opens the admin console', async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/dashboard$/)
   await expect(page.getByRole('heading', { name: '概览' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Shy友（用户）' }).click()
+  await page.getByRole('menuitem', { name: 'Shy友（用户）' }).click()
+  await expect(page).toHaveURL(/\/admin\/users$/)
   await expect(page.getByRole('heading', { name: 'Shy友（用户）' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'owner' }).first()).toBeVisible()
 })

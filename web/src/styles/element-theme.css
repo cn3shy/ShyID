@@ -1,0 +1,37 @@
+/* Element Plus 品牌桥接：把 ShyID 粉色 token 映射到 EP CSS 变量。
+   品牌色唯一来源仍是 tokens.css；此处只做映射与派生。 */
+:root {
+  /* 主色 = --color-beacon #d9557e；light-N = N0% 白混合，dark-2 = 20% 黑混合 */
+  --el-color-primary: #d9557e;
+  --el-color-primary-light-3: #e588a5;
+  --el-color-primary-light-5: #ecaabe;
+  --el-color-primary-light-7: #f4ccd8;
+  --el-color-primary-light-8: #f7dde5;
+  --el-color-primary-light-9: #fbeef2;
+  --el-color-primary-dark-2: #ae4465;
+
+  /* 语义色对齐品牌 token：success = jade，danger = reef */
+  --el-color-success: #2f6b62;
+  --el-color-warning: #b07a3c;
+  --el-color-danger: #a32e3e;
+  --el-color-error: #a32e3e;
+
+  /* 中性色对齐 ink / silt / line / surface */
+  --el-text-color-primary: #2c1b24;
+  --el-text-color-regular: #6d5a62;
+  --el-text-color-secondary: #6d5a62;
+  --el-border-color: #edd3dc;
+  --el-border-color-light: #f4e1e8;
+  --el-border-color-lighter: #f8ecf1;
+  --el-fill-color-blank: #fff8fa;
+  --el-bg-color: #fff8fa;
+
+  /* 圆角对齐 --radius-control */
+  --el-border-radius-base: 3px;
+  --el-border-radius-small: 2px;
+
+  /* 表格微调：表头用 mist 底色区分，边线用品牌 line 色 */
+  --el-table-header-bg-color: #fbe9ee;
+  --el-table-border-color: #edd3dc;
+  --el-table-row-hover-bg-color: rgba(217, 85, 126, 0.04);
+}

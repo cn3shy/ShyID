@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { adminApi } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import type { SettingItem } from '@/api/types'
@@ -14,16 +15,15 @@ const knownKeys = [
 ]
 
 const items = ref<SettingItem[]>([])
-const error = ref('')
-const saved = ref(false)
 const loading = ref(false)
+const saving = ref(false)
 
 function valueFor(key: string): string {
   return items.value.find((item) => item.key === key)?.valueJson ?? 'null'
 }
 
-function onInput(event: Event, key: string) {
-  setValue(key, (event.target as HTMLInputElement).value)
+function onInput(value: string, key: string) {
+  setValue(key, value)
 }
 
 function setValue(key: string, value: string) {
@@ -33,29 +33,28 @@ function setValue(key: string, value: string) {
   } else {
     items.value.push({ key, valueJson: value })
   }
-  saved.value = false
 }
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     items.value = await adminApi.settings()
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '设置加载失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '设置加载失败。')
   } finally {
     loading.value = false
   }
 }
 
 async function save() {
-  error.value = ''
-  saved.value = false
+  saving.value = true
   try {
     items.value = await adminApi.updateSettings(items.value)
-    saved.value = true
+    ElMessage.success('设置已保存。')
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '设置保存失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '设置保存失败。')
+  } finally {
+    saving.value = false
   }
 }
 
@@ -63,33 +62,26 @@ onMounted(load)
 </script>
 
 <template>
-  <section>
+  <section v-loading="loading">
     <h1 class="admin-page-title">设置</h1>
     <p class="form-sub">值必须是合法 JSON；只有白名单内的键可以写入。</p>
 
-    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-    <p v-if="saved" class="admin-message" role="status">设置已保存。</p>
-    <p v-if="loading" class="muted">正在读取…</p>
-
-    <form class="settings-grid" @submit.prevent="save">
-      <label v-for="entry in knownKeys" :key="entry.key" class="field">
-        <span>{{ entry.label }}</span>
-        <input
-          :value="valueFor(entry.key)"
+    <el-form class="settings-grid" label-position="top" @submit.prevent="save">
+      <el-form-item v-for="entry in knownKeys" :key="entry.key" :label="entry.label">
+        <el-input
+          :model-value="valueFor(entry.key)"
           :placeholder="entry.hint"
           @input="onInput($event, entry.key)"
         />
         <span class="field-hint mono">{{ entry.key }} · {{ entry.hint }}</span>
-      </label>
-      <button class="btn btn-beacon" type="submit">保存设置</button>
-    </form>
+      </el-form-item>
+      <el-button type="primary" native-type="submit" :loading="saving">保存设置</el-button>
+    </el-form>
   </section>
 </template>
 
 <style scoped>
 .settings-grid {
-  display: grid;
-  gap: var(--space-4);
   max-width: 640px;
   margin-top: var(--space-5);
 }

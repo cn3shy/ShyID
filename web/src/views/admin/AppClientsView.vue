@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { adminApi } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import type { AdminApp, AdminClient } from '@/api/types'
@@ -9,9 +10,9 @@ const route = useRoute()
 const apps = ref<AdminApp[]>([])
 const clients = ref<AdminClient[]>([])
 const selectedAppId = ref('')
-const error = ref('')
 const secret = ref('')
 const loading = ref(false)
+const creating = ref(false)
 const form = reactive({ clientName: '', kind: 'WEB', redirectUris: '', scopes: 'openid profile' })
 
 function splitValues(value: string): string[] {
@@ -34,11 +35,10 @@ async function loadClients() {
     return
   }
   loading.value = true
-  error.value = ''
   try {
     clients.value = await adminApi.clients(selectedAppId.value)
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '客户端列表加载失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '客户端列表加载失败。')
   } finally {
     loading.value = false
   }
@@ -48,8 +48,7 @@ async function create() {
   if (!selectedAppId.value) {
     return
   }
-  error.value = ''
-  secret.value = ''
+  creating.value = true
   try {
     const result = await adminApi.createClient(selectedAppId.value, {
       clientName: form.clientName.trim(),
@@ -57,21 +56,26 @@ async function create() {
       redirectUris: splitValues(form.redirectUris),
       scopes: splitValues(form.scopes),
     })
-    secret.value = result.clientSecret ?? ''
     form.clientName = ''
     await loadClients()
+    if (result.clientSecret) {
+      await ElMessageBox.alert(result.clientSecret, 'client secret 只显示一次', {
+        confirmButtonText: '我已保存',
+      })
+    }
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '创建客户端失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '创建客户端失败。')
+  } finally {
+    creating.value = false
   }
 }
 
 async function toggle(client: AdminClient) {
-  error.value = ''
   try {
     await adminApi.setClientEnabled(selectedAppId.value, client.clientId, !client.enabled)
     await loadClients()
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '操作失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '操作失败。')
   }
 }
 
@@ -82,7 +86,7 @@ onMounted(async () => {
     await loadApps()
     await loadClients()
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '应用列表加载失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '应用列表加载失败。')
   }
 })
 </script>
@@ -92,70 +96,73 @@ onMounted(async () => {
     <h1 class="admin-page-title">客户端</h1>
     <p class="form-sub">创建机密 / 公开 / 服务客户端；协议字段只存在 SAS 注册表。</p>
 
-    <div class="admin-toolbar">
-      <div class="field">
-        <label for="clientApp">Shy港</label>
-        <select id="clientApp" v-model="selectedAppId">
-          <option v-for="app in apps" :key="app.id" :value="app.id">
-            {{ app.name }}（{{ app.id }}）
-          </option>
-        </select>
-      </div>
-    </div>
+    <el-form inline class="admin-toolbar">
+      <el-form-item label="Shy港">
+        <el-select v-model="selectedAppId" style="width: 260px">
+          <el-option
+            v-for="app in apps"
+            :key="app.id"
+            :label="`${app.name}（${app.id}）`"
+            :value="app.id"
+          />
+        </el-select>
+      </el-form-item>
+    </el-form>
 
-    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-    <p v-if="secret" class="admin-message" role="status">
-      client secret 只显示一次：<code>{{ secret }}</code>
-    </p>
+    <el-form inline class="admin-toolbar" @submit.prevent="create">
+      <el-form-item label="名称" required>
+        <el-input v-model="form.clientName" maxlength="200" style="width: 180px" />
+      </el-form-item>
+      <el-form-item label="类型">
+        <el-select v-model="form.kind" style="width: 160px">
+          <el-option label="WEB（BFF）" value="WEB" />
+          <el-option label="PUBLIC（SPA）" value="PUBLIC" />
+          <el-option label="SERVICE" value="SERVICE" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="回调地址">
+        <el-input
+          v-model="form.redirectUris"
+          placeholder="http://localhost:3000/callback"
+          style="width: 240px"
+        />
+      </el-form-item>
+      <el-form-item label="Scopes">
+        <el-input v-model="form.scopes" placeholder="openid profile" style="width: 180px" />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" native-type="submit" :disabled="!selectedAppId" :loading="creating">
+          创建客户端
+        </el-button>
+      </el-form-item>
+    </el-form>
 
-    <form class="admin-form" @submit.prevent="create">
-      <div class="field">
-        <label for="clientName">名称</label>
-        <input id="clientName" v-model="form.clientName" required maxlength="200" />
-      </div>
-      <div class="field">
-        <label for="clientKind">类型</label>
-        <select id="clientKind" v-model="form.kind">
-          <option value="WEB">WEB（BFF）</option>
-          <option value="PUBLIC">PUBLIC（SPA）</option>
-          <option value="SERVICE">SERVICE</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="redirectUris">回调地址</label>
-        <input id="redirectUris" v-model="form.redirectUris" placeholder="http://localhost:3000/callback" />
-      </div>
-      <div class="field">
-        <label for="scopes">Scopes</label>
-        <input id="scopes" v-model="form.scopes" placeholder="openid profile" />
-      </div>
-      <button class="btn btn-beacon" type="submit" :disabled="!selectedAppId">创建客户端</button>
-    </form>
-
-    <p v-if="loading" class="muted" style="margin-top: 24px">正在读取…</p>
-
-    <table v-else class="admin-table" style="margin-top: 24px">
-      <thead>
-        <tr><th>client_id</th><th>名称</th><th>类型</th><th>状态</th><th>操作</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="client in clients" :key="client.clientId">
-          <td class="mono">{{ client.clientId }}</td>
-          <td>{{ client.clientName }}</td>
-          <td>{{ client.kind }}</td>
-          <td :class="client.enabled ? 'status-on' : 'status-off'">
-            {{ client.enabled ? '已启用' : '已停用' }}
-          </td>
-          <td>
-            <button class="btn btn-quiet" type="button" @click="toggle(client)">
-              {{ client.enabled ? '停用' : '启用' }}
-            </button>
-          </td>
-        </tr>
-        <tr v-if="!clients.length">
-          <td colspan="5" class="muted">这个 Shy港还没有客户端。</td>
-        </tr>
-      </tbody>
-    </table>
+    <el-table
+      v-loading="loading"
+      :data="clients"
+      empty-text="这个 Shy港还没有客户端。"
+    >
+      <el-table-column label="client_id" min-width="180">
+        <template #default="{ row }">
+          <span class="mono">{{ row.clientId }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="clientName" label="名称" min-width="140" />
+      <el-table-column prop="kind" label="类型" width="110" />
+      <el-table-column label="状态" width="110">
+        <template #default="{ row }">
+          <el-tag size="small" :type="row.enabled ? 'success' : 'danger'">
+            {{ row.enabled ? '已启用' : '已停用' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="110" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" @click="toggle(row as AdminClient)">
+            {{ row.enabled ? '停用' : '启用' }}
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
   </section>
 </template>

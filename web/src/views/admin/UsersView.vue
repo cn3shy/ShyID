@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { adminApi } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import type { AdminUser } from '@/api/types'
@@ -10,8 +11,6 @@ const page = ref(1)
 const pageSize = 20
 const query = ref('')
 const loading = ref(false)
-const error = ref('')
-const temporaryPassword = ref('')
 
 function formatDate(value: string | null): string {
   if (!value) {
@@ -23,14 +22,13 @@ function formatDate(value: string | null): string {
 }
 
 async function load() {
-  error.value = ''
   loading.value = true
   try {
     const result = await adminApi.users(query.value, page.value, pageSize)
     users.value = result.items
     total.value = result.total
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '用户列表加载失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '用户列表加载失败。')
   } finally {
     loading.value = false
   }
@@ -38,30 +36,37 @@ async function load() {
 
 async function toggleStatus(user: AdminUser) {
   const next = user.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE'
-  if (next === 'DISABLED' && !window.confirm(`禁用「${user.username}」并撤销其所有会话？`)) {
-    return
+  if (next === 'DISABLED') {
+    try {
+      await ElMessageBox.confirm(`禁用「${user.username}」并撤销其所有会话？`, '禁用用户', {
+        type: 'warning',
+      })
+    } catch {
+      return
+    }
   }
-  error.value = ''
   try {
     await adminApi.updateUser(user.id, { status: next })
     await load()
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '操作失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '操作失败。')
   }
 }
 
 async function resetPassword(user: AdminUser) {
-  if (!window.confirm(`为「${user.username}」生成一次性临时密码？`)) {
+  try {
+    await ElMessageBox.confirm(`为「${user.username}」生成一次性临时密码？`, '生成临时密码')
+  } catch {
     return
   }
-  error.value = ''
-  temporaryPassword.value = ''
   try {
     const result = await adminApi.resetPassword(user.id)
-    temporaryPassword.value = result.temporaryPassword
+    await ElMessageBox.alert(result.temporaryPassword, '临时密码只显示一次', {
+      confirmButtonText: '我已保存',
+    })
     await load()
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '操作失败。'
+    ElMessage.error(err instanceof ApiError ? err.message : '操作失败。')
   }
 }
 
@@ -78,64 +83,63 @@ onMounted(load)
     <h1 class="admin-page-title">Shy友（用户）</h1>
     <p class="form-sub">搜索用户、查看角色与状态、生成一次性临时密码。</p>
 
-    <form class="admin-toolbar" @submit.prevent="search">
-      <div class="field">
-        <label for="userQuery">搜索</label>
-        <input id="userQuery" v-model="query" placeholder="用户名 / 显示名 / 邮箱" />
-      </div>
-      <button class="btn btn-beacon" type="submit">搜索</button>
-    </form>
+    <el-form inline class="admin-toolbar" @submit.prevent="search">
+      <el-form-item label="搜索">
+        <el-input
+          v-model="query"
+          style="width: 240px"
+          placeholder="用户名 / 显示名 / 邮箱"
+          clearable
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" native-type="submit">搜索</el-button>
+      </el-form-item>
+    </el-form>
 
-    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-    <p v-if="temporaryPassword" class="admin-message" role="status">
-      临时密码只显示一次：<code>{{ temporaryPassword }}</code>
-    </p>
+    <el-table
+      v-loading="loading"
+      :data="users"
+      empty-text="还没有 Shy友。创建邀请码，邀请第一个 Shy友。"
+    >
+      <el-table-column label="用户名" min-width="130">
+        <template #default="{ row }">
+          <span class="mono">{{ row.username }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="displayName" label="显示名" min-width="120" />
+      <el-table-column label="角色" width="100">
+        <template #default="{ row }">
+          <el-tag size="small" effect="plain">{{ row.role }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="110">
+        <template #default="{ row }">
+          <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
+            {{ row.status }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="最后登录" min-width="140">
+        <template #default="{ row }">{{ formatDate(row.lastLoginAt) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="180" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" @click="toggleStatus(row as AdminUser)">
+            {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
+          </el-button>
+          <el-button size="small" @click="resetPassword(row as AdminUser)">临时密码</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
 
-    <p v-if="loading" class="muted">正在读取…</p>
-
-    <table v-else class="admin-table">
-      <thead>
-        <tr>
-          <th>用户名</th><th>显示名</th><th>角色</th><th>状态</th><th>最后登录</th><th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="user in users" :key="user.id">
-          <td class="mono">{{ user.username }}</td>
-          <td>{{ user.displayName }}</td>
-          <td>{{ user.role }}</td>
-          <td :class="user.status === 'ACTIVE' ? 'status-on' : 'status-off'">{{ user.status }}</td>
-          <td>{{ formatDate(user.lastLoginAt) }}</td>
-          <td>
-            <div class="admin-actions">
-              <button class="btn btn-quiet" type="button" @click="toggleStatus(user)">
-                {{ user.status === 'ACTIVE' ? '禁用' : '启用' }}
-              </button>
-              <button class="btn btn-quiet" type="button" @click="resetPassword(user)">
-                临时密码
-              </button>
-            </div>
-          </td>
-        </tr>
-        <tr v-if="!users.length">
-          <td colspan="6" class="muted">还没有 Shy友。创建邀请码，邀请第一个 Shy友。</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="admin-pager">
-      <button class="btn btn-quiet" type="button" :disabled="page <= 1" @click="page--; load()">
-        上一页
-      </button>
-      <span>第 {{ page }} 页 · 共 {{ total }} 位 Shy友</span>
-      <button
-        class="btn btn-quiet"
-        type="button"
-        :disabled="page * pageSize >= total"
-        @click="page++; load()"
-      >
-        下一页
-      </button>
-    </div>
+    <el-pagination
+      v-model:current-page="page"
+      class="admin-pager"
+      layout="total, prev, pager, next"
+      :page-size="pageSize"
+      :total="total"
+      @current-change="load"
+    />
   </section>
 </template>

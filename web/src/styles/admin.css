@@ -1,3 +1,4 @@
+/* 管理台页面级布局：表格 / 表单 / 按钮等组件样式由 Element Plus 提供 */
 .admin-page-title {
   font-family: var(--font-display);
   font-size: 30px;
@@ -6,87 +7,7 @@
 }
 
 .admin-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
   margin: var(--space-5) 0 var(--space-4);
-}
-
-.admin-toolbar .field {
-  min-width: 180px;
-}
-
-.admin-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.admin-table th {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--color-line-strong);
-  color: var(--color-silt);
-  font-weight: 500;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.admin-table td {
-  height: 36px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--color-line);
-  vertical-align: middle;
-}
-
-.admin-table tr:hover td {
-  background: rgba(217, 85, 126, 0.04);
-}
-
-.admin-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.admin-actions .btn {
-  min-height: 30px;
-  padding: 4px 10px;
-  font-size: 13px;
-}
-
-.admin-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-  max-width: 720px;
-  margin-top: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-}
-
-.admin-form .field {
-  flex: 1 1 180px;
-}
-
-.admin-form .btn {
-  flex: 0 0 auto;
-}
-
-.admin-message {
-  margin: var(--space-3) 0;
-  padding: 10px 12px;
-  border-left: 2px solid var(--color-beacon);
-  background: rgba(217, 85, 126, 0.06);
-  font-size: 13px;
-}
-
-.admin-message code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  word-break: break-all;
 }
 
 .stat-row {
@@ -114,19 +35,7 @@
   line-height: 1.2;
 }
 
-.status-on {
-  color: var(--color-jade);
-}
-
-.status-off {
-  color: var(--color-reef);
-}
-
 .admin-pager {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
   margin-top: var(--space-4);
   color: var(--color-silt);
-  font-size: 13px;
 }

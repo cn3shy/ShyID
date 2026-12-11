@@ -14,7 +14,9 @@ import AccountLayout from '@/layouts/AccountLayout.vue'
         <h2>密码</h2>
         <p class="muted small">修改密码后，其他设备上的登录会被撤销。</p>
       </div>
-      <RouterLink class="btn btn-quiet" to="/change-password">修改密码</RouterLink>
+      <RouterLink class="security-link" to="/change-password">
+        <el-button>修改密码</el-button>
+      </RouterLink>
     </section>
 
     <section class="security-row">
@@ -22,7 +24,7 @@ import AccountLayout from '@/layouts/AccountLayout.vue'
         <h2>两步验证</h2>
         <p class="muted small">TOTP 会在 S1-M2 接入；当前先用密码保护账户。</p>
       </div>
-      <span class="pill">即将开放</span>
+      <el-tag effect="plain" size="small">即将开放</el-tag>
     </section>
 
     <section class="security-row">
@@ -30,7 +32,9 @@ import AccountLayout from '@/layouts/AccountLayout.vue'
         <h2>登录设备</h2>
         <p class="muted small">看到不认识的设备，撤销它并修改密码。</p>
       </div>
-      <RouterLink class="btn btn-quiet" to="/sessions">查看设备</RouterLink>
+      <RouterLink class="security-link" to="/sessions">
+        <el-button>查看设备</el-button>
+      </RouterLink>
     </section>
   </AccountLayout>
 </template>
@@ -48,5 +52,13 @@ import AccountLayout from '@/layouts/AccountLayout.vue'
 .security-row h2 {
   font-size: 18px;
   font-weight: 600;
+}
+
+.security-link {
+  text-decoration: none;
+}
+
+.security-link:hover {
+  text-decoration: none;
 }
 </style>

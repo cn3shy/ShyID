@@ -1,26 +1,27 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { adminApi } from '@/api/admin'
 import type { DashboardStats } from '@/api/types'
 
 const stats = ref<DashboardStats | null>(null)
-const error = ref('')
+const loading = ref(true)
 
 onMounted(async () => {
   try {
     stats.value = await adminApi.dashboard()
   } catch {
-    error.value = '概览加载失败。'
+    ElMessage.error('概览加载失败。')
+  } finally {
+    loading.value = false
   }
 })
 </script>
 
 <template>
-  <section>
+  <section v-loading="loading">
     <h1 class="admin-page-title">概览</h1>
     <p class="form-sub">ShyID 当前的身份与接入规模。</p>
-
-    <p v-if="error" class="form-error">{{ error }}</p>
 
     <div v-if="stats" class="stat-row">
       <div class="stat">

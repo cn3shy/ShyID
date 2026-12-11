@@ -1,14 +1,22 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import AccountLayout from '@/layouts/AccountLayout.vue'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const user = computed(() => auth.user)
+const formRef = ref<FormInstance>()
 const form = reactive({ displayName: '', avatarUrl: '', bio: '' })
-const error = ref('')
-const saved = ref(false)
+const rules: FormRules = {
+  displayName: [
+    { required: true, message: '请输入显示名', trigger: 'blur' },
+    { max: 32, message: '最多 32 个字符', trigger: 'blur' },
+  ],
+  avatarUrl: [{ max: 512, message: '最多 512 个字符', trigger: 'blur' }],
+  bio: [{ max: 280, message: '最多 280 个字符', trigger: 'blur' }],
+}
 const saving = ref(false)
 
 watch(
@@ -33,8 +41,10 @@ const roleLabel = computed(() => {
 })
 
 async function save() {
-  error.value = ''
-  saved.value = false
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (!valid) {
+    return
+  }
   saving.value = true
   try {
     await auth.updateProfile({
@@ -42,9 +52,9 @@ async function save() {
       avatarUrl: form.avatarUrl.trim() || null,
       bio: form.bio.trim() || null,
     })
-    saved.value = true
+    ElMessage.success('名片已保存。')
   } catch (err) {
-    error.value = err instanceof ApiError ? err.message : '名片没有保存成功，请稍后再试。'
+    ElMessage.error(err instanceof ApiError ? err.message : '名片没有保存成功，请稍后再试。')
   } finally {
     saving.value = false
   }
@@ -63,7 +73,7 @@ async function save() {
           <h1>我的 ShyID · {{ user.displayName }}</h1>
           <div class="identity-meta">
             <span>@{{ user.username }}</span>
-            <span class="pill">{{ roleLabel }}</span>
+            <el-tag size="small" effect="plain">{{ roleLabel }}</el-tag>
             <span class="mono">{{ user.id.slice(0, 8) }}</span>
           </div>
         </div>
@@ -75,31 +85,36 @@ async function save() {
       <h2 class="section-title">编辑我的 ShyID 名片</h2>
       <p class="muted small">显示名、头像和简介会展示给已停靠的 Shy港。</p>
 
-      <form class="form-stack profile-form" @submit.prevent="save">
-        <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-        <p v-if="saved" class="note-ok" role="status">名片已保存。</p>
+      <el-form
+        ref="formRef"
+        class="profile-form"
+        :model="form"
+        :rules="rules"
+        label-position="top"
+        @submit.prevent="save"
+      >
+        <el-form-item label="显示名" for="displayName" prop="displayName">
+          <el-input id="displayName" v-model="form.displayName" maxlength="32" />
+        </el-form-item>
 
-        <div class="field">
-          <label for="displayName">显示名</label>
-          <input id="displayName" v-model="form.displayName" maxlength="32" required />
-        </div>
+        <el-form-item label="头像地址" for="avatarUrl" prop="avatarUrl">
+          <el-input id="avatarUrl" v-model="form.avatarUrl" maxlength="512" placeholder="https://…" />
+        </el-form-item>
+        <p class="field-hint">只接受 HTTPS 链接。</p>
 
-        <div class="field">
-          <label for="avatarUrl">头像地址</label>
-          <input id="avatarUrl" v-model="form.avatarUrl" maxlength="512" placeholder="https://…" />
-          <span class="field-hint">只接受 HTTPS 链接。</span>
-        </div>
+        <el-form-item label="简介" for="bio" prop="bio">
+          <el-input
+            id="bio"
+            v-model="form.bio"
+            type="textarea"
+            :rows="3"
+            maxlength="280"
+            show-word-limit
+          />
+        </el-form-item>
 
-        <div class="field">
-          <label for="bio">简介</label>
-          <textarea id="bio" v-model="form.bio" maxlength="280" rows="3"></textarea>
-          <span class="field-hint">{{ form.bio.length }} / 280</span>
-        </div>
-
-        <button class="btn btn-primary" type="submit" :disabled="saving">
-          {{ saving ? '正在保存…' : '保存名片' }}
-        </button>
-      </form>
+        <el-button type="primary" native-type="submit" :loading="saving">保存名片</el-button>
+      </el-form>
     </section>
   </AccountLayout>
 </template>
@@ -136,10 +151,6 @@ async function save() {
 
 .profile-form {
   max-width: 520px;
-}
-
-.note-ok {
-  color: var(--color-jade);
-  font-size: 13px;
+  margin-top: var(--space-4);
 }
 </style>

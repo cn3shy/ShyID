@@ -31,9 +31,11 @@ a:hover {
   text-underline-offset: 3px;
 }
 
-:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+/* 焦点可见性只管自有链接；Element Plus 组件有自己的焦点样式 */
+a:focus-visible {
+  outline: 2px solid var(--color-rose);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 h1,
@@ -41,17 +43,6 @@ h2,
 h3,
 p {
   margin: 0;
-}
-
-button,
-input,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  cursor: pointer;
 }
 
 .auth-grid {
@@ -179,110 +170,15 @@ button {
   font-size: 14px;
 }
 
-.form-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+.auth-form {
   margin-top: var(--space-6);
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.field label {
-  color: var(--color-silt);
-  font-size: 13px;
-}
-
-.field input,
-.field select,
-.field textarea {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-control);
-  background: #fffdfd;
-  line-height: 1.5;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-
-.field input:focus,
-.field textarea:focus {
-  border-color: var(--color-rose);
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(155, 59, 95, 0.12);
-}
-
 .field-hint {
+  display: block;
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
   color: var(--color-silt);
   font-size: 12px;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 10px 18px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-  font-size: 15px;
-  text-decoration: none;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
-}
-
-.btn:hover {
-  text-decoration: none;
-}
-
-.btn-primary {
-  background: var(--color-rose);
-  color: #fff7fa;
-}
-
-.btn-primary:hover {
-  background: #7f2f4e;
-}
-
-.btn-beacon {
-  background: var(--color-beacon);
-  color: var(--color-ink);
-}
-
-.btn-beacon:hover {
-  background: #e36a90;
-}
-
-.btn-quiet {
-  border-color: var(--color-line-strong);
-  color: var(--color-ink);
-}
-
-.btn-quiet:hover {
-  border-color: var(--color-rose);
-}
-
-.btn-danger {
-  color: var(--color-reef);
-  border-color: rgba(163, 46, 62, 0.3);
-}
-
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.form-error {
-  padding: 10px 12px;
-  border-left: 2px solid var(--color-reef);
-  background: rgba(163, 46, 62, 0.06);
-  color: var(--color-reef);
-  font-size: 13px;
 }
 
 .exchange {
@@ -356,28 +252,10 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+  align-items: center;
   margin-top: var(--space-2);
   color: var(--color-silt);
   font-size: 14px;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 1px 9px;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  font-size: 12px;
-  color: var(--color-silt);
-}
-
-.pill::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--color-beacon);
 }
 
 .section-title {
