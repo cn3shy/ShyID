@@ -26,7 +26,6 @@ import org.springframework.security.oauth2.server.authorization.client.JdbcRegis
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
 import javax.sql.DataSource;
@@ -49,7 +48,7 @@ public class AuthorizationServerConfig {
     @Order(Ordered.HIGHEST_PRECEDENCE)
     SecurityFilterChain authorizationServerSecurityFilterChain(
             HttpSecurity http, CsrfTokenRepository csrfTokenRepository,
-            RequestCache requestCache) throws Exception {
+            RequestCache requestCache, ShyIdProperties properties) throws Exception {
         OAuth2AuthorizationServerConfigurer authorizationServerConfigurer =
                 new OAuth2AuthorizationServerConfigurer();
         http.securityMatcher(authorizationServerConfigurer.getEndpointsMatcher())
@@ -60,7 +59,8 @@ public class AuthorizationServerConfig {
         http.requestCache(cache -> cache.requestCache(requestCache));
         http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
         http.exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
-                new LoginUrlAuthenticationEntryPoint("/login"),
+                new com.shyid.common.security.WebLoginEntryPoint(
+                        properties.webBaseUrl(), requestCache),
                 new MediaTypeRequestMatcher(MediaType.TEXT_HTML)));
         return http.build();
     }

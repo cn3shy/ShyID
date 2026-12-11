@@ -24,14 +24,24 @@ ShyID 是一个独立部署的用户系统与身份平台：账号、应用、�
 ## 目录
 
 ```text
-server-java/      后端服务
-web/              前端
-demo-client/      第三方 OIDC BFF 示例（可选）
-Containerfile     Podman 镜像构建
-compose.yaml      完整运行栈
+server-java/      后端 API（Spring Boot）
+web/              前端 SPA（独立部署）
+web/Containerfile 前端镜像（nginx 静态托管）
+web/nginx.conf    前端 nginx 配置（SPA 回退）
+Containerfile     后端镜像构建
+compose.yaml      完整运行栈（API + Web + MySQL + Redis）
 compose.dev.yaml  本地开发用的 MySQL / Redis
 init.sql          外部 MySQL 的库与账号初始化
 ```
+
+## 前后端分离
+
+- `web/` 构建为独立静态站点（nginx 容器），不再打包进后端 jar。
+- 后端是纯 API + OIDC Provider；`/api/**` 对白名单来源开放 CORS（凭据模式）。
+- SPA 通过构建期变量 `VITE_API_BASE_URL` 指向 API 源；dev 模式为空（Vite 代理同源）。
+- OIDC 未登录跳转（authorize → 登录页）由后端重定向到 `SHYID_WEB_BASE_URL`。
+- 部署约束：前端源与 API 源需在同一注册域（如 `app.example.com` + `api.example.com`），
+  会话 Cookie 保持 `SameSite=Lax`；跨注册域会触发浏览器第三方 Cookie 限制。
 
 ## 使用 Podman 启动
 
@@ -39,11 +49,16 @@ init.sql          外部 MySQL 的库与账号初始化
 
 ```bash
 cp .env.example .env
-# 编辑 .env：修改所有 change-me 值，按需设置 SHYID_BASE_URL / SHYID_ISSUER
+# 编辑 .env：修改所有 change-me 值；设置 SHYID_WEB_BASE_URL / SHYID_CORS_ALLOWED_ORIGINS / VITE_API_BASE_URL
 podman compose up -d --build
 ```
 
-访问 `http://localhost:8088`。可以用 `SHYID_PORT` 修改宿主端口；修改后同步调整 `SHYID_BASE_URL` 和 `SHYID_ISSUER`。
+| 服务 | 访问地址 | 说明 |
+| --- | --- | --- |
+| web | `http://localhost:8081` | 前端 SPA（登录 / 个人中心 / 管理台） |
+| shyid | `http://localhost:8088` | API + OIDC 端点 + 停靠徽章/验证页 |
+
+用 `SHYID_PORT` / `WEB_PORT` 修改宿主端口；修改后同步调整 `SHYID_BASE_URL`、`SHYID_ISSUER`、`SHYID_WEB_BASE_URL` 和 `VITE_API_BASE_URL`。
 
 首次启动时，Flyway 会自动建表；管理员账号由 `SHYID_OWNER_USERNAME` 和 `SHYID_OWNER_PASSWORD` 创建。管理员只在数据库还没有 OWNER 时创建，已有 OWNER 时修改 `.env` 不会重置密码。如果密码留空，启动日志会打印一次临时密码：
 
@@ -79,27 +94,35 @@ MySQL 和 Redis 的数据保存在 `./data/` 下。`podman compose down` 不会�
 | `DB_USER` / `DB_PASSWORD` | 应用数据库账号 |
 | `DB_ROOT_PASSWORD` | MySQL root 密码 |
 | `REDIS_PASSWORD` | Redis 密码 |
-| `SHYID_BASE_URL` | 对外访问地址，例如 `https://id.example.com` |
-| `SHYID_ISSUER` | OIDC issuer，必须与对外访问地址一致 |
+| `SHYID_BASE_URL` | 对外 API 访问地址，例如 `https://api.example.com` |
+| `SHYID_ISSUER` | OIDC issuer，必须与 API 访问地址一致 |
+| `SHYID_WEB_BASE_URL` | 前端 SPA 地址，OIDC 未登录跳转目标 |
+| `SHYID_CORS_ALLOWED_ORIGINS` | `/api/**` 的 CORS 白名单（逗号分隔，含前端源） |
 | `SHYID_COOKIE_NAME` | 会话 Cookie 名称 |
 | `SHYID_COOKIE_SECURE` | HTTPS 环境设为 `true` |
 | `SHYID_OWNER_USERNAME` | 初始管理员用户名 |
 | `SHYID_OWNER_PASSWORD` | 初始管理员密码 |
-| `SHYID_PORT` | 宿主机 Web 端口，默认 `8088` |
+| `SHYID_ENCRYPTION_KEY` | 32 字节 base64；TOTP 等静态加密密钥 |
+| `SHYID_PORT` | 宿主机 API 端口，默认 `8088` |
+| `WEB_PORT` | 宿主机前端端口，默认 `8081` |
+| `VITE_API_BASE_URL` | 构建进 SPA 的 API 源；同域反代可留空 |
 
 `.env` 只用于本机或服务器，不要提交。
 
 ### HTTPS
 
-建议在 ShyID 前放一层 Nginx、Caddy 或其他反向代理，只暴露 Web 端口，不暴露 MySQL 和 Redis。反代到 `127.0.0.1:8088` 后，把 `.env` 改为：
+建议在 API 前放一层 Nginx、Caddy 或其他反向代理，只暴露 API 与前端端口，不暴露 MySQL 和 Redis。以 API 为例，反代到 `127.0.0.1:8088` 后，把 `.env` 改为：
 
 ```dotenv
-SHYID_BASE_URL=https://id.example.com
-SHYID_ISSUER=https://id.example.com
+SHYID_BASE_URL=https://api.example.com
+SHYID_ISSUER=https://api.example.com
+SHYID_WEB_BASE_URL=https://app.example.com
+SHYID_CORS_ALLOWED_ORIGINS=https://app.example.com
 SHYID_COOKIE_SECURE=true
+VITE_API_BASE_URL=https://api.example.com
 ```
 
-应用已启用 forwarded headers 支持，可以正确识别反向代理传入的协议和主机。
+前端（web 服务）按同样的方式反代到 `127.0.0.1:8081`。两个源必须在同一注册域（`example.com` 的子域），否则浏览器第三方 Cookie 限制会阻断会话。
 
 ## 本地开发
 
@@ -152,7 +175,10 @@ pnpm --dir demo-client start
 ## 构建与测试
 
 ```bash
+# 后端镜像（纯 API）
 podman build -t shyid:local .
+# 前端镜像（nginx 静态托管）
+podman build -t shyid-web:local --build-arg VITE_API_BASE_URL=https://api.example.com web/
 
 # 后端测试需要可用的 MySQL；使用 compose.dev.yaml 时先设置端口
 export DB_PORT=13306

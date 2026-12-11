@@ -20,7 +20,8 @@ test('demo BFF completes the ShyID login flow', async ({ page }) => {
   await page.goto('http://localhost:3000/')
   await page.getByRole('link', { name: '使用 ShyID 登录' }).click()
 
-  await expect(page).toHaveURL(/localhost:8088\/login/)
+  // The API redirects unauthenticated authorize requests to the SPA origin.
+  await expect(page).toHaveURL(/\/login/)
   await page.getByLabel('用户名').fill('owner')
   await page.getByLabel('密码').fill(password)
   await page.getByRole('button', { name: '登录 ShyID' }).click()

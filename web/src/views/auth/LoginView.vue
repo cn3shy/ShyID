@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import AuthLayout from '@/layouts/AuthLayout.vue'
+import { apiUrl } from '@/config'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 
@@ -57,7 +58,7 @@ function handleComplete(result: {
     }
     void router.push('/change-password')
   } else if (isServerRedirect(target)) {
-    window.location.assign(target)
+    window.location.assign(apiUrl(target))
   } else {
     void router.push(target)
   }

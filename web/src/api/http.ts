@@ -1,4 +1,5 @@
 import { clearCsrf, currentCsrf, ensureCsrf } from './csrf'
+import { apiUrl } from '@/config'
 import type { ApiErrorBody } from './types'
 
 export class ApiError extends Error {
@@ -34,7 +35,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     headers.set(currentCsrf()?.headerName ?? 'X-CSRF-TOKEN', token)
   }
 
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method,
     headers,
     credentials: 'include',

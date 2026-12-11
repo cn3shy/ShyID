@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import AuthLayout from '@/layouts/AuthLayout.vue'
+import { apiUrl } from '@/config'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 
@@ -50,7 +51,7 @@ async function submit() {
       !returnTo.startsWith('/api/') &&
       !returnTo.startsWith('/oauth2/consent')
     if (safe && (returnTo.startsWith('/oauth2/') || returnTo.startsWith('/connect/'))) {
-      window.location.assign(returnTo)
+      window.location.assign(apiUrl(returnTo))
     } else {
       await router.push(safe ? returnTo : '/me')
     }

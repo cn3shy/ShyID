@@ -16,6 +16,8 @@ server:
 shyid:
   base-url: ${SHYID_BASE_URL:http://localhost:8088}
   issuer: ${SHYID_ISSUER:${SHYID_BASE_URL:http://localhost:8088}}
+  web-base-url: ${SHYID_WEB_BASE_URL:http://localhost:5173}
+  cors-allowed-origins: ${SHYID_CORS_ALLOWED_ORIGINS:http://localhost:5173}
   cookie-name: ${SHYID_COOKIE_NAME:SHYID_SESSION}
   cookie-secure: ${SHYID_COOKIE_SECURE:false}
   encryption-key: ${SHYID_ENCRYPTION_KEY:}

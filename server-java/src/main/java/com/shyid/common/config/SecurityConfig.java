@@ -15,12 +15,17 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.savedrequest.RequestCache;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import tools.jackson.databind.ObjectMapper;
+
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -52,6 +57,7 @@ public class SecurityConfig {
                                             NoStoreFilter noStoreFilter,
                                             RequestCache requestCache) throws Exception {
         http.requestCache(cache -> cache.requestCache(requestCache));
+        http.cors(cors -> cors.configurationSource(corsConfigurationSource()));
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/healthz", "/api/v1/csrf",
                         "/api/v1/auth/login", "/api/v1/auth/register",
@@ -120,5 +126,25 @@ public class SecurityConfig {
     @Bean
     NoStoreFilter noStoreFilter() {
         return new NoStoreFilter();
+    }
+
+    /**
+     * The SPA is served from its own origin (frontend/backend separation).
+     * Only /api/** gets CORS, with an explicit origin whitelist and
+     * credentials enabled; unknown origins are refused.
+     */
+    @Bean
+    CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(properties.corsAllowedOrigins());
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-CSRF-TOKEN",
+                "X-Requested-With", "Idempotency-Key"));
+        config.setExposedHeaders(List.of("X-CSRF-TOKEN"));
+        config.setAllowCredentials(true);
+        config.setMaxAge(600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", config);
+        return source;
     }
 }

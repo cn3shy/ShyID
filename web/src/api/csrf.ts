@@ -1,3 +1,4 @@
+import { apiUrl } from '@/config'
 import type { CsrfResponse } from './types'
 
 let token: string | null = null
@@ -15,7 +16,7 @@ export async function ensureCsrf(): Promise<string> {
   if (token) {
     return token
   }
-  const response = await fetch('/api/v1/csrf', {
+  const response = await fetch(apiUrl('/api/v1/csrf'), {
     credentials: 'include',
     headers: { Accept: 'application/json' },
   })

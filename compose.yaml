@@ -72,3 +72,25 @@ services:
       timeout: 5s
       retries: 5
       start_period: 60s
+
+  web:
+    image: shyid-web:local
+    build:
+      context: ./web
+      dockerfile: Containerfile
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-}"
+    container_name: shyid-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8081}:8080"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
