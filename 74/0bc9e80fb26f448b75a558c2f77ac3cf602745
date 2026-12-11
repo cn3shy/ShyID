@@ -1,0 +1,18 @@
+.env.example
+  h_1402c17f9baf5b 1-2
+.github/workflows/ci.yml
+  h_1402c17f9baf5b 7,19-25,41,43-45,47-51
+README.md
+  h_1402c17f9baf5b 26,31-35,40,47,49,52-54,56-60,62,64,66,68-81,83,85,87,90,93,95-105,107,109,113,123,127,130-131,143,152,155-156,178,188,191-192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "740bc9e80fb26f448b75a558c2f77ac3cf602745",
+  "prompts": {},
+  "humans": {
+    "h_1402c17f9baf5b": {
+      "author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
