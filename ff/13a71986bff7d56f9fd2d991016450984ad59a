@@ -1,0 +1,76 @@
+server-java/src/main/java/com/shyid/admin/controller/AdminAppController.java
+  h_1402c17f9baf5b 7-8,10,12,18,33,35-36,38,90-133
+server-java/src/main/java/com/shyid/app/dto/CreateMembershipRequest.java
+  h_1402c17f9baf5b 1-14
+server-java/src/main/java/com/shyid/app/dto/MembershipResponse.java
+  h_1402c17f9baf5b 1-18
+server-java/src/main/java/com/shyid/app/dto/UpdateMembershipRequest.java
+  h_1402c17f9baf5b 1-13
+server-java/src/main/java/com/shyid/app/mapper/AppMembershipMapper.java
+  h_1402c17f9baf5b 1-25
+server-java/src/main/java/com/shyid/app/mapper/UserConsentMapper.java
+  h_1402c17f9baf5b 26-36
+server-java/src/main/java/com/shyid/app/model/AppMembership.java
+  h_1402c17f9baf5b 1-126
+server-java/src/main/java/com/shyid/app/model/MembershipRow.java
+  h_1402c17f9baf5b 1-29
+server-java/src/main/java/com/shyid/app/service/AdminAppService.java
+  h_1402c17f9baf5b 223-253
+server-java/src/main/java/com/shyid/app/service/AdminMembershipService.java
+  h_1402c17f9baf5b 1-145
+server-java/src/main/java/com/shyid/common/config/InternalApiSecurityConfig.java
+  h_1402c17f9baf5b 1-80
+server-java/src/main/java/com/shyid/integration/controller/InternalUsageController.java
+  h_1402c17f9baf5b 1-74
+server-java/src/main/java/com/shyid/integration/controller/InternalUserController.java
+  h_1402c17f9baf5b 1-44
+server-java/src/main/java/com/shyid/integration/dto/InternalMemberResponse.java
+  h_1402c17f9baf5b 1-15
+server-java/src/main/java/com/shyid/integration/dto/InternalUsageBatchRequest.java
+  h_1402c17f9baf5b 1-11
+server-java/src/main/java/com/shyid/integration/dto/InternalUsageEventRequest.java
+  h_1402c17f9baf5b 1-19
+server-java/src/main/java/com/shyid/integration/dto/InternalUsageEventResponse.java
+  h_1402c17f9baf5b 1-7
+server-java/src/main/java/com/shyid/integration/dto/InternalUsageSummaryItem.java
+  h_1402c17f9baf5b 1-8
+server-java/src/main/java/com/shyid/integration/dto/InternalUsageSummaryResponse.java
+  h_1402c17f9baf5b 1-12
+server-java/src/main/java/com/shyid/integration/dto/InternalUserResponse.java
+  h_1402c17f9baf5b 1-13
+server-java/src/main/java/com/shyid/integration/mapper/InternalUsageMapper.java
+  h_1402c17f9baf5b 1-44
+server-java/src/main/java/com/shyid/integration/model/InternalUsageEvent.java
+  h_1402c17f9baf5b 1-43
+server-java/src/main/java/com/shyid/integration/model/InternalUsageSummaryRow.java
+  h_1402c17f9baf5b 1-11
+server-java/src/main/java/com/shyid/integration/service/InternalGuardService.java
+  h_1402c17f9baf5b 1-120
+server-java/src/main/java/com/shyid/integration/service/InternalUsageService.java
+  h_1402c17f9baf5b 1-119
+server-java/src/main/java/com/shyid/integration/service/InternalUserService.java
+  h_1402c17f9baf5b 1-66
+server-java/src/main/resources/db/migration/V5__app_memberships_usage.sql
+  h_1402c17f9baf5b 1-52
+web/src/api/members.ts
+  h_1402c17f9baf5b 1-25
+web/src/api/types.ts
+  h_1402c17f9baf5b 14,16-52
+web/src/components.d.ts
+  h_1402c17f9baf5b 15,17,27
+web/src/views/admin/AdminLayout.vue
+  h_1402c17f9baf5b 13
+web/src/views/admin/MembersView.vue
+  h_1402c17f9baf5b 1-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ff13a71986bff7d56f9fd2d991016450984ad59a",
+  "prompts": {},
+  "humans": {
+    "h_1402c17f9baf5b": {
+      "author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
