@@ -1,0 +1,74 @@
+server-java/src/main/java/com/shyid/ShyIdApplication.java
+  h_1402c17f9baf5b 6,10
+server-java/src/main/java/com/shyid/common/config/InternalApiSecurityConfig.java
+  h_1402c17f9baf5b 67-74
+server-java/src/main/java/com/shyid/points/controller/AdminPointsController.java
+  h_1402c17f9baf5b 1-48
+server-java/src/main/java/com/shyid/points/controller/InternalPointsController.java
+  h_1402c17f9baf5b 1-70
+server-java/src/main/java/com/shyid/points/controller/PointsController.java
+  h_1402c17f9baf5b 1-43
+server-java/src/main/java/com/shyid/points/dto/AdminAdjustRequest.java
+  h_1402c17f9baf5b 1-13
+server-java/src/main/java/com/shyid/points/dto/AdminPointsResponse.java
+  h_1402c17f9baf5b 1-12
+server-java/src/main/java/com/shyid/points/dto/CheckinResponse.java
+  h_1402c17f9baf5b 1-8
+server-java/src/main/java/com/shyid/points/dto/InternalPointsChangeRequest.java
+  h_1402c17f9baf5b 1-16
+server-java/src/main/java/com/shyid/points/dto/InternalPointsChangeResponse.java
+  h_1402c17f9baf5b 1-4
+server-java/src/main/java/com/shyid/points/dto/InternalPointsRefundRequest.java
+  h_1402c17f9baf5b 1-21
+server-java/src/main/java/com/shyid/points/dto/PointTransactionItem.java
+  h_1402c17f9baf5b 1-17
+server-java/src/main/java/com/shyid/points/dto/PointsBalanceResponse.java
+  h_1402c17f9baf5b 1-4
+server-java/src/main/java/com/shyid/points/job/PointsReconcileJob.java
+  h_1402c17f9baf5b 1-47
+server-java/src/main/java/com/shyid/points/mapper/PointAccountMapper.java
+  h_1402c17f9baf5b 1-16
+server-java/src/main/java/com/shyid/points/mapper/PointTransactionMapper.java
+  h_1402c17f9baf5b 1-62
+server-java/src/main/java/com/shyid/points/model/PointAccount.java
+  h_1402c17f9baf5b 1-46
+server-java/src/main/java/com/shyid/points/model/PointTransaction.java
+  h_1402c17f9baf5b 1-163
+server-java/src/main/java/com/shyid/points/service/LedgerConflictException.java
+  h_1402c17f9baf5b 1-14
+server-java/src/main/java/com/shyid/points/service/PointsLedgerService.java
+  h_1402c17f9baf5b 1-97
+server-java/src/main/java/com/shyid/points/service/PointsService.java
+  h_1402c17f9baf5b 1-327
+server-java/src/main/java/com/shyid/user/service/UserService.java
+  h_1402c17f9baf5b 35,38-39,44,96
+server-java/src/main/resources/db/migration/V6__points.sql
+  h_1402c17f9baf5b 1-38
+web/src/api/points.ts
+  h_1402c17f9baf5b 1-20
+web/src/api/pointsAdmin.ts
+  h_1402c17f9baf5b 1-29
+web/src/api/types.ts
+  h_1402c17f9baf5b 161-173
+web/src/layouts/AccountLayout.vue
+  h_1402c17f9baf5b 22
+web/src/router/index.ts
+  h_1402c17f9baf5b 30-34,64
+web/src/views/account/PointsView.vue
+  h_1402c17f9baf5b 1-187
+web/src/views/admin/AdminLayout.vue
+  h_1402c17f9baf5b 12
+web/src/views/admin/PointsAdminView.vue
+  h_1402c17f9baf5b 1-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ee6ef67584a53e7ad9d29bd19692037455d3732c",
+  "prompts": {},
+  "humans": {
+    "h_1402c17f9baf5b": {
+      "author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
