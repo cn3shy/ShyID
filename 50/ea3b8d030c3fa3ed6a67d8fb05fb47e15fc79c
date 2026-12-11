@@ -1,0 +1,14 @@
+README.md
+  h_1402c17f9baf5b 9-10,12-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "50ea3b8d030c3fa3ed6a67d8fb05fb47e15fc79c",
+  "prompts": {},
+  "humans": {
+    "h_1402c17f9baf5b": {
+      "author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
