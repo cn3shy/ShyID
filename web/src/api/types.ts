@@ -158,3 +158,16 @@ export interface SettingItem {
   key: string
   valueJson: string
 }
+
+export interface PointTransaction {
+  id: number
+  appId: string | null
+  delta: number
+  type: 'EARN' | 'SPEND' | 'REFUND' | 'ADJUST' | 'EXPIRE'
+  source: 'SIGNUP' | 'CHECKIN' | 'ADMIN' | 'APP' | 'CARD' | 'VIP_MULTIPLIER'
+  refType: string | null
+  refId: string | null
+  note: string | null
+  balanceAfter: number
+  createdAt: string
+}

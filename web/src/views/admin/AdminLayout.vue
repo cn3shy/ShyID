@@ -9,6 +9,7 @@ const route = useRoute()
 const menuItems = [
   { path: '/admin/dashboard', label: '概览' },
   { path: '/admin/users', label: 'Shy友（用户）' },
+  { path: '/admin/points', label: '光点（积分）' },
   { path: '/admin/apps', label: 'Shy港（应用）' },
   { path: '/admin/members', label: '成员' },
   { path: '/admin/clients', label: '客户端' },

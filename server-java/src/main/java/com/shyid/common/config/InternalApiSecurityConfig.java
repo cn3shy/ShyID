@@ -64,6 +64,14 @@ public class InternalApiSecurityConfig {
                 .hasAuthority("SCOPE_internal.usage.write")
                 .requestMatchers(HttpMethod.GET, "/internal/v1/usage/summary")
                 .hasAuthority("SCOPE_internal.usage.read")
+                .requestMatchers(HttpMethod.POST, "/internal/v1/points/award")
+                .hasAuthority("SCOPE_internal.points.award")
+                .requestMatchers(HttpMethod.POST, "/internal/v1/points/spend")
+                .hasAuthority("SCOPE_internal.points.spend")
+                .requestMatchers(HttpMethod.POST, "/internal/v1/points/refund")
+                .hasAuthority("SCOPE_internal.points.refund")
+                .requestMatchers(HttpMethod.GET, "/internal/v1/points/balance/*")
+                .hasAuthority("SCOPE_internal.points.read")
                 .anyRequest().denyAll());
         http.oauth2ResourceServer(resourceServer -> resourceServer
                 .jwt(jwt -> jwt.decoder(decoder)

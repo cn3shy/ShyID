@@ -32,13 +32,16 @@ public class UserService {
     private final InviteService inviteService;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
+    private final com.shyid.points.service.PointsService pointsService;
 
     public UserService(UserMapper userMapper, InviteService inviteService,
-                       PasswordEncoder passwordEncoder, AuditService auditService) {
+                       PasswordEncoder passwordEncoder, AuditService auditService,
+                       com.shyid.points.service.PointsService pointsService) {
         this.userMapper = userMapper;
         this.inviteService = inviteService;
         this.passwordEncoder = passwordEncoder;
         this.auditService = auditService;
+        this.pointsService = pointsService;
     }
 
     public User findByUsername(String username) {
@@ -90,6 +93,7 @@ public class UserService {
 
         auditService.record(user.getId(), "user.registered", "USER", user.getId(),
                 new RegisteredDetail(username), ipHash);
+        pointsService.signupReward(user.getId());
 
         return new RegisterResponse(user.getId(), user.getUsername(), user.getDisplayName());
     }
