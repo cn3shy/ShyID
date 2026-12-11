@@ -29,13 +29,19 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value
   }
 
-  async function login(username: string, password: string): Promise<LoginResponse> {
+  async function login(
+    username: string,
+    password: string,
+    mfa?: { mfaTicket: string; totp: string },
+  ): Promise<LoginResponse> {
     loading.value = true
     try {
-      const result = await authApi.login(username, password)
-      user.value = result.user
-      loaded.value = true
-      await refreshCsrf()
+      const result = await authApi.login(username, password, mfa)
+      if (result.user) {
+        user.value = result.user
+        loaded.value = true
+        await refreshCsrf()
+      }
       return result
     } finally {
       loading.value = false
@@ -66,8 +72,9 @@ export const useAuthStore = defineStore('auth', () => {
     avatarUrl?: string | null
     bio?: string | null
   }): Promise<Me> {
-    user.value = await authApi.updateProfile(input)
-    return user.value
+    const updated = await authApi.updateProfile(input)
+    user.value = updated
+    return updated
   }
 
   async function changePassword(currentPassword: string, newPassword: string): Promise<void> {

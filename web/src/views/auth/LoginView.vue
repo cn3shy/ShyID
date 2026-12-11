@@ -10,7 +10,13 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const formRef = ref<FormInstance>()
-const form = reactive({ username: '', password: '' })
+const form = reactive({
+  username: '',
+  password: '',
+  mfaTicket: '',
+  totp: '',
+})
+const mfaStep = ref(false)
 const rules: FormRules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
@@ -40,6 +46,23 @@ function isServerRedirect(target: string): boolean {
   return target.startsWith('/oauth2/') || target.startsWith('/connect/')
 }
 
+function handleComplete(result: {
+  user: { mustChangePassword: boolean } | null
+  returnTo: string | null
+}) {
+  const target = localPath(result.returnTo) ?? redirectTarget()
+  if (result.user?.mustChangePassword) {
+    if (result.returnTo) {
+      sessionStorage.setItem('shyid.returnTo', target)
+    }
+    void router.push('/change-password')
+  } else if (isServerRedirect(target)) {
+    window.location.assign(target)
+  } else {
+    void router.push(target)
+  }
+}
+
 async function submit() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) {
@@ -47,20 +70,26 @@ async function submit() {
   }
   submitting.value = true
   try {
-    const result = await auth.login(form.username, form.password)
-    const target = localPath(result.returnTo) ?? redirectTarget()
-    if (result.user.mustChangePassword) {
-      if (result.returnTo) {
-        sessionStorage.setItem('shyid.returnTo', target)
-      }
-      await router.push('/change-password')
-    } else if (isServerRedirect(target)) {
-      window.location.assign(target)
-    } else {
-      await router.push(target)
+    const mfa = mfaStep.value
+      ? { mfaTicket: form.mfaTicket, totp: form.totp.trim() }
+      : undefined
+    const result = await auth.login(form.username, form.password, mfa)
+    if (result.mfaRequired && result.mfaTicket) {
+      form.mfaTicket = result.mfaTicket
+      form.totp = ''
+      mfaStep.value = true
+      return
     }
+    handleComplete(result)
   } catch (err) {
-    ElMessage.error(err instanceof ApiError ? err.message : '登录没有成功，请稍后再试。')
+    if (err instanceof ApiError && err.code === 'mfa_challenge_invalid') {
+      mfaStep.value = false
+      form.mfaTicket = ''
+      form.totp = ''
+      ElMessage.error(err.message)
+    } else {
+      ElMessage.error(err instanceof ApiError ? err.message : '登录没有成功，请稍后再试。')
+    }
   } finally {
     submitting.value = false
   }
@@ -81,27 +110,46 @@ async function submit() {
       label-position="top"
       @submit.prevent="submit"
     >
-      <el-form-item label="用户名" for="username" prop="username">
-        <el-input
-          id="username"
-          v-model="form.username"
-          name="username"
-          autocomplete="username"
-          maxlength="24"
-        />
-      </el-form-item>
+      <template v-if="!mfaStep">
+        <el-form-item label="用户名" for="username" prop="username">
+          <el-input
+            id="username"
+            v-model="form.username"
+            name="username"
+            autocomplete="username"
+            maxlength="24"
+          />
+        </el-form-item>
 
-      <el-form-item label="密码" for="password" prop="password">
-        <el-input
-          id="password"
-          v-model="form.password"
-          name="password"
-          type="password"
-          show-password
-          autocomplete="current-password"
-          maxlength="128"
-        />
-      </el-form-item>
+        <el-form-item label="密码" for="password" prop="password">
+          <el-input
+            id="password"
+            v-model="form.password"
+            name="password"
+            type="password"
+            show-password
+            autocomplete="current-password"
+            maxlength="128"
+          />
+        </el-form-item>
+      </template>
+
+      <template v-else>
+        <p class="mfa-note">输入两步验证器上的 6 位数字；恢复码也可以在这里使用。</p>
+        <el-form-item label="两步验证码" for="totp">
+          <el-input
+            id="totp"
+            v-model="form.totp"
+            autocomplete="one-time-code"
+            inputmode="numeric"
+            maxlength="16"
+            placeholder="6 位数字或恢复码"
+          />
+        </el-form-item>
+        <el-button link type="primary" @click="mfaStep = false; form.mfaTicket = ''">
+          返回重新登录
+        </el-button>
+      </template>
 
       <el-button
         class="auth-submit"
@@ -109,13 +157,13 @@ async function submit() {
         native-type="submit"
         :loading="submitting"
       >
-        登录 ShyID
+        {{ mfaStep ? '验证并登录' : '登录 ShyID' }}
       </el-button>
 
-      <p class="field-hint">连续 5 次失败会锁定 15 分钟。</p>
+      <p v-if="!mfaStep" class="field-hint">连续 5 次失败会锁定 15 分钟。</p>
     </el-form>
 
-    <p class="exchange">
+    <p v-if="!mfaStep" class="exchange">
       <span>还没有 ShyID？</span>
       <RouterLink to="/register">用邀请码注册</RouterLink>
     </p>
@@ -126,5 +174,11 @@ async function submit() {
 .auth-submit {
   width: 100%;
   margin-top: var(--space-2);
+}
+
+.mfa-note {
+  margin-bottom: var(--space-3);
+  color: var(--color-silt);
+  font-size: 13px;
 }
 </style>

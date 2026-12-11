@@ -4,9 +4,11 @@ import com.shyid.auth.dto.ChangePasswordRequest;
 import com.shyid.auth.dto.LoginRequest;
 import com.shyid.auth.dto.LoginResponse;
 import com.shyid.auth.dto.MeResponse;
+import com.shyid.auth.mfa.service.MfaService;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.config.ShyIdProperties;
 import com.shyid.common.crypto.HashUtil;
+import com.shyid.common.error.ApiException;
 import com.shyid.common.security.AbsoluteSessionTimeoutFilter;
 import com.shyid.common.security.CsrfSession;
 import com.shyid.common.security.RecentAuthenticationGuard;
@@ -16,7 +18,9 @@ import com.shyid.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -32,13 +36,19 @@ import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.Map;
 
 @Service
 public class AuthService {
 
-    public static final String LAST_AUTHENTICATION_ATTRIBUTE =
+    private static final String LAST_AUTHENTICATION_ATTRIBUTE =
             RecentAuthenticationGuard.LAST_AUTHENTICATION_ATTRIBUTE;
+
+    private static final String MFA_TICKET_PREFIX = "shyid:mfa:ticket:";
+    private static final String MFA_TICKET_FAIL_PREFIX = "shyid:mfa:ticket:fail:";
+    private static final Duration MFA_TICKET_TTL = Duration.ofMinutes(5);
+    private static final int MFA_TICKET_MAX_ATTEMPTS = 5;
 
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
@@ -47,6 +57,8 @@ public class AuthService {
     private final ShyIdProperties properties;
     private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
     private final RequestCache requestCache;
+    private final MfaService mfaService;
+    private final StringRedisTemplate redisTemplate;
 
     public AuthService(AuthenticationManager authenticationManager,
                        SecurityContextRepository securityContextRepository,
@@ -54,7 +66,9 @@ public class AuthService {
                        AuditService auditService,
                        ShyIdProperties properties,
                        FindByIndexNameSessionRepository<? extends Session> sessionRepository,
-                       RequestCache requestCache) {
+                       RequestCache requestCache,
+                       MfaService mfaService,
+                       StringRedisTemplate redisTemplate) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.userService = userService;
@@ -62,6 +76,8 @@ public class AuthService {
         this.properties = properties;
         this.sessionRepository = sessionRepository;
         this.requestCache = requestCache;
+        this.mfaService = mfaService;
+        this.redisTemplate = redisTemplate;
     }
 
     public LoginResponse login(LoginRequest request, HttpServletRequest httpRequest,
@@ -82,6 +98,23 @@ public class AuthService {
         org.springframework.security.core.userdetails.User principal =
                 (org.springframework.security.core.userdetails.User) authentication.getPrincipal();
         User dbUser = userService.requireById(principal.getUsername());
+
+        if (mfaService.isEnabled(dbUser.getId())) {
+            boolean viaTicket = request.mfaTicket() != null && !request.mfaTicket().isBlank();
+            boolean viaCode = request.totp() != null && !request.totp().isBlank();
+            if (viaTicket) {
+                verifyTicket(dbUser.getId(), request.mfaTicket(), request.totp());
+            } else if (viaCode) {
+                if (!mfaService.verifyLoginCode(dbUser.getId(), request.totp())) {
+                    throw new ApiException(HttpStatus.UNAUTHORIZED, "mfa_invalid_code",
+                            "验证码不正确。");
+                }
+            } else {
+                String ticket = createTicket(dbUser.getId());
+                return LoginResponse.challenge(ticket);
+            }
+        }
+
         HttpSession session = httpRequest.getSession(true);
         httpRequest.changeSessionId();
         boolean admin = UserRole.from(dbUser.getRole()).isAdmin();
@@ -113,7 +146,50 @@ public class AuthService {
         if (savedRequest != null) {
             requestCache.removeRequest(httpRequest, httpResponse);
         }
-        return new LoginResponse(userService.toMe(userService.requireById(dbUser.getId())), returnTo);
+        return LoginResponse.complete(
+                userService.toMe(userService.requireById(dbUser.getId())), returnTo);
+    }
+
+    private String createTicket(String userId) {
+        try {
+            String ticket = java.util.UUID.randomUUID().toString();
+            redisTemplate.opsForValue().set(MFA_TICKET_PREFIX + ticket, userId, MFA_TICKET_TTL);
+            return ticket;
+        } catch (org.springframework.data.redis.RedisConnectionFailureException ex) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "mfa_unavailable",
+                    "两步验证服务暂不可用，请稍后再试。");
+        }
+    }
+
+    private void verifyTicket(String userId, String ticket, String code) {
+        try {
+            String storedUserId = redisTemplate.opsForValue()
+                    .getAndDelete(MFA_TICKET_PREFIX + ticket);
+            if (storedUserId == null) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "mfa_challenge_invalid",
+                        "两步验证会话已过期，请重新登录。");
+            }
+            if (!storedUserId.equals(userId)) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "mfa_challenge_invalid",
+                        "两步验证会话无效，请重新登录。");
+            }
+            String attempts = redisTemplate.opsForValue()
+                    .get(MFA_TICKET_FAIL_PREFIX + ticket);
+            if (attempts != null && Integer.parseInt(attempts) >= MFA_TICKET_MAX_ATTEMPTS) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "mfa_challenge_invalid",
+                        "两步验证会话已过期，请重新登录。");
+            }
+            if (code == null || code.isBlank() || !mfaService.verifyLoginCode(userId, code)) {
+                redisTemplate.opsForValue().increment(MFA_TICKET_FAIL_PREFIX + ticket);
+                redisTemplate.expire(MFA_TICKET_FAIL_PREFIX + ticket, MFA_TICKET_TTL);
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "mfa_invalid_code", "验证码不正确。");
+            }
+        } catch (ApiException exception) {
+            throw exception;
+        } catch (org.springframework.data.redis.RedisConnectionFailureException ex) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "mfa_unavailable",
+                    "两步验证服务暂不可用，请稍后再试。");
+        }
     }
 
     private String safeReturnTo(String redirectUrl) {

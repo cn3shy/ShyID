@@ -1,9 +1,19 @@
-import { get, patch, post } from './http'
-import type { LoginResponse, Me, RegisterResponse } from './types'
+import { del, get, patch, post } from './http'
+import type { LoginResponse, Me, MfaRecovery, MfaSetup, MfaStatus, RegisterResponse } from './types'
+
+export interface MfaLoginInput {
+  mfaTicket: string
+  totp: string
+}
 
 export const authApi = {
-  login(username: string, password: string) {
-    return post<LoginResponse>('/api/v1/auth/login', { username, password })
+  login(username: string, password: string, mfa?: MfaLoginInput) {
+    return post<LoginResponse>('/api/v1/auth/login', {
+      username,
+      password,
+      mfaTicket: mfa?.mfaTicket,
+      totp: mfa?.totp,
+    })
   },
 
   register(input: {
@@ -29,5 +39,25 @@ export const authApi = {
 
   updateProfile(input: { displayName?: string; avatarUrl?: string | null; bio?: string | null }) {
     return patch<Me>('/api/v1/me', input)
+  },
+
+  mfaStatus() {
+    return get<MfaStatus>('/api/v1/me/mfa')
+  },
+
+  mfaSetup() {
+    return post<MfaSetup>('/api/v1/me/mfa/setup')
+  },
+
+  mfaEnable(code: string) {
+    return post<MfaRecovery>('/api/v1/me/mfa/enable', { code })
+  },
+
+  mfaDisable(password: string, code: string) {
+    return del<void>('/api/v1/me/mfa', { password, code })
+  },
+
+  mfaRegenerateRecoveryCodes(code: string) {
+    return post<MfaRecovery>('/api/v1/me/mfa/recovery-codes', { code })
   },
 }

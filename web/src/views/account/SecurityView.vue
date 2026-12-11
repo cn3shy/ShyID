@@ -1,5 +1,145 @@
 <script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import QRCode from 'qrcode'
 import AccountLayout from '@/layouts/AccountLayout.vue'
+import { authApi } from '@/api/auth'
+import { ApiError } from '@/api/http'
+
+const mfaEnabled = ref(false)
+const mfaLoading = ref(false)
+
+// setup flow state
+const setupStep = ref<'idle' | 'scan' | 'recovery'>('idle')
+const qrDataUrl = ref('')
+const setupSecret = ref('')
+const enableCode = ref('')
+const enableLoading = ref(false)
+const recoveryCodes = ref<string[]>([])
+
+// disable flow state
+const disableForm = reactive({ password: '', code: '' })
+const disableLoading = ref(false)
+
+const recoveryVisible = ref(false)
+const regenerateCode = ref('')
+const regenerateLoading = ref(false)
+
+onMounted(load)
+
+async function load() {
+  mfaLoading.value = true
+  try {
+    const status = await authApi.mfaStatus()
+    mfaEnabled.value = status.enabled
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '两步验证状态加载失败。')
+  } finally {
+    mfaLoading.value = false
+  }
+}
+
+async function startSetup() {
+  try {
+    const setup = await authApi.mfaSetup()
+    setupSecret.value = setup.secret
+    qrDataUrl.value = await QRCode.toDataURL(setup.otpauthUri, { width: 180, margin: 1 })
+    setupStep.value = 'scan'
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '生成密钥失败，请稍后再试。')
+  }
+}
+
+async function confirmEnable() {
+  if (!enableCode.value.trim()) {
+    ElMessage.warning('请输入验证器上的 6 位数字。')
+    return
+  }
+  enableLoading.value = true
+  try {
+    const result = await authApi.mfaEnable(enableCode.value.trim())
+    recoveryCodes.value = result.recoveryCodes
+    setupStep.value = 'recovery'
+    mfaEnabled.value = true
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '验证码不正确。')
+  } finally {
+    enableLoading.value = false
+  }
+}
+
+async function copySecret() {
+  try {
+    await navigator.clipboard.writeText(setupSecret.value)
+    ElMessage.success('密钥已复制。')
+  } catch {
+    ElMessage.error('复制失败，请手动抄写。')
+  }
+}
+
+async function finishSetup() {
+  setupStep.value = 'idle'
+  enableCode.value = ''
+  setupSecret.value = ''
+  qrDataUrl.value = ''
+  recoveryCodes.value = []
+}
+
+async function disableMfa() {
+  const valid = disableForm.password && disableForm.code.trim()
+  if (!valid) {
+    ElMessage.warning('需要密码和当前验证码。')
+    return
+  }
+  disableLoading.value = true
+  try {
+    await authApi.mfaDisable(disableForm.password, disableForm.code.trim())
+    ElMessage.success('两步验证已关闭。')
+    disableForm.password = ''
+    disableForm.code = ''
+    mfaEnabled.value = false
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '关闭失败，请检查输入。')
+  } finally {
+    disableLoading.value = false
+  }
+}
+
+async function regenerate() {
+  if (!regenerateCode.value.trim()) {
+    ElMessage.warning('请输入当前验证码。')
+    return
+  }
+  regenerateLoading.value = true
+  try {
+    const result = await authApi.mfaRegenerateRecoveryCodes(regenerateCode.value.trim())
+    recoveryCodes.value = result.recoveryCodes
+    recoveryVisible.value = true
+    regenerateCode.value = ''
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '验证码不正确。')
+  } finally {
+    regenerateLoading.value = false
+  }
+}
+
+function showRecoveryAgain() {
+  if (recoveryCodes.value.length) {
+    recoveryVisible.value = true
+    return
+  }
+  ElMessage.info('先在上方输入当前验证码，生成新的恢复码。')
+}
+
+function downloadRecoveryCodes() {
+  const blob = new Blob([recoveryCodes.value.join('\n')], { type: 'text/plain' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'shyid-recovery-codes.txt'
+  link.click()
+  URL.revokeObjectURL(url)
+}
 </script>
 
 <template>
@@ -19,12 +159,126 @@ import AccountLayout from '@/layouts/AccountLayout.vue'
       </RouterLink>
     </section>
 
-    <section class="security-row">
-      <div>
-        <h2>两步验证</h2>
-        <p class="muted small">TOTP 会在 S1-M2 接入；当前先用密码保护账户。</p>
+    <section class="security-block">
+      <div class="security-row">
+        <div>
+          <h2>两步验证（TOTP）</h2>
+          <p class="muted small">
+            {{ mfaEnabled ? '已启用：登录时需要输入验证器上的 6 位数字。' : '用验证器 App（如 Google Authenticator）扫码开启。' }}
+          </p>
+        </div>
+        <el-tag v-if="mfaEnabled" type="success" effect="plain">已启用</el-tag>
+        <el-tag v-else type="info" effect="plain">未启用</el-tag>
       </div>
-      <el-tag effect="plain" size="small">即将开放</el-tag>
+
+      <div v-loading="mfaLoading" class="mfa-body">
+        <!-- enable flow -->
+        <template v-if="!mfaEnabled && setupStep === 'idle'">
+          <el-button type="primary" plain @click="startSetup">开启两步验证</el-button>
+        </template>
+
+        <template v-if="setupStep === 'scan'">
+          <div class="mfa-scan">
+            <img v-if="qrDataUrl" class="mfa-qr" :src="qrDataUrl" alt="TOTP 二维码" />
+            <div class="mfa-secret-box">
+              <p class="small muted">无法扫码？把密钥手动输入验证器：</p>
+              <p class="mono secret-value">{{ setupSecret }}</p>
+              <el-button size="small" link type="primary" @click="copySecret">复制密钥</el-button>
+            </div>
+          </div>
+          <el-form inline @submit.prevent="confirmEnable">
+            <el-form-item label="验证码">
+              <el-input
+                v-model="enableCode"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="6 位数字"
+                style="width: 140px"
+              />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="enableLoading" @click="confirmEnable">
+                确认启用
+              </el-button>
+            </el-form-item>
+          </el-form>
+        </template>
+
+        <template v-if="setupStep === 'recovery'">
+          <el-alert type="success" :closable="false" show-icon
+            title="两步验证已启用。恢复码只显示这一次，请立即保存。" />
+          <div class="recovery-grid">
+            <code v-for="code in recoveryCodes" :key="code" class="mono">{{ code }}</code>
+          </div>
+          <el-button size="small" @click="downloadRecoveryCodes">下载 .txt</el-button>
+          <el-button size="small" type="primary" @click="finishSetup">我已保存</el-button>
+        </template>
+
+        <!-- manage flow -->
+        <template v-if="mfaEnabled && setupStep === 'idle'">
+          <div class="mfa-manage">
+            <div>
+              <h3 class="manage-title">关闭两步验证</h3>
+              <el-form inline @submit.prevent="disableMfa">
+                <el-form-item>
+                  <el-input
+                    v-model="disableForm.password"
+                    type="password"
+                    show-password
+                    placeholder="当前密码"
+                    style="width: 180px"
+                  />
+                </el-form-item>
+                <el-form-item>
+                  <el-input
+                    v-model="disableForm.code"
+                    maxlength="16"
+                    placeholder="当前验证码或恢复码"
+                    style="width: 180px"
+                  />
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="danger" plain :loading="disableLoading" @click="disableMfa">
+                    关闭
+                  </el-button>
+                </el-form-item>
+              </el-form>
+            </div>
+            <div>
+              <h3 class="manage-title">恢复码</h3>
+              <p class="muted small">旧码会被作废，生成一组新的恢复码。</p>
+              <el-form inline @submit.prevent="regenerate">
+                <el-form-item>
+                  <el-input
+                    v-model="regenerateCode"
+                    maxlength="16"
+                    placeholder="当前验证码"
+                    style="width: 160px"
+                  />
+                </el-form-item>
+                <el-form-item>
+                  <el-button :loading="regenerateLoading" @click="regenerate">
+                    重新生成
+                  </el-button>
+                </el-form-item>
+                <el-form-item>
+                  <el-button link type="primary" @click="showRecoveryAgain">查看本次</el-button>
+                </el-form-item>
+              </el-form>
+            </div>
+          </div>
+        </template>
+
+        <el-dialog v-model="recoveryVisible" title="恢复码（只显示一次）" width="360px">
+          <div class="recovery-grid">
+            <code v-for="code in recoveryCodes" :key="code" class="mono">{{ code }}</code>
+          </div>
+          <template #footer>
+            <el-button size="small" @click="downloadRecoveryCodes">下载 .txt</el-button>
+            <el-button type="primary" @click="recoveryVisible = false">我已保存</el-button>
+          </template>
+        </el-dialog>
+      </div>
     </section>
 
     <section class="security-row">
@@ -54,11 +308,64 @@ import AccountLayout from '@/layouts/AccountLayout.vue'
   font-weight: 600;
 }
 
+.security-block {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.security-block > .security-row {
+  border-bottom: none;
+}
+
 .security-link {
   text-decoration: none;
 }
 
 .security-link:hover {
   text-decoration: none;
+}
+
+.mfa-body {
+  min-height: 40px;
+  padding-top: var(--space-2);
+}
+
+.mfa-scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.mfa-qr {
+  width: 160px;
+  height: 160px;
+  border: 1px solid var(--color-line);
+  background: #fff;
+}
+
+.mfa-secret-box .secret-value {
+  margin: 4px 0;
+  word-break: break-all;
+}
+
+.recovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0;
+  max-width: 320px;
+}
+
+.mfa-manage {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.manage-title {
+  margin-bottom: var(--space-2);
+  font-size: 15px;
+  font-weight: 600;
 }
 </style>
