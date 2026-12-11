@@ -23,8 +23,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/v1")
 public class AuthController {
@@ -56,11 +54,6 @@ public class AuthController {
         String ipHash = HashUtil.sha256Hex(httpRequest.getRemoteAddr());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userService.register(request, ipHash));
-    }
-
-    @GetMapping("/auth/providers")
-    public List<String> providers() {
-        return List.of();
     }
 
     @GetMapping("/me")
