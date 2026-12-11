@@ -3,8 +3,9 @@ import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import AccountLayout from '@/layouts/AccountLayout.vue'
 import { pointsApi } from '@/api/points'
+import { cardsApi } from '@/api/cards'
 import { ApiError } from '@/api/http'
-import type { PointTransaction } from '@/api/types'
+import type { Card, PointTransaction } from '@/api/types'
 
 const balance = ref(0)
 const items = ref<PointTransaction[]>([])
@@ -14,6 +15,9 @@ const pageSize = 20
 const loading = ref(false)
 const checkingIn = ref(false)
 const checkedToday = ref(false)
+const redeemCode = ref('')
+const redeeming = ref(false)
+const myRedemptions = ref<Card[]>([])
 
 const SOURCE_LABELS: Record<string, string> = {
   SIGNUP: '注册奖励',
@@ -70,7 +74,38 @@ async function checkin() {
   }
 }
 
-onMounted(load)
+async function redeem() {
+  if (!redeemCode.value.trim()) {
+    ElMessage.warning('输入卡密。')
+    return
+  }
+  redeeming.value = true
+  try {
+    const result = await cardsApi.redeem(redeemCode.value.trim())
+    if (result.type === 'POINTS') {
+      ElMessage.success(`兑换成功，+${result.pointsAwarded} 光点！`)
+    } else {
+      ElMessage.success(`兑换成功，已开通「${result.planName}」会员！`)
+    }
+    redeemCode.value = ''
+    page.value = 1
+    await load()
+    myRedemptions.value = await cardsApi.myCards()
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '兑换失败。')
+  } finally {
+    redeeming.value = false
+  }
+}
+
+onMounted(async () => {
+  await load()
+  try {
+    myRedemptions.value = await cardsApi.myCards()
+  } catch {
+    // 兑换记录加载失败不影响主流程
+  }
+})
 </script>
 
 <template>
@@ -94,6 +129,23 @@ onMounted(load)
       <el-button type="primary" :loading="checkingIn" @click="checkin">
         {{ checkedToday ? '已亮过' : '亮一下' }}
       </el-button>
+    </section>
+
+    <section class="checkin-row">
+      <div>
+        <h2>卡密兑换</h2>
+        <p class="muted small">输入卡密，兑换光点或 Shine 会员。</p>
+      </div>
+      <el-input
+        v-model="redeemCode"
+        style="max-width: 320px"
+        placeholder="卡密（UUID）"
+        @keydown.enter.prevent="redeem"
+      >
+        <template #append>
+          <el-button :loading="redeeming" @click="redeem">兑换</el-button>
+        </template>
+      </el-input>
     </section>
 
     <section>

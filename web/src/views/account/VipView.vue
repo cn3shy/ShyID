@@ -3,12 +3,35 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import AccountLayout from '@/layouts/AccountLayout.vue'
 import { vipApi } from '@/api/vip'
+import { paymentsApi, type VipOrder } from '@/api/payments'
 import { ApiError } from '@/api/http'
 import type { AppEntitlement, VipStatus } from '@/api/types'
 
 const vip = ref<VipStatus | null>(null)
 const apps = ref<AppEntitlement[]>([])
 const loading = ref(false)
+const purchasable = ref<Array<{ id: string; name: string; level: number; durationDays: number;
+  priceCents: number; currency: string; description: string | null }>>([])
+const orders = ref<VipOrder[]>([])
+const buyOpen = ref(false)
+const payOpen = ref(false)
+const payParams = ref('')
+const buying = ref(false)
+
+async function buy(planId: string) {
+  buying.value = true
+  try {
+    const order = await paymentsApi.createOrder({ planId, channel: 'WECHAT' })
+    payParams.value = order.payParams
+    buyOpen.value = false
+    payOpen.value = true
+    orders.value = await paymentsApi.myOrders()
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '下单失败。')
+  } finally {
+    buying.value = false
+  }
+}
 
 const benefits = computed<Record<string, unknown>>(() => {
   if (!vip.value?.benefits) {
@@ -52,6 +75,12 @@ onMounted(async () => {
     ElMessage.error(err instanceof ApiError ? err.message : '会员信息加载失败。')
   } finally {
     loading.value = false
+  }
+  try {
+    purchasable.value = await vipApi.purchasablePlans()
+    orders.value = await paymentsApi.myOrders()
+  } catch {
+    // 订单/套餐加载失败不影响主信息
   }
 })
 </script>
@@ -115,9 +144,81 @@ onMounted(async () => {
 
       <section v-else class="vip-empty">
         <el-empty description="还没有 Shine 会员。会员权益：光点倍率、每日签到加成、Shy港应用角色等。">
-          <el-button type="primary" disabled>充值购买（S5 接入）</el-button>
+          <el-button v-if="purchasable.length" type="primary" @click="buyOpen = true">
+            充值购买
+          </el-button>
+          <el-button v-else type="primary" disabled>暂未开放购买</el-button>
         </el-empty>
       </section>
+
+      <section v-if="purchasable.length" class="purchase-block">
+        <h2 class="section-title">充值购买</h2>
+        <el-table :data="purchasable" empty-text="当前没有可购买套餐。">
+          <el-table-column prop="name" label="套餐" min-width="120" />
+          <el-table-column prop="level" label="等级" width="80" />
+          <el-table-column label="时长" width="90">
+            <template #default="{ row }">{{ row.durationDays }} 天</template>
+          </el-table-column>
+          <el-table-column label="售价" width="120">
+            <template #default="{ row }">
+              {{ (row.priceCents / 100).toFixed(2) }} {{ row.currency }}
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="110">
+            <template #default="{ row }">
+              <el-button size="small" type="primary" @click="buy((row as { id: string }).id)">购买</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </section>
+
+      <section class="orders-block">
+        <h2 class="section-title">我的订单</h2>
+        <el-table :data="orders" empty-text="还没有购买订单。">
+          <el-table-column label="订单号" min-width="180">
+            <template #default="{ row }">
+              <span class="mono small">{{ row.orderNo }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="planId" label="套餐" min-width="100" />
+          <el-table-column label="金额" width="110">
+            <template #default="{ row }">
+              {{ (row.amountCents / 100).toFixed(2) }} {{ row.currency }}
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="130">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.status === 'PAID' ? 'success' : 'info'">
+                {{ row.status }}
+              </el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+      </section>
+
+      <el-dialog v-model="payOpen" title="订单已创建" width="420px">
+        <p class="small">按渠道指引完成支付；支付结果由渠道回调确认。</p>
+        <p class="mono small pay-params">{{ payParams }}</p>
+        <template #footer>
+          <el-button @click="payOpen = false">我已完成支付</el-button>
+        </template>
+      </el-dialog>
+
+      <el-dialog v-model="buyOpen" title="选择套餐" width="520px">
+        <el-table :data="purchasable">
+          <el-table-column prop="name" label="套餐" min-width="110" />
+          <el-table-column label="售价" width="120">
+            <template #default="{ row }">
+              {{ (row.priceCents / 100).toFixed(2) }} {{ row.currency }}
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90">
+            <template #default="{ row }">
+              <el-button size="small" type="primary" @click="buy((row as { id: string }).id)">购买</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-dialog>
     </section>
   </AccountLayout>
 </template>
@@ -159,5 +260,16 @@ onMounted(async () => {
 
 .vip-empty {
   padding-top: var(--space-6);
+}
+
+.purchase-block,
+.orders-block {
+  margin-top: var(--space-6);
+}
+
+.pay-params {
+  word-break: break-all;
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
 }
 </style>

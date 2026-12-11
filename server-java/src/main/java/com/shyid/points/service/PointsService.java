@@ -146,6 +146,17 @@ public class PointsService {
                 "signup:" + userId, null, null, null, null);
     }
 
+    /**
+     * Card redemption credit (design 7.4): fixed face value, the VIP
+     * multiplier is deliberately NOT applied to cards.
+     */
+    public PointsBalanceResponse creditCard(String userId, long cardId, long amount) {
+        PointTransaction txn = applyOrReplay(userId, amount, "EARN", "CARD",
+                SCOPE_PLATFORM, "card:" + cardId, "CARD", String.valueOf(cardId),
+                "卡密兑换", null);
+        return new PointsBalanceResponse(userId, txn.getBalanceAfter());
+    }
+
     // ---------- internal API ----------
 
     public InternalPointsChangeResponse award(String appId, InternalPointsChangeRequest request) {

@@ -220,3 +220,15 @@ export interface AdminVipSubscription {
   expiresAt: string
   createdAt: string
 }
+
+export interface Card {
+  id: number
+  batchId: number
+  type: 'POINTS' | 'VIP'
+  pointsAmount: number | null
+  planId: string | null
+  status: 'ACTIVE' | 'REDEEMED' | 'DISABLED' | 'EXPIRED'
+  expiresAt: string | null
+  redeemedAt: string | null
+  codePrefix?: string
+}
