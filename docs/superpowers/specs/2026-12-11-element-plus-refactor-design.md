@@ -26,13 +26,13 @@
 新增 `web/src/styles/element-theme.css`，在 `main.ts` 中于 `tokens.css` 之后引入：
 
 - `--el-color-primary: #d9557e`（= `--color-beacon`）。
-- 派生色阶（按 #d9557e 与白色混合计算）：
-  - `--el-color-primary-light-3: #e57ba0`（3 份白）
-  - `--el-color-primary-light-5: #f0a6c0`
-  - `--el-color-primary-light-7: #f9d1e0`
-  - `--el-color-primary-light-8: #fbe4ec`
-  - `--el-color-primary-light-9: #fdf0f5`
-  - `--el-color-primary-dark-2: #c43d66`
+- 派生色阶（light-N = N0% 白 + 其余主色；dark-2 = 20% 黑）：
+  - `--el-color-primary-light-3: #e588a5`
+  - `--el-color-primary-light-5: #ecaabe`
+  - `--el-color-primary-light-7: #f4ccd8`
+  - `--el-color-primary-light-8: #f7dde5`
+  - `--el-color-primary-light-9: #fbeef2`
+  - `--el-color-primary-dark-2: #ae4465`
 - 中性色对齐现有 token：
   - `--el-text-color-primary: #2c1b24`（ink）
   - `--el-text-color-regular: #6d5a62`（silt）
