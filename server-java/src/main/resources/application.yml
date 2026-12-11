@@ -21,6 +21,11 @@ shyid:
   cookie-name: ${SHYID_COOKIE_NAME:SHYID_SESSION}
   cookie-secure: ${SHYID_COOKIE_SECURE:false}
   encryption-key: ${SHYID_ENCRYPTION_KEY:}
+  github-client-id: ${GITHUB_CLIENT_ID:}
+  github-client-secret: ${GITHUB_CLIENT_SECRET:}
+  oidc-issuer: ${SHYID_OIDC_ISSUER:}
+  oidc-client-id: ${SHYID_OIDC_CLIENT_ID:}
+  oidc-client-secret: ${SHYID_OIDC_CLIENT_SECRET:}
   owner:
     username: ${SHYID_OWNER_USERNAME:owner}
     password: ${SHYID_OWNER_PASSWORD:}
