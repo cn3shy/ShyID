@@ -1,0 +1,30 @@
+server-java/src/main/java/com/shyid/common/ratelimit/RateLimitService.java
+  h_1402c17f9baf5b 1-48
+server-java/src/main/java/com/shyid/dock/BadgeSvg.java
+  h_1402c17f9baf5b 1-32
+server-java/src/main/java/com/shyid/dock/DockBadgeController.java
+  h_1402c17f9baf5b 1-44
+server-java/src/main/java/com/shyid/dock/DockController.java
+  h_1402c17f9baf5b 1-24
+server-java/src/main/java/com/shyid/dock/DockInfoResponse.java
+  h_1402c17f9baf5b 1-17
+server-java/src/main/java/com/shyid/dock/DockService.java
+  h_1402c17f9baf5b 1-91
+web/src/api/docks.ts
+  h_1402c17f9baf5b 1-8
+web/src/router/index.ts
+  h_1402c17f9baf5b 45-50,60
+web/src/views/DockView.vue
+  h_1402c17f9baf5b 1-201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "18c3bb45df6dc57b8bbfc7d8c120ee012cc733dc",
+  "prompts": {},
+  "humans": {
+    "h_1402c17f9baf5b": {
+      "author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
