@@ -1,0 +1,19 @@
+.env.example
+  s_0a3d865ada85d3::t_8ea61ec533ea21 30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "651652f938020f7203c3d89d7f6f9ada3c7dd336",
+  "prompts": {},
+  "sessions": {
+    "s_0a3d865ada85d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f73348bb-01b7-41e7-9aee-5873213daed2",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
