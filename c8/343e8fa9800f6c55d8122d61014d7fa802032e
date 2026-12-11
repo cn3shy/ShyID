@@ -1,0 +1,74 @@
+server-java/src/main/java/com/shyid/common/config/InternalApiSecurityConfig.java
+  h_1402c17f9baf5b 75-76
+server-java/src/main/java/com/shyid/points/service/PointsService.java
+  h_1402c17f9baf5b 59,67-68,76,115-117,121-136,153-156,332
+server-java/src/main/java/com/shyid/vip/controller/InternalVipController.java
+  h_1402c17f9baf5b 1-37
+server-java/src/main/java/com/shyid/vip/controller/VipAdminController.java
+  h_1402c17f9baf5b 1-85
+server-java/src/main/java/com/shyid/vip/controller/VipUserController.java
+  h_1402c17f9baf5b 1-31
+server-java/src/main/java/com/shyid/vip/dto/AdminGrantRequest.java
+  h_1402c17f9baf5b 1-14
+server-java/src/main/java/com/shyid/vip/dto/AdminSubscriptionItem.java
+  h_1402c17f9baf5b 1-16
+server-java/src/main/java/com/shyid/vip/dto/EntitlementsResponse.java
+  h_1402c17f9baf5b 1-10
+server-java/src/main/java/com/shyid/vip/dto/InternalVipResponse.java
+  h_1402c17f9baf5b 1-16
+server-java/src/main/java/com/shyid/vip/dto/VipPlanRequest.java
+  h_1402c17f9baf5b 1-25
+server-java/src/main/java/com/shyid/vip/dto/VipPlanResponse.java
+  h_1402c17f9baf5b 1-19
+server-java/src/main/java/com/shyid/vip/dto/VipStatusResponse.java
+  h_1402c17f9baf5b 1-15
+server-java/src/main/java/com/shyid/vip/job/OutboxRelayJob.java
+  h_1402c17f9baf5b 1-31
+server-java/src/main/java/com/shyid/vip/job/VipExpiryJob.java
+  h_1402c17f9baf5b 1-33
+server-java/src/main/java/com/shyid/vip/mapper/OutboxMapper.java
+  h_1402c17f9baf5b 1-30
+server-java/src/main/java/com/shyid/vip/mapper/VipPlanMapper.java
+  h_1402c17f9baf5b 1-9
+server-java/src/main/java/com/shyid/vip/mapper/VipSubscriptionMapper.java
+  h_1402c17f9baf5b 1-39
+server-java/src/main/java/com/shyid/vip/model/OutboxEvent.java
+  h_1402c17f9baf5b 1-151
+server-java/src/main/java/com/shyid/vip/model/VipPlan.java
+  h_1402c17f9baf5b 1-156
+server-java/src/main/java/com/shyid/vip/model/VipSubscription.java
+  h_1402c17f9baf5b 1-126
+server-java/src/main/java/com/shyid/vip/service/VipService.java
+  h_1402c17f9baf5b 1-445
+server-java/src/main/resources/db/migration/V7__vip_outbox.sql
+  h_1402c17f9baf5b 1-64
+web/src/api/types.ts
+  h_1402c17f9baf5b 174-222
+web/src/api/vip.ts
+  h_1402c17f9baf5b 1-12
+web/src/api/vipAdmin.ts
+  h_1402c17f9baf5b 1-57
+web/src/components.d.ts
+  h_1402c17f9baf5b 29
+web/src/layouts/AccountLayout.vue
+  h_1402c17f9baf5b 23
+web/src/router/index.ts
+  h_1402c17f9baf5b 35-39,70
+web/src/views/account/VipView.vue
+  h_1402c17f9baf5b 1-163
+web/src/views/admin/AdminLayout.vue
+  h_1402c17f9baf5b 13
+web/src/views/admin/VipAdminView.vue
+  h_1402c17f9baf5b 1-388
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c8343e8fa9800f6c55d8122d61014d7fa802032e",
+  "prompts": {},
+  "humans": {
+    "h_1402c17f9baf5b": {
+      "author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
