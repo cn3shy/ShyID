@@ -20,7 +20,7 @@ ShyID 是一个独立部署的用户系统与身份平台：账号、应用、�
 
 | 层 | 技术 |
 | --- | --- |
-| 后端 | Java 21、Spring Boot 4.1、Spring Security 7、Spring Authorization Server、MyBatis-Plus、Flyway |
+| 后端 | Java 21、Spring Boot 4.1、Spring Security 7、Spring Authorization Server、MyBatis-Plus |
 | 数据 | MySQL 8.4、Redis 7.4 |
 | 前端 | Vue 3、Vite、TypeScript、Pinia、Element Plus |
 | 交付 | 后端 jar + 前端静态 dist，自托管运行 |
@@ -31,7 +31,7 @@ ShyID 是一个独立部署的用户系统与身份平台：账号、应用、�
 server-java/      后端 API（Spring Boot），构建产物 server-java/target/*.jar
 web/              前端 SPA，构建产物 web/dist（任意静态服务器托管）
 .github/workflows CI：构建后端 jar 与前端 dist 并上传产物
-init.sql          MySQL 的库与账号初始化
+init.sql          MySQL 库、账号与全部业务表的初始化
 .env.example      运行时环境变量清单
 ```
 
@@ -76,7 +76,6 @@ VITE_API_BASE_URL=https://api.example.com pnpm --dir web build
 | `SHYID_COOKIE_NAME` / `SHYID_COOKIE_SECURE` | 会话 Cookie；HTTPS 环境设 `SHYID_COOKIE_SECURE=true` |
 | `SHYID_OWNER_USERNAME` / `SHYID_OWNER_PASSWORD` | 初始管理员；密码留空则启动日志打印一次性临时密码 |
 | `SHYID_ENCRYPTION_KEY` | 32 字节 base64；TOTP 等静态加密密钥，保持稳定 |
-| `SHYID_FLYWAY_ENABLED` | 启动时自动建表迁移，默认 `true` |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 入站 GitHub 登录（可选，留空禁用） |
 | `SHYID_OIDC_ISSUER` / `SHYID_OIDC_CLIENT_ID` / `SHYID_OIDC_CLIENT_SECRET` | 入站通用 OIDC（可选） |
 
@@ -90,7 +89,7 @@ VITE_API_BASE_URL=https://api.example.com pnpm --dir web build
 mysql -u root -p < init.sql
 ```
 
-启动后端（Flyway 首次启动自动建表）：
+启动后端：
 
 ```bash
 export DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=shyid DB_USER=shyid DB_PASSWORD=...
@@ -181,7 +180,7 @@ pnpm --dir web build
 mysql -u root -p < init.sql
 ```
 
-`init.sql` 只创建数据库和应用账号，业务表由 Flyway 在应用启动时创建。之后通过 `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER`、`DB_PASSWORD` 指向该实例。
+`init.sql` 创建数据库、应用账号和全部业务表；脚本可重复执行，已存在的对象会被跳过。之后通过 `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER`、`DB_PASSWORD` 指向该实例。
 
 ## 安全提示
 

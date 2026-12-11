@@ -11,8 +11,6 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
-  flyway:
-    enabled: ${SHYID_FLYWAY_ENABLED:true}
 
 shyid:
   cookie-secure: false

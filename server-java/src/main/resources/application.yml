@@ -3,8 +3,6 @@ spring:
     name: shyid
   profiles:
     default: local
-  flyway:
-    enabled: false
   session:
     jdbc:
       initialize-schema: never
