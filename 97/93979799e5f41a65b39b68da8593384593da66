@@ -1,0 +1,14 @@
+.gitignore
+  h_1402c17f9baf5b 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9793979799e5f41a65b39b68da8593384593da66",
+  "prompts": {},
+  "humans": {
+    "h_1402c17f9baf5b": {
+      "author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
