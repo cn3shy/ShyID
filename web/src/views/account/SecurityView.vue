@@ -4,10 +4,28 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import QRCode from 'qrcode'
 import AccountLayout from '@/layouts/AccountLayout.vue'
 import { authApi } from '@/api/auth'
+import { identityApi, type BoundIdentity } from '@/api/identity'
+import { apiUrl } from '@/config'
 import { ApiError } from '@/api/http'
 
 const mfaEnabled = ref(false)
 const mfaLoading = ref(false)
+const providers = ref<Array<{ id: string; displayName: string }>>([])
+const identities = ref<BoundIdentity[]>([])
+
+function bindProvider(providerId: string) {
+  window.location.assign(apiUrl(`/api/v1/auth/${providerId}/start?intent=bind`))
+}
+
+async function unlink(identityId: number) {
+  try {
+    await identityApi.unlink(identityId)
+    ElMessage.success('已解绑。')
+    identities.value = await identityApi.myIdentities()
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '解绑失败。')
+  }
+}
 
 // setup flow state
 const setupStep = ref<'idle' | 'scan' | 'recovery'>('idle')
@@ -25,7 +43,22 @@ const recoveryVisible = ref(false)
 const regenerateCode = ref('')
 const regenerateLoading = ref(false)
 
-onMounted(load)
+onMounted(async () => {
+  try {
+    const status = await authApi.mfaStatus()
+    mfaEnabled.value = status.enabled
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '两步验证状态加载失败。')
+  } finally {
+    mfaLoading.value = false
+  }
+  try {
+    providers.value = await identityApi.providers()
+    identities.value = await identityApi.myIdentities()
+  } catch {
+    // 身份绑定信息加载失败不影响其他安全功能
+  }
+})
 
 async function load() {
   mfaLoading.value = true
@@ -281,6 +314,36 @@ function downloadRecoveryCodes() {
       </div>
     </section>
 
+    <section class="security-block">
+      <div class="security-row">
+        <div>
+          <h2>第三方身份</h2>
+          <p class="muted small">绑定后可直接用第三方登录；解绑前需设置密码或保留其他方式。</p>
+        </div>
+      </div>
+      <div class="mfa-body">
+        <div class="idp-row">
+          <el-button
+            v-for="provider in providers"
+            :key="provider.id"
+            size="small"
+            @click="bindProvider(provider.id)"
+          >
+            绑定 {{ provider.displayName }}
+          </el-button>
+        </div>
+        <ul v-if="identities.length" class="identity-list">
+          <li v-for="identity in identities" :key="identity.id" class="identity-item">
+            <span>{{ identity.provider }} · {{ identity.displayName ?? '已绑定' }}</span>
+            <el-button size="small" type="danger" plain @click="unlink(identity.id)">
+              解绑
+            </el-button>
+          </li>
+        </ul>
+        <p v-else class="muted small">还没有绑定第三方身份。</p>
+      </div>
+    </section>
+
     <section class="security-row">
       <div>
         <h2>登录设备</h2>
@@ -361,6 +424,29 @@ function downloadRecoveryCodes() {
 .mfa-manage {
   display: grid;
   gap: var(--space-5);
+}
+
+.idp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.identity-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.identity-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px dashed var(--color-line);
+  font-size: 14px;
 }
 
 .manage-title {

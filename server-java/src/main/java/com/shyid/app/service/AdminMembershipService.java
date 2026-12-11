@@ -32,15 +32,30 @@ public class AdminMembershipService {
     private final AppMapper appMapper;
     private final UserMapper userMapper;
     private final AuditService auditService;
+    private final com.shyid.vip.mapper.OutboxMapper outboxMapper;
 
     public AdminMembershipService(AppMembershipMapper membershipMapper,
                                   AppMapper appMapper,
                                   UserMapper userMapper,
-                                  AuditService auditService) {
+                                  AuditService auditService,
+                                  com.shyid.vip.mapper.OutboxMapper outboxMapper) {
         this.membershipMapper = membershipMapper;
         this.appMapper = appMapper;
         this.userMapper = userMapper;
         this.auditService = auditService;
+        this.outboxMapper = outboxMapper;
+    }
+
+    private void publishMembershipChanged(String userId, String appId, String action,
+                                          Instant now) {
+        outboxMapper.insert(com.shyid.vip.model.OutboxEvent.pending("APP", appId,
+                "app_membership.changed",
+                new tools.jackson.databind.json.JsonMapper().createObjectNode()
+                        .put("userId", userId)
+                        .put("appId", appId)
+                        .put("action", action)
+                        .toString(),
+                now));
     }
 
     public List<MembershipResponse> listMembers(String appId) {
@@ -76,6 +91,7 @@ public class AdminMembershipService {
         auditService.record(actorId, "app.member_added", "APP_MEMBERSHIP",
                 appId + ":" + user.getId(),
                 new MemberAuditDetail(membership.getRole(), membership.getStatus()), null);
+        publishMembershipChanged(user.getId(), appId, "added", Instant.now());
         return new MembershipResponse(membership.getId(), appId, user.getId(),
                 user.getUsername(), user.getDisplayName(), user.getAvatarUrl(),
                 membership.getRole(), membership.getStatus(), membership.getSource(),
@@ -112,6 +128,7 @@ public class AdminMembershipService {
         membershipMapper.deleteById(membership.getId());
         auditService.record(actorId, "app.member_removed", "APP_MEMBERSHIP",
                 appId + ":" + userId, null, null);
+        publishMembershipChanged(userId, appId, "removed", Instant.now());
     }
 
     private AppMembership requireManual(String appId, String userId) {

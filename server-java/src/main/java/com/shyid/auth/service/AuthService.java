@@ -42,7 +42,7 @@ import java.util.Map;
 @Service
 public class AuthService {
 
-    private static final String LAST_AUTHENTICATION_ATTRIBUTE =
+    public static final String LAST_AUTHENTICATION_ATTRIBUTE =
             RecentAuthenticationGuard.LAST_AUTHENTICATION_ATTRIBUTE;
 
     private static final String MFA_TICKET_PREFIX = "shyid:mfa:ticket:";

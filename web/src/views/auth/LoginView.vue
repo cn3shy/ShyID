@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import AuthLayout from '@/layouts/AuthLayout.vue'
 import { apiUrl } from '@/config'
+import { identityApi } from '@/api/identity'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
+const providers = ref<Array<{ id: string; displayName: string }>>([])
 const formRef = ref<FormInstance>()
 const form = reactive({
   username: '',
@@ -23,6 +25,23 @@ const rules: FormRules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
 }
 const submitting = ref(false)
+
+function thirdPartyLogin(providerId: string) {
+  const redirect = typeof route.query.redirect === 'string'
+    ? `&redirect=${encodeURIComponent(route.query.redirect)}` : ''
+  window.location.assign(apiUrl(`/api/v1/auth/${providerId}/start?intent=login${redirect}`))
+}
+
+onMounted(async () => {
+  try {
+    providers.value = await identityApi.providers()
+  } catch {
+    // 第三方登录不可用不影响密码登录
+  }
+  if (route.query.identity === 'not_linked') {
+    ElMessage.info('该第三方身份还没有绑定 ShyID；请先注册登录后到「安全」页绑定。')
+  }
+})
 
 function redirectTarget(): string {
   return localPath(typeof route.query.redirect === 'string' ? route.query.redirect : null) ?? '/me'
@@ -164,6 +183,15 @@ async function submit() {
       <p v-if="!mfaStep" class="field-hint">连续 5 次失败会锁定 15 分钟。</p>
     </el-form>
 
+    <template v-if="providers.length">
+      <div class="idp-divider"><span>或使用第三方登录</span></div>
+      <div class="idp-buttons">
+        <el-button v-for="provider in providers" :key="provider.id" @click="thirdPartyLogin(provider.id)">
+          使用 {{ provider.displayName }} 登录
+        </el-button>
+      </div>
+    </template>
+
     <p v-if="!mfaStep" class="exchange">
       <span>还没有 ShyID？</span>
       <RouterLink to="/register">用邀请码注册</RouterLink>
@@ -181,5 +209,28 @@ async function submit() {
   margin-bottom: var(--space-3);
   color: var(--color-silt);
   font-size: 13px;
+}
+
+.idp-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 var(--space-3);
+  color: var(--color-silt);
+  font-size: 12px;
+}
+
+.idp-divider::before,
+.idp-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+}
+
+.idp-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 </style>

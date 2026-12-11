@@ -33,15 +33,18 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
     private final com.shyid.points.service.PointsService pointsService;
+    private final com.shyid.vip.mapper.OutboxMapper outboxMapper;
 
     public UserService(UserMapper userMapper, InviteService inviteService,
                        PasswordEncoder passwordEncoder, AuditService auditService,
-                       com.shyid.points.service.PointsService pointsService) {
+                       com.shyid.points.service.PointsService pointsService,
+                       com.shyid.vip.mapper.OutboxMapper outboxMapper) {
         this.userMapper = userMapper;
         this.inviteService = inviteService;
         this.passwordEncoder = passwordEncoder;
         this.auditService = auditService;
         this.pointsService = pointsService;
+        this.outboxMapper = outboxMapper;
     }
 
     public User findByUsername(String username) {
@@ -53,6 +56,11 @@ public class UserService {
 
     public User findById(String id) {
         return userMapper.selectById(id);
+    }
+
+    /** Used by inbound identity auto-registration (THIRD_PARTY_AUTO). */
+    public void insertExternal(User user) {
+        userMapper.insert(user);
     }
 
     public User requireById(String id) {
@@ -94,6 +102,13 @@ public class UserService {
         auditService.record(user.getId(), "user.registered", "USER", user.getId(),
                 new RegisteredDetail(username), ipHash);
         pointsService.signupReward(user.getId());
+        outboxMapper.insert(com.shyid.vip.model.OutboxEvent.pending("USER", user.getId(),
+                "user.created",
+                new tools.jackson.databind.json.JsonMapper().createObjectNode()
+                        .put("userId", user.getId())
+                        .put("username", username)
+                        .toString(),
+                Instant.now()));
 
         return new RegisterResponse(user.getId(), user.getUsername(), user.getDisplayName());
     }

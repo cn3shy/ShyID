@@ -312,19 +312,52 @@ public class VipService {
         return subscriptionMapper.findActiveByUser(userId) != null;
     }
 
+    /**
+     * VIP card redemption (design 7.4): none ACTIVE → create (source CARD);
+     * same plan ACTIVE → extend; different plan ACTIVE → refuse with the
+     * payment-rule conflict code.
+     */
+    @Transactional
+    public AdminSubscriptionItem redeemCard(String userId, VipPlan plan, Integer durationDays) {
+        long days = durationDays == null ? plan.getDurationDays() : durationDays;
+        Instant now = Instant.now();
+        VipSubscription active = subscriptionMapper.lockActiveByUser(userId);
+        VipSubscription subscription;
+        if (active == null) {
+            subscription = newSubscription(userId, plan.getId(), now,
+                    now.plusSeconds(days * 24L * 3600));
+            subscription.setSource("CARD");
+            subscriptionMapper.insert(subscription);
+        } else if (active.getPlanId().equals(plan.getId())) {
+            active.setExpiresAt(active.getExpiresAt().plusSeconds(days * 24L * 3600));
+            active.setUpdatedAt(now);
+            subscriptionMapper.updateById(active);
+            subscription = active;
+        } else {
+            throw new ApiException(HttpStatus.CONFLICT, "active_subscription_conflict",
+                    "当前已有其他 Shine 套餐，无法用会员卡兑换。");
+        }
+        syncVipMembers(userId, plan, subscription.getExpiresAt(), now);
+        publishVipChanged(userId, subscription, now);
+        auditService.record(userId, "vip.card_redeemed", "VIP_SUBSCRIPTION", userId,
+                Map.of("planId", plan.getId(), "days", days), null);
+        return toItem(subscription, plan);
+    }
+
     // ---------- outbox relay ----------
 
     /**
-     * Marks a batch of PENDING events PUBLISHED. Transport (webhook, S6)
-     * will move into the consumer side; for now publishing is the durable
-     * handoff point. Consumers dedupe on event_id.
+     * Marks a batch of PENDING events PUBLISHED after handing them to the
+     * webhook fan-out (S6). Publishing stays transactional with fan-out so a
+     * crash cannot lose events; consumers dedupe on event_id.
      */
     @Transactional
-    public int relayOutbox() {
+    public int relayOutbox(com.shyid.webhook.service.WebhookService webhookService) {
         List<OutboxEvent> batch = outboxMapper.lockPendingBatch(100);
         int published = 0;
         for (OutboxEvent event : batch) {
-            published += outboxMapper.markPublished(event.getId());
+            webhookService.fanOutAndPublish(event);
+            published++;
         }
         return published;
     }
