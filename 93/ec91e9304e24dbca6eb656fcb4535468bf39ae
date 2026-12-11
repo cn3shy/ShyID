@@ -1,0 +1,14 @@
+docs/superpowers/specs/2026-12-11-element-plus-refactor-design.md
+  h_1402c17f9baf5b 29-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "93ec91e9304e24dbca6eb656fcb4535468bf39ae",
+  "prompts": {},
+  "humans": {
+    "h_1402c17f9baf5b": {
+      "author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
