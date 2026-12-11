@@ -10,6 +10,7 @@ const menuItems = [
   { path: '/admin/dashboard', label: '概览' },
   { path: '/admin/users', label: 'Shy友（用户）' },
   { path: '/admin/apps', label: 'Shy港（应用）' },
+  { path: '/admin/members', label: '成员' },
   { path: '/admin/clients', label: '客户端' },
   { path: '/admin/invites', label: '邀请码' },
   { path: '/admin/audit', label: '审计' },

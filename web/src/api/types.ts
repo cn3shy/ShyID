@@ -11,8 +11,45 @@ export interface Me {
 }
 
 export interface LoginResponse {
-  user: Me
+  user: Me | null
   returnTo: string | null
+  mfaRequired: boolean
+  mfaTicket: string | null
+}
+
+export interface MfaStatus {
+  enabled: boolean
+}
+
+export interface MfaSetup {
+  secret: string
+  otpauthUri: string
+}
+
+export interface MfaRecovery {
+  recoveryCodes: string[]
+}
+
+export interface DockInfo {
+  dockNo: string
+  appName: string
+  logoUrl: string | null
+  homepageUrl: string | null
+  dockedAt: string
+}
+
+export interface AdminMember {
+  id: number
+  appId: string
+  userId: string
+  username: string
+  displayName: string
+  avatarUrl: string | null
+  role: string
+  status: 'ACTIVE' | 'DISABLED'
+  source: 'MANUAL' | 'DEFAULT' | 'VIP'
+  expiresAt: string | null
+  createdAt: string
 }
 
 export interface RegisterResponse {

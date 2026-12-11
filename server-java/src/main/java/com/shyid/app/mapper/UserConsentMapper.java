@@ -23,6 +23,17 @@ public interface UserConsentMapper {
             """)
     List<MyAppRow> listByPrincipal(@Param("principalName") String principalName);
 
+    @Select("""
+            SELECT COUNT(*)
+              FROM oauth2_authorization_consent c
+              JOIN oauth2_registered_client rc ON rc.id = c.registered_client_id
+              JOIN app_clients ac ON ac.client_id = rc.client_id
+             WHERE ac.app_id = #{appId}
+               AND c.principal_name = #{principalName}
+            """)
+    long countConsents(@Param("appId") String appId,
+                       @Param("principalName") String principalName);
+
     @Delete("""
             DELETE FROM oauth2_authorization
              WHERE principal_name = #{principalName}

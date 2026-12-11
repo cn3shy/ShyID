@@ -220,6 +220,37 @@ public class AdminAppService {
         return app;
     }
 
+    /**
+     * FIRST_PARTY apps may be trusted to operate on any user's points/data
+     * without per-user consent (design 6.3). Changing it is audited.
+     */
+    @Transactional
+    public AppResponse setUnauthorizedAccess(String appId, boolean allowed, String actorId) {
+        App app = requireApp(appId);
+        if (!"FIRST_PARTY".equals(app.type)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "first_party_only",
+                    "只有自有应用（FIRST_PARTY）可以开放未授权访问。");
+        }
+        tools.jackson.databind.ObjectMapper mapper = new tools.jackson.databind.json.JsonMapper();
+        tools.jackson.databind.JsonNode root;
+        try {
+            root = mapper.readTree(app.settings == null || app.settings.isBlank()
+                    ? "{}" : app.settings);
+        } catch (Exception ex) {
+            throw new ApiException(HttpStatus.CONFLICT, "settings_invalid",
+                    "应用 settings 不是合法 JSON，请先修复。");
+        }
+        tools.jackson.databind.node.ObjectNode object =
+                (tools.jackson.databind.node.ObjectNode) root;
+        object.withObject("api").put("allow_unauthorized", allowed);
+        app.settings = object.toString();
+        app.updatedAt = Instant.now();
+        appMapper.updateById(app);
+        auditService.record(actorId, "app.allow_unauthorized_changed", "APP", appId,
+                java.util.Map.of("allowUnauthorized", allowed), null);
+        return toResponse(app);
+    }
+
     private ClientSettings clientSettings(String kind) {
         boolean consentRequired = !"SERVICE".equals(kind);
         return ClientSettings.builder()
