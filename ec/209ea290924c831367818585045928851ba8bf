@@ -1,0 +1,26 @@
+.env.example
+  s_0a3d865ada85d3::t_35a83c3a5d7c3b 1-2,13-14,21,24-25,27-28,30,33-34,37,40,45-46
+README.md
+  s_0a3d865ada85d3::t_540d2c62e4231d 34
+  s_0a3d865ada85d3::t_15cbbcd48cd165 183
+  s_0a3d865ada85d3::t_b0f8746a6871f9 92
+  s_0a3d865ada85d3::t_740cb341b9635f 23
+init.sql
+  s_0a3d865ada85d3::t_5bd169589089a6 3-5,15-20,32-647
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ec209ea290924c831367818585045928851ba8bf",
+  "prompts": {},
+  "sessions": {
+    "s_0a3d865ada85d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f73348bb-01b7-41e7-9aee-5873213daed2",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
