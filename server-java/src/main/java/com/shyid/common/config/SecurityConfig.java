@@ -31,16 +31,20 @@ import java.util.List;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private static final String CSP = String.join("; ",
-            "default-src 'self'",
-            "script-src 'self'",
-            "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: https:",
-            "connect-src 'self'",
-            "frame-ancestors 'none'",
-            "base-uri 'self'",
-            "form-action 'self'"
-    );
+    private static final String CSP = contentSecurityPolicy("'self'");
+
+    public static String contentSecurityPolicy(String formAction) {
+        return String.join("; ",
+                "default-src 'self'",
+                "script-src 'self'",
+                "style-src 'self' 'unsafe-inline'",
+                "img-src 'self' data: https:",
+                "connect-src 'self'",
+                "frame-ancestors 'none'",
+                "base-uri 'self'",
+                "form-action " + formAction
+        );
+    }
 
     private final ShyIdProperties properties;
 
