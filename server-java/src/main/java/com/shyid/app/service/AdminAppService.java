@@ -13,7 +13,8 @@ import com.shyid.app.model.AppClient;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.error.ApiException;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.oidc.OidcScopes;
@@ -39,7 +40,8 @@ public class AdminAppService {
 
     private static final String BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final BCryptPasswordEncoder CLIENT_SECRET_ENCODER = new BCryptPasswordEncoder();
+    private static final PasswordEncoder CLIENT_SECRET_ENCODER =
+            PasswordEncoderFactories.createDelegatingPasswordEncoder();
 
     private final AppMapper appMapper;
     private final AppClientMapper appClientMapper;

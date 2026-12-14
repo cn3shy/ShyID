@@ -1,5 +1,6 @@
 package com.shyid.auth.consent;
 
+import com.shyid.common.config.SecurityConfig;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -13,9 +14,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URI;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -54,6 +57,8 @@ public class ConsentController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown client");
         }
 
+        applyConsentCsp(response, client);
+
         Set<String> requested = resolveScopes(client, scope);
         List<ScopeView> scopeViews = requested.stream()
                 .map(code -> new ScopeView(code, SCOPE_LABELS.getOrDefault(code, code),
@@ -69,6 +74,44 @@ public class ConsentController {
         model.addAttribute("csrfToken", csrfToken.getToken());
         model.addAttribute("csrfParameterName", csrfToken.getParameterName());
         return "oauth2/consent";
+    }
+
+    private void applyConsentCsp(HttpServletResponse response, RegisteredClient client) {
+        Set<String> formActionSources = new LinkedHashSet<>();
+        formActionSources.add("'self'");
+        for (String redirectUri : client.getRedirectUris()) {
+            String origin = originOf(redirectUri);
+            if (origin != null) {
+                formActionSources.add(origin);
+            }
+        }
+        response.setHeader("Content-Security-Policy",
+                SecurityConfig.contentSecurityPolicy(String.join(" ", formActionSources)));
+    }
+
+    private static String originOf(String redirectUri) {
+        try {
+            URI uri = URI.create(redirectUri);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null) {
+                return null;
+            }
+            String normalizedScheme = scheme.toLowerCase(Locale.ROOT);
+            if (!normalizedScheme.equals("https") && !normalizedScheme.equals("http")) {
+                return null;
+            }
+            int port = uri.getPort();
+            boolean defaultPort = (normalizedScheme.equals("https") && port == 443)
+                    || (normalizedScheme.equals("http") && port == 80);
+            String origin = normalizedScheme + "://" + host;
+            if (port != -1 && !defaultPort) {
+                origin = origin + ":" + port;
+            }
+            return origin;
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 
     private Set<String> resolveScopes(RegisteredClient client, String scope) {
