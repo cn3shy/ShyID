@@ -1,0 +1,175 @@
+server-java/src/main/java/com/shyid/admin/service/AdminUserService.java
+  s_08a346c874feab::t_f7381610b0afd3 115-117
+  s_08a346c874feab::t_0214a3ceeb3489 86-90
+server-java/src/main/java/com/shyid/admin/service/AdminDashboardService.java
+  s_08a346c874feab::t_610fd4c8e93e94 3,29
+  s_08a346c874feab::t_a790d90d443b48 7,28
+server-java/src/main/java/com/shyid/admin/dto/UpdateUserRequest.java
+  s_08a346c874feab::t_0214a3ceeb3489 7
+server-java/src/test/java/com/shyid/admin/AdminDashboardServiceTest.java
+  s_08a346c874feab::t_8c4a9f3eb99c2d 1,3-8,10,12-15,17,19-26,28-29,31-33
+web/src/api/scopes.ts
+  s_08a346c874feab::t_0e4d9af5357ec8 2,4-6
+web/src/views/developer/DeveloperConsoleView.vue
+  s_08a346c874feab::t_09e900529f1d2a 525
+  s_08a346c874feab::t_3f8f0ab7a8a885 524
+  s_08a346c874feab::t_96909e2ec0e2a4 2,4-5,7-24,27-35,37-39,41-43,45-46,49-50,53-55,59-61,63,66-75,77,80-93,95-102,106-108,111-119,121-128,130-132,136-141,143-157,159-161,165-174,176-181,183,185-196,200-202,205,207-209,211-212,214,216-241,245,247-249,254-255,257,261-275,281-286,289-429,432-435,438,440-441,443-444,446-450,452-462,466-488,495-523,526-532,535-537,540-554
+server-java/src/main/java/com/shyid/app/dto/AppResponse.java
+  s_08a346c874feab::t_a698fef0f1b9b2 11-13
+web/src/views/NotFoundView.vue
+  s_08a346c874feab::t_2549fd41a3e655 10-11
+server-java/src/main/java/com/shyid/auth/consent/ConsentController.java
+  s_08a346c874feab::t_44516566f794b6 33
+server-java/src/main/java/com/shyid/app/service/IdentityScopeService.java
+  s_08a346c874feab::t_ecef62665874bd 1,3,5-6,14,16-19,22-23,27-29,31-34,36-39,41
+server-java/src/main/java/com/shyid/auth/oidc/OidcClaimsService.java
+  s_08a346c874feab::t_30dea594fc7c00 108
+  s_08a346c874feab::t_5bc9c9766f691a 7-8,11,15-16,18,21,23-25,27-45,51-52,54,62-66,69,72-97,100-107,111-140
+server-java/src/main/java/com/shyid/app/service/AdminMembershipService.java
+  s_08a346c874feab::t_141eb162bd4bb2 34,44-46,70,77,84,97,99-101,108,114,117,128
+server-java/src/main/java/com/shyid/app/model/AppMembership.java
+  s_08a346c874feab::t_a698fef0f1b9b2 10
+  s_08a346c874feab::t_9d8c101e5d5b53 14
+server-java/src/main/java/com/shyid/auth/oidc/OAuthScopeCatalog.java
+  s_08a346c874feab::t_ecef62665874bd 1,3,6-7,9,11,13-29,31,34-35,38-67
+web/src/router/index.ts
+  s_08a346c874feab::t_607094972604be 46-56,119-122
+web/src/views/admin/UsersView.vue
+  s_08a346c874feab::t_2ef2fba0522c22 2,6-9,17-21,81-91,135,137-144
+server-java/src/test/java/com/shyid/auth/oidc/OAuthScopeCatalogTest.java
+  s_08a346c874feab::t_8c4a9f3eb99c2d 1,3,6-7,9-11,13-16,18-25,28-31,35-40
+server-java/src/main/java/com/shyid/app/dto/UpdateAppRequest.java
+  s_08a346c874feab::t_a698fef0f1b9b2 11-12
+web/src/views/admin/AppClientsView.vue
+  s_08a346c874feab::t_50f8449b1245be 2,6,8,13,17-28,32,37-40,67-70,77,80-81,95-118,121-123,130-135,139-140,143,150-151,154-155,164-168,173,176,184,188-208,217,219-223,225-233,236,243,245,252-285
+server-java/src/main/java/com/shyid/auth/oidc/DevOAuth2ClientBootstrap.java
+  s_08a346c874feab::t_44516566f794b6 55
+web/src/api/developer.ts
+  s_08a346c874feab::t_0e4d9af5357ec8 1-6,8-11,13-15,19-49,53-56,60-67,71-74,78-80
+  s_08a346c874feab::t_c4a3bb6367f927 16-18
+server-java/src/test/java/com/shyid/app/IdentityScopeServiceTest.java
+  s_08a346c874feab::t_8c4a9f3eb99c2d 1-75
+server-java/src/main/java/com/shyid/app/model/AppClient.java
+  s_08a346c874feab::t_a698fef0f1b9b2 4,16,19,26
+server-java/src/main/java/com/shyid/user/service/UserService.java
+  s_08a346c874feab::t_5c9bfc01802c74 55
+  s_08a346c874feab::t_0214a3ceeb3489 37
+server-java/src/main/java/com/shyid/app/model/App.java
+  s_08a346c874feab::t_a698fef0f1b9b2 23,25,27
+web/src/views/admin/MembersView.vue
+  s_08a346c874feab::t_3c958e583cbd05 108,142,145,184-194,230
+  s_08a346c874feab::t_9d8c101e5d5b53 204
+migration.sql
+  s_76084e72c96242::t_e275056365ad7d 1-52,54-106,108-144,146-177
+  s_76084e72c96242::t_c9e2540cf97b2c 53,107,145
+web/src/views/auth/LoginView.vue
+  s_08a346c874feab::t_2549fd41a3e655 123
+server-java/src/main/java/com/shyid/common/ratelimit/RateLimitService.java
+  s_08a346c874feab::t_9d8c101e5d5b53 14-15
+server-java/src/main/java/com/shyid/app/dto/CreateAppRequest.java
+  s_08a346c874feab::t_a698fef0f1b9b2 15-17
+server-java/src/main/java/com/shyid/app/service/DeveloperAppService.java
+  s_08a346c874feab::t_5ca7573f3b064a 1,3-12,14,16-17,19-20,22-25,28-29,32-33,36-38,41-43,46-48,51-54,57-59,62-65,68-71,74-76
+server-java/src/main/java/com/shyid/auth/oidc/AuthorizationServerConfig.java
+  s_08a346c874feab::t_a17cff5b2b5df8 7-9,11,65-66
+  s_08a346c874feab::t_44516566f794b6 56,82-83,112-113
+  s_08a346c874feab::t_0e8b42ccf334d3 32,105-111
+  s_08a346c874feab::t_b76c2ec6c0da07 10,57-58,63-64,77-81
+web/src/api/admin.ts
+  s_08a346c874feab::t_0e4d9af5357ec8 47-48,53-61,81,84
+  s_08a346c874feab::t_c4a3bb6367f927 44-46
+server-java/src/main/java/com/shyid/app/dto/CreateClientRequest.java
+  s_08a346c874feab::t_a698fef0f1b9b2 11
+web/src/views/admin/AdminLayout.vue
+  s_08a346c874feab::t_5ef37b08c9a4bc 13-14
+web/src/views/account/ProfileView.vue
+  s_08a346c874feab::t_9d8c101e5d5b53 86
+web/vite.config.ts
+  s_76084e72c96242::t_77c35a34257a6c 2,10
+server-java/src/main/java/com/shyid/admin/controller/AdminAppController.java
+  s_08a346c874feab::t_d639f2d425b730 10,52,60,80,84-85
+server-java/src/main/java/com/shyid/admin/service/AdminSettingsService.java
+  s_08a346c874feab::t_0214a3ceeb3489 23
+  s_08a346c874feab::t_57f5bfe8f55e3d 40
+web/.env.example
+  s_76084e72c96242::t_77c35a34257a6c 4
+server-java/src/main/java/com/shyid/app/service/AdminAppService.java
+  s_08a346c874feab::t_fe0d9c6e60d3fb 259-260
+  s_08a346c874feab::t_2c95b5ef6a8496 9,12,15,33,49,54,59,65,72-73,81-82,87-88,97-103,105-106,108-110,126-133,136-137,148,152-153,167,170-171,173-174,191-193,201-202,207-209,215-234,237-244,249-252,254-256,258,261-298,303,331-338,340-362
+web/src/layouts/DeveloperLayout.vue
+  s_08a346c874feab::t_96909e2ec0e2a4 2-4,6-7,9,11-13,16-17,22-26,28-42,44-48
+server-java/src/main/java/com/shyid/common/config/SecurityConfig.java
+  s_08a346c874feab::t_44516566f794b6 68,70-73,80
+server-java/src/main/java/com/shyid/app/dto/UpdateClientRequest.java
+  s_08a346c874feab::t_a698fef0f1b9b2 1,7-9
+web/src/views/admin/DashboardView.vue
+  s_08a346c874feab::t_5ef37b08c9a4bc 46
+  s_08a346c874feab::t_9d8c101e5d5b53 32,36
+web/src/stores/auth.ts
+  s_08a346c874feab::t_47cfcf95727834 14-16,96
+server-java/src/main/java/com/shyid/auth/controller/OAuthScopeController.java
+  s_08a346c874feab::t_ecef62665874bd 1,3,8,10-12,14-16
+web/src/api/types.ts
+  s_08a346c874feab::t_3258622f534f3c 1,95-97,102-109,113,115-116,120-131
+web/src/views/admin/AppsView.vue
+  s_08a346c874feab::t_99748b299ece3a 77,87,90
+  s_08a346c874feab::t_52c33066106526 2,10-54,67,72-76,78-84,86,88-89,91-93,96,98,119-127,133-139,141-142,148,150-157,160,167,169,173-178,182-226
+web/src/components/BrandWindow.vue
+  s_08a346c874feab::t_9d8c101e5d5b53 15,21,23
+server-java/src/main/java/com/shyid/app/mapper/UserConsentMapper.java
+  s_08a346c874feab::t_1a16e543710262 62-105
+server-java/src/main/java/com/shyid/app/dto/ClientResponse.java
+  s_08a346c874feab::t_a698fef0f1b9b2 3-4,10-11
+init.sql
+  s_08a346c874feab::t_eb32a601694788 1,3-5,40,83-99,105,245-246,251-252,254-255,270,283,287
+server-java/src/main/java/com/shyid/identity/service/InboundAuthService.java
+  s_08a346c874feab::t_5c9bfc01802c74 44,153,162
+README.md
+  s_76084e72c96242::t_c68eaa11cdc224 32,34,44
+  s_08a346c874feab::t_d33b69ebe11cfd 5,9-17,31,33,38,40,52,56,59-60,75,77-80,82,84
+server-java/src/main/java/com/shyid/auth/oidc/IdentityScopeAuthorizationValidator.java
+  s_08a346c874feab::t_da92a53c5e1e46 1,3,6-7,9-15,17-18,20-21,23,25-30,32,35-40,43-45,48-51,53-56,58-67
+web/src/views/account/StoppedAppsView.vue
+  s_08a346c874feab::t_9d8c101e5d5b53 17,45,77
+server-java/src/main/java/com/shyid/user/model/UserRole.java
+  s_08a346c874feab::t_0214a3ceeb3489 6,16-19
+server-java/src/main/java/com/shyid/app/mapper/AppMembershipMapper.java
+  s_08a346c874feab::t_a698fef0f1b9b2 16,24-32
+web/src/layouts/AccountLayout.vue
+  s_08a346c874feab::t_5ef37b08c9a4bc 30-31
+server-java/src/test/java/com/shyid/app/DeveloperAppServiceTest.java
+  s_08a346c874feab::t_b8d75d8e1b34bc 11
+  s_08a346c874feab::t_d0a6b9a11f6385 40-42
+  s_08a346c874feab::t_8c4a9f3eb99c2d 1,4-9,12-17,19,21-22,24-27,29,31,34-39,43-44,47-49,51-52
+  s_08a346c874feab::t_b1f83f614fe920 3
+server-java/src/test/java/com/shyid/admin/AdminRoleProtectionTest.java
+  s_08a346c874feab::t_ee2ecf93a031ff 1-63
+server-java/src/main/java/com/shyid/app/controller/DeveloperAppController.java
+  s_08a346c874feab::t_5ca7573f3b064a 1,3-14,17,30-31,33,35-36,40-42,46-48,50,53-58,61-65,68-75,78-84,87-91,94-100,103-109,112-118
+web/src/components.d.ts
+  s_08a346c874feab::t_542b0d406aa87a 27,32-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ec6f444fe45f49d3f7a3f1c88e79f11865763879",
+  "prompts": {},
+  "sessions": {
+    "s_08a346c874feab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27852-0bd3-7e81-a543-d6d09cdfb7c9",
+        "model": "glmself/glm-5.3-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    },
+    "s_76084e72c96242": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278af-fec9-7002-8b73-2c70d117de88",
+        "model": "glmself/glm-5.3-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
