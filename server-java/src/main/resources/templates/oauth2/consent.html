@@ -4,7 +4,256 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>停靠许可 · ShyID</title>
-  <link rel="stylesheet" href="/css/oauth2-consent.css">
+    <style>
+:root {
+  --bg: #f6f2f3;
+  --surface: rgba(255, 255, 255, .92);
+  --ink: #1f2937;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --rose: #d9557e;
+  --rose-dark: #b84167;
+  --rose-soft: #fdf2f5;
+  --shadow: 0 24px 80px rgba(31, 25, 33, .12);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px 16px;
+  color: var(--ink);
+  font-family: Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(217, 85, 126, .12), transparent 34%),
+    radial-gradient(circle at 82% 88%, rgba(120, 78, 205, .08), transparent 32%),
+    var(--bg);
+}
+
+.consent-page { width: min(520px, 100%); }
+
+.consent-card {
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 28px;
+  backdrop-filter: blur(18px);
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 22px;
+}
+
+.brand-mark {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.brand-text { font-size: 18px; font-weight: 750; }
+.brand-sub {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 9px;
+}
+
+.app-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.app-logo {
+  width: 58px; height: 58px;
+  display: grid; place-items: center;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 750;
+  box-shadow: 0 8px 24px rgba(31, 25, 33, .12);
+}
+
+.app-logo img { width: 100%; height: 100%; object-fit: cover; }
+
+.kicker {
+  margin: 0;
+  color: var(--rose);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .06em;
+}
+
+h1 {
+  margin: 3px 0 0;
+  font-size: 24px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.app-desc {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.permission-group { margin-top: 22px; }
+.permission-group h2 {
+  margin: 0 0 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.permission {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  min-height: 62px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fff;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.permission + .permission { margin-top: 8px; }
+.permission:hover { border-color: rgba(217, 85, 126, .35); }
+
+.permission.required {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  background: var(--rose-soft);
+  border-color: rgba(217, 85, 126, .18);
+}
+
+.permission-check {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.checkmark {
+  width: 18px; height: 18px;
+  border: 2px solid #cbd5e1;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  transition: all .15s;
+}
+
+.permission-check:checked + .checkmark {
+  border-color: var(--rose);
+  background: var(--rose);
+}
+
+.permission-check:checked + .checkmark::after {
+  content: "";
+  width: 4px; height: 8px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-left: 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.permission-icon {
+  width: 20px; height: 20px;
+  color: var(--rose);
+}
+
+.permission-icon svg { width: 100%; height: 100%; fill: currentColor; }
+
+.permission-copy { min-width: 0; }
+.permission-name { display: block; font-weight: 650; }
+.permission-desc {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.permission-tag {
+  color: var(--rose-dark);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.scope-code {
+  color: #9ca3af;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+button {
+  min-height: 44px;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 18px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform .12s, filter .15s, opacity .15s;
+}
+
+button:active { transform: scale(.995); }
+.allow { background: var(--rose); color: #fff; box-shadow: 0 10px 24px rgba(217, 85, 126, .22); }
+.allow:hover { background: var(--rose-dark); }
+.deny {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.deny:hover { color: var(--ink); border-color: #cbd5e1; }
+
+.consent-foot {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.consent-foot p { margin: 0; }
+.slogan { margin-top: 4px !important; opacity: .75; }
+
+@media (max-width: 420px) {
+  .consent-card { padding: 20px; }
+  .app-row { grid-template-columns: 50px minmax(0, 1fr); }
+  .app-logo { width: 50px; height: 50px; font-size: 20px; }
+  h1 { font-size: 21px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, .permission, .checkmark { transition: none; }
+}
+  </style>
 </head>
 <body>
 <main class="consent-page">
@@ -97,6 +346,21 @@
     </footer>
   </section>
 </main>
-<script src="/js/oauth2-consent.js" defer></script>
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.querySelector('.consent-form');
+  if (!form) return;
+
+  form.addEventListener('submit', () => {
+    const buttons = form.querySelectorAll('button');
+    buttons.forEach((button) => {
+      button.disabled = true;
+      button.setAttribute('aria-disabled', 'true');
+    });
+    const allow = form.querySelector('.allow');
+    if (allow) allow.textContent = '正在返回应用…';
+  });
+});
+  </script>
 </body>
 </html>

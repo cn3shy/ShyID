@@ -34,9 +34,16 @@ public class SecurityConfig {
     private static final String CSP = contentSecurityPolicy("'self'");
 
     public static String contentSecurityPolicy(String formAction) {
+        return contentSecurityPolicy(formAction, null);
+    }
+    public static String contentSecurityPolicy(String formAction, String scriptSource) {
+        String scriptSrc = "script-src 'self'";
+        if (scriptSource != null && !scriptSource.isBlank()) {
+            scriptSrc = scriptSrc + " " + scriptSource;
+        }
         return String.join("; ",
                 "default-src 'self'",
-                "script-src 'self'",
+                scriptSrc,
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data: https:",
                 "connect-src 'self'",
