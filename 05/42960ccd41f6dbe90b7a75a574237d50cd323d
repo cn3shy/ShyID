@@ -1,0 +1,28 @@
+server-java/src/main/java/com/shyid/app/dto/AppResponse.java
+  s_2167726d5832c8::t_bea1e0d68b606e 12-13
+server-java/src/main/java/com/shyid/app/service/AdminAppService.java
+  s_2167726d5832c8::t_bea1e0d68b606e 18-19,39,54,60,66,100-102,106,108-110,349-366,368-371
+  s_2167726d5832c8::t_aba44670990617 42
+README.md
+  s_2167726d5832c8::t_bea1e0d68b606e 77
+web/src/views/admin/AppsView.vue
+  s_2167726d5832c8::t_bea1e0d68b606e 155,157-159
+web/src/api/types.ts
+  s_2167726d5832c8::t_bea1e0d68b606e 96-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0542960ccd41f6dbe90b7a75a574237d50cd323d",
+  "prompts": {},
+  "sessions": {
+    "s_2167726d5832c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278e5-1197-7070-9b46-9cdcc2430f6b",
+        "model": "glmself/glm-5.3-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
