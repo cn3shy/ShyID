@@ -81,7 +81,7 @@ async function save() {
       <p v-if="user.bio" class="bio">{{ user.bio }}</p>
     </section>
 
-    <section>
+    <section class="page-card profile-card">
       <h2 class="section-title">编辑我的 ShyID 名片</h2>
       <p class="muted small">显示名、头像和简介会展示给已停靠的 Shy港。</p>
 
@@ -149,8 +149,11 @@ async function save() {
   color: var(--color-silt);
 }
 
-.profile-form {
-  max-width: 520px;
+.profile-card {
   margin-top: var(--space-4);
+}
+
+.profile-form {
+  max-width: 620px;
 }
 </style>

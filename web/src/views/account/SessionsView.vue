@@ -99,7 +99,7 @@ onMounted(load)
       <el-button @click="revokeOthers">撤销其他设备</el-button>
     </section>
 
-    <div v-loading="loading" class="session-area">
+    <div v-loading="loading" class="page-card session-area">
       <template v-if="sessions.length">
         <ul class="session-list">
           <li v-for="session in sessions" :key="session.id" class="session-row">
@@ -143,6 +143,10 @@ onMounted(load)
 }
 
 .session-area {
+  margin-top: var(--space-4);
+}
+
+.session-area {
   min-height: 96px;
 }
 
@@ -167,5 +171,13 @@ onMounted(load)
   align-items: center;
   gap: var(--space-2);
   font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .sessions-head,
+  .session-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 </style>

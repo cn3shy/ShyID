@@ -67,21 +67,24 @@ function formatDay(value: string | null): string {
 
 onMounted(async () => {
   loading.value = true
+  const entitlements = vipApi.myEntitlements()
+    .then((result) => {
+      vip.value = result.vip
+      apps.value = result.apps
+    })
+    .catch((err) => {
+      ElMessage.error(err instanceof ApiError ? err.message : '会员信息加载失败。')
+    })
   try {
-    const result = await vipApi.myEntitlements()
-    vip.value = result.vip
-    apps.value = result.apps
-  } catch (err) {
-    ElMessage.error(err instanceof ApiError ? err.message : '会员信息加载失败。')
-  } finally {
-    loading.value = false
-  }
-  try {
-    purchasable.value = await vipApi.purchasablePlans()
-    orders.value = await paymentsApi.myOrders()
+    [purchasable.value, orders.value] = await Promise.all([
+      vipApi.purchasablePlans(),
+      paymentsApi.myOrders(),
+    ])
   } catch {
     // 订单/套餐加载失败不影响主信息
   }
+  await entitlements
+  loading.value = false
 })
 </script>
 
@@ -99,7 +102,7 @@ onMounted(async () => {
         <el-tag v-else type="info" size="large" effect="plain">免费档</el-tag>
       </section>
 
-      <section v-if="vip?.active" class="vip-detail">
+      <section v-if="vip?.active" class="page-card vip-detail">
         <div class="vip-meta">
           <div>
             <p class="stat-label">生效套餐</p>
@@ -142,7 +145,7 @@ onMounted(async () => {
         </p>
       </section>
 
-      <section v-else class="vip-empty">
+      <section v-else class="page-card vip-empty">
         <el-empty description="还没有 Shine 会员。会员权益：光点倍率、每日签到加成、Shy港应用角色等。">
           <el-button v-if="purchasable.length" type="primary" @click="buyOpen = true">
             充值购买
@@ -153,26 +156,23 @@ onMounted(async () => {
 
       <section v-if="purchasable.length" class="purchase-block">
         <h2 class="section-title">充值购买</h2>
-        <el-table :data="purchasable" empty-text="当前没有可购买套餐。">
-          <el-table-column prop="name" label="套餐" min-width="120" />
-          <el-table-column prop="level" label="等级" width="80" />
-          <el-table-column label="时长" width="90">
-            <template #default="{ row }">{{ row.durationDays }} 天</template>
-          </el-table-column>
-          <el-table-column label="售价" width="120">
-            <template #default="{ row }">
-              {{ (row.priceCents / 100).toFixed(2) }} {{ row.currency }}
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="110">
-            <template #default="{ row }">
-              <el-button size="small" type="primary" @click="buy((row as { id: string }).id)">购买</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+        <div class="plan-grid">
+          <article v-for="plan in purchasable" :key="plan.id" class="page-card plan-card">
+            <div class="plan-top">
+              <h3>{{ plan.name }}</h3>
+              <el-tag size="small" effect="plain">Lv.{{ plan.level }}</el-tag>
+            </div>
+            <p class="plan-price">
+              ¥{{ (plan.priceCents / 100).toFixed(0) }}
+              <span>/ {{ plan.durationDays }} 天</span>
+            </p>
+            <p class="muted small plan-description">{{ plan.description || 'Shine 会员权益。' }}</p>
+            <el-button type="primary" :loading="buying" @click="buy(plan.id)">立即升级</el-button>
+          </article>
+        </div>
       </section>
 
-      <section class="orders-block">
+      <section class="page-card orders-block">
         <h2 class="section-title">我的订单</h2>
         <el-table :data="orders" empty-text="还没有购买订单。">
           <el-table-column label="订单号" min-width="180">
@@ -231,12 +231,61 @@ onMounted(async () => {
   gap: var(--space-4);
 }
 
+.vip-detail,
+.vip-empty,
+.orders-block {
+  margin-top: var(--space-4);
+}
+
 .vip-meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-6);
   padding: var(--space-4) 0;
   border-bottom: 1px solid var(--color-line);
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.plan-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.plan-top h3 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.plan-price {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1;
+  color: var(--color-beacon);
+}
+
+.plan-price span {
+  color: var(--color-silt);
+  font-size: 14px;
+}
+
+.plan-description {
+  min-height: 42px;
+}
+
+.plan-card .el-button {
+  margin-top: auto;
 }
 
 .stat-value-small {
@@ -264,12 +313,28 @@ onMounted(async () => {
 
 .purchase-block,
 .orders-block {
-  margin-top: var(--space-6);
+  margin-top: var(--space-4);
 }
 
 .pay-params {
   word-break: break-all;
   padding: var(--space-2);
   border: 1px solid var(--color-line);
+}
+
+@media (max-width: 720px) {
+  .vip-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .vip-meta {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .plan-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

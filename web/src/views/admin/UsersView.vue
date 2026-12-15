@@ -80,10 +80,14 @@ onMounted(load)
 
 <template>
   <section>
-    <h1 class="admin-page-title">Shy友（用户）</h1>
-    <p class="form-sub">搜索用户、查看角色与状态、生成一次性临时密码。</p>
+    <div class="page-head">
+      <div>
+        <h1 class="admin-page-title">Shy友（用户）</h1>
+        <p class="form-sub">搜索用户、查看角色与状态、生成一次性临时密码。</p>
+      </div>
+    </div>
 
-    <el-form inline class="admin-toolbar" @submit.prevent="search">
+    <el-form class="admin-toolbar search-form" @submit.prevent="search">
       <el-form-item label="搜索">
         <el-input
           v-model="query"
@@ -97,41 +101,43 @@ onMounted(load)
       </el-form-item>
     </el-form>
 
-    <el-table
-      v-loading="loading"
-      :data="users"
-      empty-text="还没有 Shy友。创建邀请码，邀请第一个 Shy友。"
-    >
-      <el-table-column label="用户名" min-width="130">
-        <template #default="{ row }">
-          <span class="mono">{{ row.username }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="displayName" label="显示名" min-width="120" />
-      <el-table-column label="角色" width="100">
-        <template #default="{ row }">
-          <el-tag size="small" effect="plain">{{ row.role }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="110">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
-            {{ row.status }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="最后登录" min-width="140">
-        <template #default="{ row }">{{ formatDate(row.lastLoginAt) }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="180" fixed="right">
-        <template #default="{ row }">
-          <el-button size="small" @click="toggleStatus(row as AdminUser)">
-            {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
-          </el-button>
-          <el-button size="small" @click="resetPassword(row as AdminUser)">临时密码</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-wrap">
+      <el-table
+        v-loading="loading"
+        :data="users"
+        empty-text="还没有 Shy友。创建邀请码，邀请第一个 Shy友。"
+      >
+        <el-table-column label="用户名" min-width="130">
+          <template #default="{ row }">
+            <span class="mono">{{ row.username }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="displayName" label="显示名" min-width="120" />
+        <el-table-column label="角色" width="100">
+          <template #default="{ row }">
+            <el-tag size="small" effect="plain">{{ row.role }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="110">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
+              {{ row.status }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="最后登录" min-width="140">
+          <template #default="{ row }">{{ formatDate(row.lastLoginAt) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="190" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" @click="toggleStatus(row as AdminUser)">
+              {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
+            </el-button>
+            <el-button size="small" @click="resetPassword(row as AdminUser)">临时密码</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <el-pagination
       v-model:current-page="page"
@@ -143,3 +149,26 @@ onMounted(load)
     />
   </section>
 </template>
+
+<style scoped>
+.search-form :deep(.el-form-item) {
+  width: min(420px, 100%);
+  margin-right: 0;
+}
+
+.search-form :deep(.el-input),
+.search-form :deep(.el-select) {
+  width: 100%;
+}
+
+.admin-toolbar {
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 720px) {
+  .page-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+</style>

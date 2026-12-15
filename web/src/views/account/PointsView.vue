@@ -121,7 +121,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section class="checkin-row">
+    <section class="page-card checkin-row">
       <div>
         <h2>亮一下</h2>
         <p class="muted small">每日签到领光点；今天亮过了会提示明天再来。</p>
@@ -131,7 +131,7 @@ onMounted(async () => {
       </el-button>
     </section>
 
-    <section class="checkin-row">
+    <section class="page-card checkin-row">
       <div>
         <h2>卡密兑换</h2>
         <p class="muted small">输入卡密，兑换光点或 Shine 会员。</p>
@@ -148,7 +148,7 @@ onMounted(async () => {
       </el-input>
     </section>
 
-    <section>
+    <section class="page-card">
       <h2 class="section-title">光点流水</h2>
       <el-table
         v-loading="loading"
@@ -218,8 +218,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-5) 0;
-  border-bottom: 1px solid var(--color-line);
+  margin-top: var(--space-4);
 }
 
 .checkin-row h2 {
@@ -235,5 +234,17 @@ onMounted(async () => {
 .delta-out {
   color: var(--color-reef);
   font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .points-head,
+  .checkin-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .points-jar {
+    text-align: left;
+  }
 }
 </style>

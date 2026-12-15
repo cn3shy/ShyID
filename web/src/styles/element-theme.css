@@ -2,13 +2,13 @@
    品牌色唯一来源仍是 tokens.css；此处只做映射与派生。 */
 :root {
   /* 主色 = --color-beacon #d9557e；light-N = N0% 白混合，dark-2 = 20% 黑混合 */
-  --el-color-primary: #d9557e;
-  --el-color-primary-light-3: #e588a5;
-  --el-color-primary-light-5: #ecaabe;
-  --el-color-primary-light-7: #f4ccd8;
-  --el-color-primary-light-8: #f7dde5;
-  --el-color-primary-light-9: #fbeef2;
-  --el-color-primary-dark-2: #ae4465;
+  --el-color-primary: #e35d76;
+  --el-color-primary-light-3: #ea879a;
+  --el-color-primary-light-5: #f1b0bd;
+  --el-color-primary-light-7: #f8d8e0;
+  --el-color-primary-light-8: #fbe7ec;
+  --el-color-primary-light-9: #fdf3f6;
+  --el-color-primary-dark-2: #b64a5f;
 
   /* 语义色对齐品牌 token：success = jade，danger = reef */
   --el-color-success: #2f6b62;
@@ -17,21 +17,27 @@
   --el-color-error: #a32e3e;
 
   /* 中性色对齐 ink / silt / line / surface */
-  --el-text-color-primary: #2c1b24;
-  --el-text-color-regular: #6d5a62;
-  --el-text-color-secondary: #6d5a62;
-  --el-border-color: #edd3dc;
-  --el-border-color-light: #f4e1e8;
-  --el-border-color-lighter: #f8ecf1;
-  --el-fill-color-blank: #fff8fa;
-  --el-bg-color: #fff8fa;
+  --el-text-color-primary: #191417;
+  --el-text-color-regular: #716b71;
+  --el-text-color-secondary: #716b71;
+  --el-border-color: #e8e2dc;
+  --el-border-color-light: #efe9e4;
+  --el-border-color-lighter: #f6f1ec;
+  --el-fill-color-blank: #fffdfb;
+  --el-bg-color: #fffdfb;
 
   /* 圆角对齐 --radius-control */
-  --el-border-radius-base: 3px;
-  --el-border-radius-small: 2px;
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 7px;
+  --el-component-size-large: 44px;
 
   /* 表格微调：表头用 mist 底色区分，边线用品牌 line 色 */
-  --el-table-header-bg-color: #fbe9ee;
-  --el-table-border-color: #edd3dc;
-  --el-table-row-hover-bg-color: rgba(217, 85, 126, 0.04);
+  --el-table-header-bg-color: #f9f7f4;
+  --el-table-border-color: #e8e2dc;
+  --el-table-row-hover-bg-color: rgba(227, 93, 118, 0.05);
+  --el-dialog-border-radius: 18px;
+}
+
+.el-button {
+  font-weight: 600;
 }

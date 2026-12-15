@@ -171,16 +171,20 @@ async function submit() {
         </el-button>
       </template>
 
-      <el-button
-        class="auth-submit"
-        type="primary"
-        native-type="submit"
-        :loading="submitting"
-      >
-        {{ mfaStep ? '验证并登录' : '登录 ShyID' }}
-      </el-button>
+      <div class="login-actions">
+        <el-button
+          class="auth-submit"
+          type="primary"
+          native-type="submit"
+          :loading="submitting"
+        >
+          {{ mfaStep ? '验证并登录' : '登录 ShyID' }}
+        </el-button>
 
-      <p v-if="!mfaStep" class="field-hint">连续 5 次失败会锁定 15 分钟。</p>
+        <p v-if="!mfaStep" class="field-hint login-hint">
+          连续 5 次失败会锁定 15 分钟。
+        </p>
+      </div>
     </el-form>
 
     <template v-if="providers.length">
@@ -200,9 +204,24 @@ async function submit() {
 </template>
 
 <style scoped>
-.auth-submit {
-  width: 100%;
+.login-actions {
+  display: grid;
+  gap: 12px;
   margin-top: var(--space-2);
+}
+
+.auth-submit.el-button {
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+.login-hint {
+  margin: 0;
+  text-align: center;
 }
 
 .mfa-note {

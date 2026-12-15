@@ -20,8 +20,12 @@ onMounted(async () => {
 
 <template>
   <section v-loading="loading">
-    <h1 class="admin-page-title">概览</h1>
-    <p class="form-sub">ShyID 当前的身份与接入规模。</p>
+    <div class="page-head">
+      <div>
+        <h1 class="admin-page-title">概览</h1>
+        <p class="form-sub">ShyID 当前的身份与接入规模。</p>
+      </div>
+    </div>
 
     <div v-if="stats" class="stat-row">
       <div class="stat">
@@ -38,8 +42,14 @@ onMounted(async () => {
       </div>
     </div>
 
-    <p class="muted small" style="margin-top: 24px">
+    <p class="muted small summary-note">
       光点、Shine 会员和卡密统计会在 S3 / S4 / S7 接入。
     </p>
   </section>
 </template>
+
+<style scoped>
+.summary-note {
+  margin-top: var(--space-4);
+}
+</style>
