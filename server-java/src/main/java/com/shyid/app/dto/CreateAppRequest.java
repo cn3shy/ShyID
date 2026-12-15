@@ -11,9 +11,6 @@ public record CreateAppRequest(
         @NotBlank @Size(max = 64) String name,
         @Size(max = 512) String description,
         @Size(max = 512) String logoUrl,
-        @Size(max = 512) String homepageUrl,
-        @Pattern(regexp = "ALL|APP", message = "身份范围只能是 ALL 或 APP")
-        String identityScopeMode,
-        @Size(max = 32) String identityScopeAppId
+        @Size(max = 512) String homepageUrl
 ) {
 }

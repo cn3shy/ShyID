@@ -80,6 +80,9 @@ export interface AdminUser {
   id: string
   username: string
   displayName: string
+  email: string | null
+  bio: string | null
+  avatarUrl: string | null
   role: Role
   status: 'ACTIVE' | 'DISABLED' | 'DELETED'
   lastLoginAt: string | null
@@ -95,8 +98,6 @@ export interface AdminApp {
   ownerUserId: string | null
   ownerUsername: string | null
   ownerDisplayName: string | null
-  identityScopeAppId: string | null
-  identityScopeMode: 'ALL' | 'APP'
   status: 'ACTIVE' | 'DISABLED'
   createdAt: string
 }
@@ -124,9 +125,7 @@ export interface AdminMember {
   appId: string
   userId: string
   username: string
-  displayName: string
-  avatarUrl: string | null
-  role: string
+  roles: Role[]
   status: 'ACTIVE' | 'DISABLED'
   createdAt: string
 }

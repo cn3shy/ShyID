@@ -9,6 +9,7 @@ import com.shyid.auth.dto.UpdateProfileRequest;
 import com.shyid.auth.service.AuthService;
 import com.shyid.common.crypto.HashUtil;
 import com.shyid.user.dto.RegisterResponse;
+import com.shyid.user.service.AvatarService;
 import com.shyid.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,8 +21,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -29,10 +32,13 @@ public class AuthController {
 
     private final AuthService authService;
     private final UserService userService;
+    private final AvatarService avatarService;
 
-    public AuthController(AuthService authService, UserService userService) {
+    public AuthController(AuthService authService, UserService userService,
+                          AvatarService avatarService) {
         this.authService = authService;
         this.userService = userService;
+        this.avatarService = avatarService;
     }
 
     @PostMapping("/auth/login")
@@ -67,6 +73,14 @@ public class AuthController {
                                HttpServletRequest httpRequest) {
         String ipHash = HashUtil.sha256Hex(httpRequest.getRemoteAddr());
         return userService.updateProfile(principal.getUsername(), request, ipHash);
+    }
+
+    @PostMapping("/me/avatar")
+    public ResponseEntity<Void> uploadAvatar(
+            @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
+            @RequestParam("file") MultipartFile file) {
+        avatarService.update(principal.getUsername(), file);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/me/password")

@@ -1,8 +1,9 @@
 package com.shyid.app.model;
 
 import java.time.Instant;
+import java.util.List;
 
-/** Membership row joined with the member's account info, for admin listing. */
+/** Membership row joined with the member's ShyID username, for admin listing. */
 public class MembershipRow {
 
     public Long id;
@@ -11,15 +12,11 @@ public class MembershipRow {
 
     public String userId;
 
-    public String role;
-
     public String status;
 
     public Instant createdAt;
 
     public String username;
 
-    public String displayName;
-
-    public String avatarUrl;
+    public List<String> roles;
 }

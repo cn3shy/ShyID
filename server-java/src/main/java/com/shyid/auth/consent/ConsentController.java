@@ -1,5 +1,8 @@
 package com.shyid.auth.consent;
 
+import com.shyid.app.mapper.AppClientMapper;
+import com.shyid.app.mapper.AppMapper;
+import com.shyid.app.model.App;
 import com.shyid.common.config.SecurityConfig;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -28,19 +31,24 @@ public class ConsentController {
 
     private static final Map<String, String> SCOPE_LABELS = Map.ofEntries(
             Map.entry("openid", "使用 ShyID 登录"),
-            Map.entry("profile:nickname", "你的昵称（用户名和显示名）"),
-            Map.entry("profile:avatar", "你的头像"),
-            Map.entry("profile", "你的 ShyID 名片（名字、头像）"),
-            Map.entry("email", "你的邮箱（仅已验证）"),
-            Map.entry("app_roles", "你在目标应用身份范围内的角色")
+            Map.entry("profile:nickname", "昵称 / 显示名"),
+            Map.entry("profile:avatar", "头像"),
+            Map.entry("email", "邮箱（仅已验证）"),
+            Map.entry("app_roles", "当前应用身份")
     );
 
     private final RegisteredClientRepository registeredClientRepository;
+    private final AppClientMapper appClientMapper;
+    private final AppMapper appMapper;
     private final CsrfTokenRepository csrfTokenRepository;
 
     public ConsentController(RegisteredClientRepository registeredClientRepository,
+                             AppClientMapper appClientMapper,
+                             AppMapper appMapper,
                              CsrfTokenRepository csrfTokenRepository) {
         this.registeredClientRepository = registeredClientRepository;
+        this.appClientMapper = appClientMapper;
+        this.appMapper = appMapper;
         this.csrfTokenRepository = csrfTokenRepository;
     }
 
@@ -64,8 +72,18 @@ public class ConsentController {
                         "openid".equals(code)))
                 .toList();
 
+        App app = appClientMapper.findByClientId(clientId) == null
+                ? null : appMapper.selectById(appClientMapper.findByClientId(clientId).appId);
+
         CsrfToken csrfToken = csrfToken(request, response);
-        model.addAttribute("clientName", client.getClientName());
+        model.addAttribute("appName", app == null ? client.getClientName() : app.name);
+        model.addAttribute("appLogoUrl", app == null ? null : app.logoUrl);
+        model.addAttribute("appDescription", app == null ? null : app.description);
+        model.addAttribute("scopes", scopeViews);
+        model.addAttribute("hasProfile", requested.contains("profile:nickname")
+                || requested.contains("profile:avatar"));
+        model.addAttribute("hasOther", requested.contains("email")
+                || requested.contains("app_roles"));
         model.addAttribute("clientId", clientId);
         model.addAttribute("state", state == null ? "" : state);
         model.addAttribute("scopes", scopeViews);

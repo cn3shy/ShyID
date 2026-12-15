@@ -13,30 +13,28 @@ class OAuthScopeCatalogTest {
     @Test
     void normalizesDuplicateScopesAndKeepsCatalogOrder() {
         List<String> scopes = OAuthScopeCatalog.normalize(
-                List.of("profile", "openid", "profile", "email"), false);
+                List.of("profile:nickname", "openid", "profile:nickname", "email"));
 
-        assertThat(scopes).containsExactly("openid", "profile", "email");
+        assertThat(scopes).containsExactly("openid", "profile:nickname", "email");
     }
 
     @Test
-    void addsDefaultScopesWhenEmpty() {
-        assertThat(OAuthScopeCatalog.normalize(null, true))
-                .containsExactly("openid", "profile");
+    void rejectsEmptyScopeRequest() {
+        assertThatThrownBy(() -> OAuthScopeCatalog.normalize(null))
+                .isInstanceOfSatisfying(ApiException.class, exception ->
+                        assertThat(exception.getCode()).isEqualTo("invalid_scope"));
     }
 
     @Test
     void rejectsUnknownScope() {
-        assertThatThrownBy(() -> OAuthScopeCatalog.normalize(List.of("admin"), false))
+        assertThatThrownBy(() -> OAuthScopeCatalog.normalize(List.of("admin")))
                 .isInstanceOfSatisfying(ApiException.class, exception ->
                         assertThat(exception.getCode()).isEqualTo("invalid_scope"));
     }
 
     @Test
-    void requiresIdentityScopeForAppRoles() {
-        assertThatThrownBy(() -> OAuthScopeCatalog.normalize(List.of("app_roles"), false))
-                .isInstanceOfSatisfying(ApiException.class, exception ->
-                        assertThat(exception.getCode()).isEqualTo("invalid_scope"));
-        assertThat(OAuthScopeCatalog.normalize(List.of("app_roles"), true))
+    void allowsAppRolesForExplicitMembershipValidation() {
+        assertThat(OAuthScopeCatalog.normalize(List.of("app_roles")))
                 .containsExactly("openid", "app_roles");
     }
 }

@@ -97,7 +97,7 @@ public class DeveloperAppController {
             @PathVariable String appId,
             @Valid @RequestBody CreateMembershipRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.addMember(appId, request, principal.getUsername()));
+                .body(service.addMember(appId, request, principal.getUsername(), isOwner(principal)));
     }
 
     @PatchMapping("/{appId}/members/{userId}")
@@ -106,7 +106,7 @@ public class DeveloperAppController {
             @PathVariable String appId,
             @PathVariable String userId,
             @Valid @RequestBody UpdateMembershipRequest request) {
-        return service.updateMember(appId, userId, request, principal.getUsername());
+        return service.updateMember(appId, userId, request, principal.getUsername(), isOwner(principal));
     }
 
     @DeleteMapping("/{appId}/members/{userId}")
@@ -116,5 +116,9 @@ public class DeveloperAppController {
             @PathVariable String userId) {
         service.removeMember(appId, userId, principal.getUsername());
         return ResponseEntity.noContent().build();
+    }
+    private boolean isOwner(org.springframework.security.core.userdetails.User principal) {
+        return principal.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_OWNER".equals(authority.getAuthority()));
     }
 }

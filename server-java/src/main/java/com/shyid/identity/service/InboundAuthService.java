@@ -253,7 +253,6 @@ public class InboundAuthService {
         user.setStatus(UserStatus.ACTIVE.name());
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
-        user.setAvatarUrl(external.avatarUrl());
         userService.insertExternal(user);
         return user;
     }

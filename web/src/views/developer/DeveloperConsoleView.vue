@@ -9,8 +9,11 @@ import type {
   AdminClient,
   AdminMember,
   OAuthScopeDefinition,
+  Role,
 } from '@/api/types'
+import { useAuthStore } from '@/stores/auth'
 
+const auth = useAuthStore()
 const apps = ref<AdminApp[]>([])
 const clients = ref<AdminClient[]>([])
 const members = ref<AdminMember[]>([])
@@ -25,29 +28,32 @@ const appForm = reactive({
   name: '',
   description: '',
   homepageUrl: '',
-  identityScopeMode: 'ALL' as 'ALL' | 'APP',
-  identityScopeAppId: '__self__',
 })
 const clientForm = reactive({
   clientName: '',
   kind: 'WEB' as 'WEB' | 'PUBLIC',
   redirectUris: '',
-  scopes: ['openid', 'profile'],
+  scopes: ['openid', 'profile:nickname', 'profile:avatar'],
 })
 const editingClient = ref<AdminClient | null>(null)
 const editScopes = ref<string[]>([])
-const memberForm = reactive({ userId: '', role: 'member' })
+const memberForm = reactive({ userId: '', roles: ['USER'] as Role[] })
+const editingMember = ref<AdminMember | null>(null)
+const memberRoles = ref<Role[]>([])
 
 const selectedApp = computed(() => apps.value.find((app) => app.id === selectedAppId.value))
-const identityScoped = computed(() => selectedApp.value?.identityScopeMode === 'APP')
-const targetApps = computed(() => apps.value.filter((app) => app.id !== editingAppId.value))
+const roleOptions = computed<Role[]>(() =>
+  auth.user?.role === 'OWNER'
+    ? ['USER', 'DEVELOPER', 'ADMIN', 'OWNER']
+    : ['USER', 'DEVELOPER', 'ADMIN'],
+)
 
 function splitValues(value: string): string[] {
   return value.split(/[\s,，\n]+/).map((item) => item.trim()).filter(Boolean)
 }
 
 function scopeDisabled(scope: OAuthScopeDefinition): boolean {
-  return scope.required || (scope.requiresIdentityScope && !identityScoped.value)
+  return scope.required
 }
 
 function openCreateApp() {
@@ -57,8 +63,6 @@ function openCreateApp() {
     name: '',
     description: '',
     homepageUrl: '',
-    identityScopeMode: 'ALL',
-    identityScopeAppId: '__self__',
   })
   appDialog.value = true
 }
@@ -70,9 +74,6 @@ function openEditApp(app: AdminApp) {
     name: app.name,
     description: app.description ?? '',
     homepageUrl: app.homepageUrl ?? '',
-    identityScopeMode: app.identityScopeMode,
-    identityScopeAppId:
-      app.identityScopeAppId === app.id ? '__self__' : (app.identityScopeAppId ?? '__self__'),
   })
   appDialog.value = true
 }
@@ -113,9 +114,6 @@ async function saveApp() {
     name: appForm.name.trim(),
     description: appForm.description.trim() || null,
     homepageUrl: appForm.homepageUrl.trim() || null,
-    identityScopeMode: appForm.identityScopeMode,
-    identityScopeAppId:
-      appForm.identityScopeMode === 'APP' ? appForm.identityScopeAppId : null,
   }
   try {
     const saved = editingAppId.value
@@ -148,7 +146,7 @@ async function createClient() {
     })
     clientForm.clientName = ''
     clientForm.redirectUris = ''
-    clientForm.scopes = ['openid', 'profile']
+    clientForm.scopes = ['openid', 'profile:nickname', 'profile:avatar']
     await loadDetail()
     if (result.clientSecret) {
       await ElMessageBox.alert(result.clientSecret, 'client secret 只显示一次', {
@@ -198,17 +196,18 @@ async function toggleClient(client: AdminClient) {
 }
 
 async function addMember() {
-  if (!memberForm.userId.trim() || !memberForm.role.trim()) {
-    ElMessage.warning('请填写用户 ID 和应用角色。')
+  if (!memberForm.userId.trim() || memberForm.roles.length === 0) {
+    ElMessage.warning('请填写用户 ID 并选择至少一个身份。')
     return
   }
   saving.value = true
   try {
     await developerApi.addMember(selectedAppId.value, {
       userId: memberForm.userId.trim(),
-      role: memberForm.role.trim(),
+      roles: memberForm.roles,
     })
     memberForm.userId = ''
+    memberForm.roles = ['USER']
     await loadDetail()
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '添加成员失败。')
@@ -228,23 +227,35 @@ async function toggleMember(member: AdminMember) {
   }
 }
 
-async function changeMemberRole(member: AdminMember) {
+function openMemberRoles(member: AdminMember): void {
+  editingMember.value = member
+  memberRoles.value = [...member.roles]
+}
+
+function closeMemberRoles(): void {
+  editingMember.value = null
+  memberRoles.value = []
+}
+
+async function saveMemberRoles(): Promise<void> {
+  if (!editingMember.value || memberRoles.value.length === 0) return
+  saving.value = true
   try {
-    const { value } = await ElMessageBox.prompt('输入应用内角色', '修改角色', {
-      inputValue: member.role,
-      inputPattern: /^[a-zA-Z0-9_-]{1,32}$/,
-      inputErrorMessage: '角色格式不正确',
+    await developerApi.updateMember(selectedAppId.value, editingMember.value.userId, {
+      roles: memberRoles.value,
     })
-    await developerApi.updateMember(selectedAppId.value, member.userId, { role: value.trim() })
+    closeMemberRoles()
     await loadDetail()
-  } catch {
-    // cancelled or request failed above
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '身份更新失败。')
+  } finally {
+    saving.value = false
   }
 }
 
 async function removeMember(member: AdminMember) {
   try {
-    await ElMessageBox.confirm(`移除成员 ${member.displayName || member.username}？`, '移除成员', {
+    await ElMessageBox.confirm(`移除成员 ${member.username}？`, '移除成员', {
       type: 'warning',
     })
   } catch {
@@ -259,9 +270,6 @@ async function removeMember(member: AdminMember) {
 }
 
 watch(selectedAppId, () => {
-  if (!identityScoped.value) {
-    clientForm.scopes = clientForm.scopes.filter((scope) => scope !== 'app_roles')
-  }
   void loadDetail()
 })
 
@@ -281,7 +289,7 @@ onMounted(async () => {
     <div class="page-head">
       <div>
         <h1 class="admin-page-title">我的应用</h1>
-        <p class="form-sub">自助添加业务系统，配置身份范围、OAuth 客户端和应用成员。</p>
+        <p class="form-sub">自助添加业务系统，管理 OAuth 客户端和应用成员。</p>
       </div>
       <el-button type="primary" @click="openCreateApp">添加业务应用</el-button>
     </div>
@@ -297,11 +305,7 @@ onMounted(async () => {
         >
           <strong>{{ app.name }}</strong>
           <span class="mono small muted">{{ app.id }}</span>
-          <span class="small">
-            {{ app.identityScopeMode === 'APP'
-              ? `身份范围：${app.identityScopeAppId === app.id ? '应用自身' : app.identityScopeAppId}`
-              : '身份范围：全部 ShyID 用户' }}
-          </span>
+          <span class="small">成员授权制</span>
         </button>
         <el-empty v-if="!apps.length" description="还没有应用" :image-size="60" />
       </aside>
@@ -313,9 +317,7 @@ onMounted(async () => {
             <p class="muted small">{{ selectedApp.description || '暂无简介' }}</p>
           </div>
           <div class="app-summary-actions">
-            <el-tag :type="identityScoped ? 'warning' : 'info'">
-              ShyID 身份范围：{{ identityScoped ? (selectedApp.identityScopeAppId === selectedApp.id ? '应用自身' : selectedApp.identityScopeAppId) : '全部用户' }}
-            </el-tag>
+            <el-tag type="info">仅当前应用成员</el-tag>
             <el-button size="small" @click="openEditApp(selectedApp)">编辑应用</el-button>
           </div>
         </div>
@@ -390,10 +392,9 @@ onMounted(async () => {
               <el-form-item label="用户 ID" required>
                 <el-input v-model="memberForm.userId" placeholder="精确 ShyID 用户 ID" style="width: 240px" />
               </el-form-item>
-              <el-form-item label="应用角色">
-                <el-select v-model="memberForm.role" filterable allow-create style="width: 140px">
-                  <el-option label="member" value="member" />
-                  <el-option label="manager" value="manager" />
+              <el-form-item label="应用身份">
+                <el-select v-model="memberForm.roles" multiple style="width: 220px">
+                  <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
                 </el-select>
               </el-form-item>
               <el-form-item>
@@ -401,14 +402,25 @@ onMounted(async () => {
               </el-form-item>
             </el-form>
             <el-table :data="members" empty-text="还没有成员。">
-              <el-table-column label="用户" min-width="180">
+              <el-table-column label="用户" min-width="150">
                 <template #default="{ row }">
-                  {{ row.displayName }} <span class="mono muted">@{{ row.username }}</span>
+                  <span class="mono">@{{ row.username }}</span>
                 </template>
               </el-table-column>
-              <el-table-column label="应用角色" width="120">
+              <el-table-column label="ShyID ID" min-width="200">
                 <template #default="{ row }">
-                  <el-tag size="small" effect="plain">{{ row.role }}</el-tag>
+                  <span class="mono muted">{{ row.userId }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="应用身份" min-width="160">
+                <template #default="{ row }">
+                  <el-tag
+                    v-for="role in row.roles"
+                    :key="role"
+                    size="small"
+                    effect="plain"
+                    style="margin: 2px"
+                  >{{ role }}</el-tag>
                 </template>
               </el-table-column>
               <el-table-column label="状态" width="100">
@@ -416,7 +428,7 @@ onMounted(async () => {
               </el-table-column>
               <el-table-column label="操作" width="210">
                 <template #default="{ row }">
-                  <el-button size="small" @click="changeMemberRole(row as AdminMember)">改角色</el-button>
+                  <el-button size="small" @click="openMemberRoles(row as AdminMember)">身份</el-button>
                   <el-button size="small" @click="toggleMember(row as AdminMember)">
                     {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
                   </el-button>
@@ -428,6 +440,21 @@ onMounted(async () => {
         </el-tabs>
       </div>
     </div>
+
+    <el-dialog
+      :model-value="!!editingMember"
+      title="修改应用身份"
+      width="440px"
+      @update:model-value="closeMemberRoles"
+    >
+      <el-select v-model="memberRoles" multiple style="width: 100%">
+        <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
+      </el-select>
+      <template #footer>
+        <el-button @click="closeMemberRoles">取消</el-button>
+        <el-button type="primary" :loading="saving" :disabled="memberRoles.length === 0" @click="saveMemberRoles">保存身份</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="appDialog" :title="editingAppId ? '编辑应用' : '添加业务应用'" width="540px">
       <el-form label-width="130px">
@@ -442,24 +469,6 @@ onMounted(async () => {
         </el-form-item>
         <el-form-item label="主页">
           <el-input v-model="appForm.homepageUrl" placeholder="https://" />
-        </el-form-item>
-        <el-form-item label="ShyID 身份范围">
-          <el-radio-group v-model="appForm.identityScopeMode">
-            <el-radio value="ALL">全部 ShyID 用户</el-radio>
-            <el-radio value="APP">指定目标应用</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="appForm.identityScopeMode === 'APP'" label="目标应用">
-          <el-select v-model="appForm.identityScopeAppId" style="width: 100%">
-            <el-option label="当前应用自身" value="__self__" />
-            <el-option
-              v-for="app in targetApps"
-              :key="app.id"
-              :label="`${app.name}（${app.id}）`"
-              :value="app.id"
-            />
-          </el-select>
-          <span class="field-hint">只能选择自己名下的应用；跨应用由管理员配置。</span>
         </el-form-item>
       </el-form>
       <template #footer>

@@ -111,14 +111,6 @@ public class UserService {
             }
             user.setDisplayName(displayName);
         }
-        if (request.avatarUrl() != null) {
-            String avatarUrl = request.avatarUrl().trim();
-            if (!avatarUrl.isEmpty() && !avatarUrl.startsWith("https://")) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_avatar_url",
-                        "头像地址必须是 HTTPS 链接");
-            }
-            user.setAvatarUrl(avatarUrl.isEmpty() ? null : avatarUrl);
-        }
         if (request.bio() != null) {
             String bio = request.bio().trim();
             user.setBio(bio.isEmpty() ? null : bio);

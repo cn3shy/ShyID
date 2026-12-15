@@ -5,6 +5,7 @@ import com.shyid.app.mapper.AppMapper;
 import com.shyid.app.model.App;
 import com.shyid.app.model.AppClient;
 import com.shyid.app.service.IdentityScopeService;
+import com.shyid.common.config.ShyIdProperties;
 import com.shyid.common.error.ApiException;
 import com.shyid.user.mapper.UserMapper;
 import com.shyid.user.model.User;
@@ -34,17 +35,20 @@ public class OidcClaimsService {
     private final UserMapper userMapper;
     private final IdentityScopeService identityScopeService;
     private final RegisteredClientRepository registeredClientRepository;
+    private final ShyIdProperties properties;
 
     public OidcClaimsService(AppClientMapper appClientMapper,
                              AppMapper appMapper,
                              UserMapper userMapper,
                              IdentityScopeService identityScopeService,
-                             RegisteredClientRepository registeredClientRepository) {
+                             RegisteredClientRepository registeredClientRepository,
+                             ShyIdProperties properties) {
         this.appClientMapper = appClientMapper;
         this.appMapper = appMapper;
         this.userMapper = userMapper;
         this.identityScopeService = identityScopeService;
         this.registeredClientRepository = registeredClientRepository;
+        this.properties = properties;
     }
 
     public OAuth2TokenCustomizer<JwtEncodingContext> tokenCustomizer() {
@@ -70,7 +74,7 @@ public class OidcClaimsService {
                 context.getClaims().claim("name", user.getDisplayName());
             }
             if (grantsAvatar(scopes) && user.getAvatarUrl() != null) {
-                context.getClaims().claim("picture", user.getAvatarUrl());
+                context.getClaims().claim("picture", absoluteAvatarUrl(user));
             }
             if (scopes.contains("email") && user.getEmail() != null) {
                 context.getClaims().claim("email", user.getEmail());
@@ -105,7 +109,7 @@ public class OidcClaimsService {
                 claims.put("name", user.getDisplayName());
             }
             if (grantsAvatar(scopes) && user.getAvatarUrl() != null) {
-                claims.put("picture", user.getAvatarUrl());
+                claims.put("picture", absoluteAvatarUrl(user));
             }
             if (scopes.contains("email") && user.getEmail() != null) {
                 claims.put("email", user.getEmail());
@@ -121,11 +125,23 @@ public class OidcClaimsService {
 
     /** profile 是聚合 scope；profile:nickname / profile:avatar 为细粒度拆分。 */
     private static boolean grantsNickname(Set<String> scopes) {
-        return scopes.contains("profile") || scopes.contains("profile:nickname");
+        return scopes.contains("profile:nickname");
     }
 
     private static boolean grantsAvatar(Set<String> scopes) {
-        return scopes.contains("profile") || scopes.contains("profile:avatar");
+        return scopes.contains("profile:avatar");
+    }
+
+    private String absoluteAvatarUrl(User user) {
+        String relative = user.getAvatarUrl();
+        if (relative == null || relative.isBlank()) {
+            return null;
+        }
+        String base = properties.baseUrl() == null ? "" : properties.baseUrl().replaceAll("/+$", "");
+        if (user.getAvatarUpdatedAt() != null) {
+            relative = relative + "?v=" + user.getAvatarUpdatedAt().toEpochMilli();
+        }
+        return base + relative;
     }
 
     private App requireApp(String clientId) {

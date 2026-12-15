@@ -2,28 +2,29 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import AccountLayout from '@/layouts/AccountLayout.vue'
+import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const user = computed(() => auth.user)
 const formRef = ref<FormInstance>()
-const form = reactive({ displayName: '', avatarUrl: '', bio: '' })
+const form = reactive({ displayName: '', bio: '' })
 const rules: FormRules = {
   displayName: [
     { required: true, message: '请输入显示名', trigger: 'blur' },
     { max: 32, message: '最多 32 个字符', trigger: 'blur' },
   ],
-  avatarUrl: [{ max: 512, message: '最多 512 个字符', trigger: 'blur' }],
   bio: [{ max: 280, message: '最多 280 个字符', trigger: 'blur' }],
 }
 const saving = ref(false)
+const uploading = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
 
 watch(
   user,
   (value) => {
     form.displayName = value?.displayName ?? ''
-    form.avatarUrl = value?.avatarUrl ?? ''
     form.bio = value?.bio ?? ''
   },
   { immediate: true },
@@ -35,21 +36,49 @@ const roleLabel = computed(() => {
       return '站长'
     case 'ADMIN':
       return '管理员'
+    case 'DEVELOPER':
+      return '开发者'
     default:
       return 'Shy友'
   }
 })
 
-async function save() {
-  const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) {
+function chooseAvatar(): void {
+  fileInput.value?.click()
+}
+
+async function onAvatarChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    ElMessage.error('头像只支持 JPG、PNG 或 WebP。')
     return
   }
+  if (file.size > 2 * 1024 * 1024) {
+    ElMessage.error('头像不能超过 2MB。')
+    return
+  }
+  uploading.value = true
+  try {
+    await authApi.uploadAvatar(file)
+    await auth.reload()
+    ElMessage.success('头像已更新。')
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '头像上传失败。')
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function save() {
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (!valid) return
   saving.value = true
   try {
     await auth.updateProfile({
       displayName: form.displayName,
-      avatarUrl: form.avatarUrl.trim() || null,
       bio: form.bio.trim() || null,
     })
     ElMessage.success('名片已保存。')
@@ -83,7 +112,27 @@ async function save() {
 
     <section class="page-card profile-card">
       <h2 class="section-title">编辑我的 ShyID 名片</h2>
-      <p class="muted small">显示名、头像和简介会按授权范围展示给接入应用。</p>
+      <p class="muted small">头像在 ShyID 集中保存，应用按授权范围读取。</p>
+
+      <div class="avatar-editor">
+        <img v-if="user?.avatarUrl" class="editor-avatar" :src="user.avatarUrl" alt="当前头像" />
+        <div v-else class="editor-avatar editor-avatar--empty" aria-hidden="true">
+          {{ user?.displayName.slice(0, 1) ?? 'S' }}
+        </div>
+        <div class="avatar-actions">
+          <button class="upload-btn" type="button" :disabled="uploading" @click="chooseAvatar">
+            {{ uploading ? '上传中…' : '上传头像' }}
+          </button>
+          <p class="upload-hint">JPG / PNG / WebP，最大 2MB。</p>
+        </div>
+        <input
+          ref="fileInput"
+          class="hidden-file"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          @change="onAvatarChange"
+        />
+      </div>
 
       <el-form
         ref="formRef"
@@ -96,11 +145,6 @@ async function save() {
         <el-form-item label="显示名" for="displayName" prop="displayName">
           <el-input id="displayName" v-model="form.displayName" maxlength="32" />
         </el-form-item>
-
-        <el-form-item label="头像地址" for="avatarUrl" prop="avatarUrl">
-          <el-input id="avatarUrl" v-model="form.avatarUrl" maxlength="512" placeholder="https://…" />
-        </el-form-item>
-        <p class="field-hint">只接受 HTTPS 链接。</p>
 
         <el-form-item label="简介" for="bio" prop="bio">
           <el-input
@@ -126,7 +170,8 @@ async function save() {
   gap: var(--space-4);
 }
 
-.avatar {
+.avatar,
+.editor-avatar {
   width: 64px;
   height: 64px;
   border-radius: var(--radius-pill);
@@ -134,7 +179,8 @@ async function save() {
   border: 1px solid var(--color-line);
 }
 
-.avatar-placeholder {
+.avatar-placeholder,
+.editor-avatar--empty {
   display: grid;
   place-items: center;
   background: rgba(217, 85, 126, 0.12);
@@ -156,4 +202,35 @@ async function save() {
 .profile-form {
   max-width: 620px;
 }
+
+.avatar-editor {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 24px;
+  padding: 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.editor-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.avatar-actions { display: grid; gap: 6px; }
+.upload-btn {
+  border: 1px solid var(--color-line);
+  background: #fff;
+  color: var(--color-ink);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  width: fit-content;
+}
+.upload-btn:disabled { opacity: .6; cursor: not-allowed; }
+.upload-hint { margin: 0; color: var(--color-silt); font-size: 12px; }
+.hidden-file { display: none; }
 </style>

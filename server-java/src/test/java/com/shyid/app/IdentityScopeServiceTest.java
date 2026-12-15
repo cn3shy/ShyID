@@ -1,6 +1,6 @@
 package com.shyid.app;
 
-import com.shyid.app.mapper.AppMapper;
+import com.shyid.app.mapper.AppMemberRoleMapper;
 import com.shyid.app.mapper.AppMembershipMapper;
 import com.shyid.app.model.App;
 import com.shyid.app.model.AppMembership;
@@ -19,7 +19,7 @@ import static org.mockito.Mockito.when;
 
 class IdentityScopeServiceTest {
 
-    private AppMapper appMapper;
+    private AppMemberRoleMapper roleMapper;
     private AppMembershipMapper membershipMapper;
     private IdentityScopeService service;
     private App app;
@@ -27,43 +27,43 @@ class IdentityScopeServiceTest {
 
     @BeforeEach
     void setUp() {
-        appMapper = mock(AppMapper.class);
+        roleMapper = mock(AppMemberRoleMapper.class);
         membershipMapper = mock(AppMembershipMapper.class);
-        service = new IdentityScopeService(appMapper, membershipMapper);
+        service = new IdentityScopeService(membershipMapper, roleMapper);
 
         app = new App();
         app.id = "target";
-        app.identityScopeAppId = "scope";
-        scopeApp = new App();
-        scopeApp.id = "scope";
-        scopeApp.status = "ACTIVE";
-        when(appMapper.selectById("target")).thenReturn(app);
-        when(appMapper.selectById("scope")).thenReturn(scopeApp);
+        app.status = "ACTIVE";
     }
 
     @Test
-    void allScopeReturnsShyIdWithoutRestriction() {
-        app.identityScopeAppId = null;
+    void activeMembershipReturnsAppRoles() {
+        AppMembership membership = new AppMembership();
+        membership.setId(7L);
+        membership.setStatus("ACTIVE");
+        when(membershipMapper.findByAppAndUser("target", "user-id")).thenReturn(membership);
+        when(roleMapper.findRoles(7L)).thenReturn(List.of("ADMIN"));
 
         IdentityScopeService.ScopeAccess access = service.resolve(app, "user-id");
 
-        assertThat(access.scopeAppId()).isEqualTo("shyid");
-        assertThat(access.restricted()).isFalse();
-        assertThat(access.roles()).isEmpty();
+        assertThat(access.scopeAppId()).isEqualTo("target");
+        assertThat(access.restricted()).isTrue();
+        assertThat(access.roles()).isEqualTo(List.of("ADMIN"));
     }
 
     @Test
     void appScopeRequiresActiveMembership() {
         AppMembership membership = new AppMembership();
-        membership.setRole("manager");
+        membership.setId(7L);
         membership.setStatus("ACTIVE");
-        when(membershipMapper.findByAppAndUser("scope", "user-id")).thenReturn(membership);
+        when(membershipMapper.findByAppAndUser("target", "user-id")).thenReturn(membership);
+        when(roleMapper.findRoles(7L)).thenReturn(List.of("ADMIN"));
 
         IdentityScopeService.ScopeAccess access = service.resolve(app, "user-id");
 
-        assertThat(access.scopeAppId()).isEqualTo("scope");
+        assertThat(access.scopeAppId()).isEqualTo("target");
         assertThat(access.restricted()).isTrue();
-        assertThat(access.roles()).isEqualTo(List.of("manager"));
+        assertThat(access.roles()).isEqualTo(List.of("ADMIN"));
     }
 
     @Test

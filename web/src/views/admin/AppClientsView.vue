@@ -21,11 +21,9 @@ const form = reactive({
   clientName: '',
   kind: 'WEB' as 'WEB' | 'PUBLIC',
   redirectUris: '',
-  scopes: ['openid', 'profile'],
+  scopes: ['openid', 'profile:nickname', 'profile:avatar'],
 })
 
-const selectedApp = computed(() => apps.value.find((app) => app.id === selectedAppId.value))
-const identityScoped = computed(() => selectedApp.value?.identityScopeMode === 'APP')
 
 function splitValues(value: string): string[] {
   return value
@@ -35,7 +33,7 @@ function splitValues(value: string): string[] {
 }
 
 function scopeDisabled(scope: OAuthScopeDefinition): boolean {
-  return scope.required || (scope.requiresIdentityScope && !identityScoped.value)
+  return scope.required
 }
 
 async function loadApps() {
@@ -78,7 +76,7 @@ async function create() {
     })
     form.clientName = ''
     form.redirectUris = ''
-    form.scopes = ['openid', 'profile']
+    form.scopes = ['openid', 'profile:nickname', 'profile:avatar']
     await loadClients()
     if (result.clientSecret) {
       await ElMessageBox.alert(result.clientSecret, 'client secret 只显示一次', {
@@ -128,9 +126,6 @@ async function toggle(client: AdminClient) {
 }
 
 watch(selectedAppId, () => {
-  if (!identityScoped.value) {
-    form.scopes = form.scopes.filter((scope) => scope !== 'app_roles')
-  }
   void loadClients()
 })
 
@@ -161,10 +156,8 @@ onMounted(async () => {
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="身份范围">
-        <el-tag :type="identityScoped ? 'warning' : 'info'">
-          {{ identityScoped ? (selectedApp?.identityScopeAppId || '指定应用') : '全部 ShyID 用户' }}
-        </el-tag>
+      <el-form-item label="登录规则">
+        <el-tag type="info">仅当前应用成员</el-tag>
       </el-form-item>
     </el-form>
 

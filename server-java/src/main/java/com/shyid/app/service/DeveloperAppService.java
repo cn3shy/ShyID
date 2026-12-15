@@ -60,15 +60,16 @@ public class DeveloperAppService {
     }
 
     public MembershipResponse addMember(String appId, CreateMembershipRequest request,
-                                        String ownerId) {
+                                        String ownerId, boolean actorIsShyIdOwner) {
         appService.requireOwnedApp(appId, ownerId);
-        return membershipService.addMember(appId, request, ownerId);
+        return membershipService.addMember(appId, request, ownerId, actorIsShyIdOwner);
     }
 
     public MembershipResponse updateMember(String appId, String userId,
-                                           UpdateMembershipRequest request, String ownerId) {
+                                           UpdateMembershipRequest request, String ownerId,
+                                           boolean actorIsShyIdOwner) {
         appService.requireOwnedApp(appId, ownerId);
-        return membershipService.updateMember(appId, userId, request, ownerId);
+        return membershipService.updateMember(appId, userId, request, ownerId, actorIsShyIdOwner);
     }
 
     public void removeMember(String appId, String userId, String ownerId) {

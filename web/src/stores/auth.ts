@@ -72,7 +72,6 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function updateProfile(input: {
     displayName?: string
-    avatarUrl?: string | null
     bio?: string | null
   }): Promise<Me> {
     const updated = await authApi.updateProfile(input)
@@ -88,6 +87,11 @@ export const useAuthStore = defineStore('auth', () => {
     await refreshCsrf()
   }
 
+  async function reload(): Promise<void> {
+    user.value = await authApi.me()
+    loaded.value = true
+  }
+
   return {
     user,
     loaded,
@@ -99,6 +103,7 @@ export const useAuthStore = defineStore('auth', () => {
     register,
     logout,
     updateProfile,
+    reload,
     changePassword,
   }
 })

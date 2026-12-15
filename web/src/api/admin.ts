@@ -1,4 +1,4 @@
-import { del, get, patch, post } from './http'
+import { del, get, patch, post, postForm } from './http'
 import type {
   AdminApp,
   AdminClient,
@@ -24,8 +24,20 @@ export const adminApi = {
     return get<PageResponse<AdminUser>>(`/api/v1/admin/users?${params}`)
   },
 
-  updateUser(id: string, body: { status?: string; role?: string }) {
+  updateUser(id: string, body: {
+    displayName?: string
+    email?: string | null
+    bio?: string | null
+    status?: string
+    role?: string
+  }) {
     return patch<AdminUser>(`/api/v1/admin/users/${encodeURIComponent(id)}`, body)
+  },
+
+  uploadUserAvatar(id: string, file: File) {
+    const form = new FormData()
+    form.append('file', file)
+    return postForm<void>(`/api/v1/admin/users/${encodeURIComponent(id)}/avatar`, form)
   },
 
   resetPassword(id: string) {
@@ -44,8 +56,6 @@ export const adminApi = {
     description?: string | null
     logoUrl?: string | null
     homepageUrl?: string | null
-    identityScopeMode?: 'ALL' | 'APP'
-    identityScopeAppId?: string | null
   }) {
     return post<AdminApp>('/api/v1/admin/apps', body)
   },
@@ -55,8 +65,6 @@ export const adminApi = {
     description?: string | null
     logoUrl?: string | null
     homepageUrl?: string | null
-    identityScopeMode?: 'ALL' | 'APP'
-    identityScopeAppId?: string | null
     status?: 'ACTIVE' | 'DISABLED'
   }) {
     return patch<AdminApp>(`/api/v1/admin/apps/${encodeURIComponent(id)}`, body)

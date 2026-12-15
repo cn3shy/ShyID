@@ -70,5 +70,37 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 
 export const get = <T>(path: string) => api<T>(path)
 export const post = <T>(path: string, body?: unknown) => api<T>(path, { method: 'POST', body })
+
+export async function postForm<T>(path: string, form: FormData): Promise<T> {
+  const headers = new Headers({ Accept: 'application/json' })
+  const token = await ensureCsrf()
+  headers.set(currentCsrf()?.headerName ?? 'X-CSRF-TOKEN', token)
+
+  const response = await fetch(apiUrl(path), {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: form,
+  })
+
+  if (response.status === 204) {
+    return undefined as T
+  }
+
+  const text = await response.text()
+  let data: unknown = null
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = null
+    }
+  }
+  if (!response.ok) {
+    if (response.status === 401) clearCsrf()
+    throw new ApiError(response.status, (data ?? {}) as Partial<ApiErrorBody>)
+  }
+  return data as T
+}
 export const patch = <T>(path: string, body?: unknown) => api<T>(path, { method: 'PATCH', body })
 export const del = <T>(path: string, body?: unknown) => api<T>(path, { method: 'DELETE', body })

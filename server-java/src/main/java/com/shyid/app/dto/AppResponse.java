@@ -11,8 +11,6 @@ public record AppResponse(
         String ownerUserId,
         String ownerUsername,
         String ownerDisplayName,
-        String identityScopeAppId,
-        String identityScopeMode,
         String status,
         Instant createdAt
 ) {

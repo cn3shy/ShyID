@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.time.Instant;
 
-/** One app-defined role for a user in an identity scope application. */
+/** Whether a ShyID user is allowed to access one application. */
 @TableName("app_memberships")
 public class AppMembership {
 
@@ -19,9 +19,6 @@ public class AppMembership {
 
     @TableField("user_id")
     private String userId;
-
-    @TableField("role")
-    private String role;
 
     @TableField("status")
     private String status;
@@ -57,14 +54,6 @@ public class AppMembership {
 
     public void setUserId(String userId) {
         this.userId = userId;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public void setRole(String role) {
-        this.role = role;
     }
 
     public String getStatus() {

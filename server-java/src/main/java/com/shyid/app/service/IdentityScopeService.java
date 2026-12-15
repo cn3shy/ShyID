@@ -1,6 +1,6 @@
 package com.shyid.app.service;
 
-import com.shyid.app.mapper.AppMapper;
+import com.shyid.app.mapper.AppMemberRoleMapper;
 import com.shyid.app.mapper.AppMembershipMapper;
 import com.shyid.app.model.App;
 import com.shyid.app.model.AppMembership;
@@ -16,28 +16,25 @@ public class IdentityScopeService {
     public record ScopeAccess(String scopeAppId, boolean restricted, List<String> roles) {
     }
 
-    private final AppMapper appMapper;
     private final AppMembershipMapper membershipMapper;
+    private final AppMemberRoleMapper roleMapper;
 
-    public IdentityScopeService(AppMapper appMapper, AppMembershipMapper membershipMapper) {
-        this.appMapper = appMapper;
+    public IdentityScopeService(AppMembershipMapper membershipMapper,
+                                AppMemberRoleMapper roleMapper) {
         this.membershipMapper = membershipMapper;
+        this.roleMapper = roleMapper;
     }
 
+    /**
+     * Every application now has its own explicit membership list. A user must
+     * be an ACTIVE member before OAuth login is allowed.
+     */
     public ScopeAccess resolve(App app, String userId) {
-        if (app.identityScopeAppId == null || app.identityScopeAppId.isBlank()) {
-            return new ScopeAccess("shyid", false, List.of());
-        }
-        App scopeApp = appMapper.selectById(app.identityScopeAppId);
-        if (scopeApp == null || !"ACTIVE".equals(scopeApp.status)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "identity_not_in_scope",
-                    "目标应用身份范围不可用。");
-        }
-        AppMembership membership = membershipMapper.findByAppAndUser(scopeApp.id, userId);
+        AppMembership membership = membershipMapper.findByAppAndUser(app.id, userId);
         if (membership == null || !"ACTIVE".equals(membership.getStatus())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "identity_not_in_scope",
-                    "该 ShyID 不在应用允许的身份范围内。");
+                    "该 ShyID 不在当前应用允许的成员范围内。");
         }
-        return new ScopeAccess(scopeApp.id, true, List.of(membership.getRole()));
+        return new ScopeAccess(app.id, true, roleMapper.findRoles(membership.getId()));
     }
 }

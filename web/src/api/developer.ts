@@ -16,8 +16,6 @@ export const developerApi = {
     description?: string | null
     logoUrl?: string | null
     homepageUrl?: string | null
-    identityScopeMode?: 'ALL' | 'APP'
-    identityScopeAppId?: string | null
   }) {
     return post<AdminApp>('/api/v1/developer/apps', body)
   },
@@ -27,8 +25,6 @@ export const developerApi = {
     description?: string | null
     logoUrl?: string | null
     homepageUrl?: string | null
-    identityScopeMode?: 'ALL' | 'APP'
-    identityScopeAppId?: string | null
     status?: 'ACTIVE' | 'DISABLED'
   }) {
     return patch<AdminApp>(`/api/v1/developer/apps/${encodeURIComponent(id)}`, body)
@@ -61,14 +57,14 @@ export const developerApi = {
     return get<AdminMember[]>(`/api/v1/developer/apps/${encodeURIComponent(appId)}/members`)
   },
 
-  addMember(appId: string, body: { userId: string; role: string }) {
+  addMember(appId: string, body: { userId: string; roles: string[] }) {
     return post<AdminMember>(
       `/api/v1/developer/apps/${encodeURIComponent(appId)}/members`,
       body,
     )
   },
 
-  updateMember(appId: string, userId: string, body: { role?: string; status?: string }) {
+  updateMember(appId: string, userId: string, body: { roles?: string[]; status?: string }) {
     return patch<AdminMember>(
       `/api/v1/developer/apps/${encodeURIComponent(appId)}/members/${encodeURIComponent(userId)}`,
       body,

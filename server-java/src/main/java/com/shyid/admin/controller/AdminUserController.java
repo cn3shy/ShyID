@@ -4,6 +4,7 @@ import com.shyid.admin.dto.ResetPasswordResponse;
 import com.shyid.admin.dto.UpdateUserRequest;
 import com.shyid.admin.dto.UserSummary;
 import com.shyid.admin.service.AdminUserService;
+import com.shyid.user.service.AvatarService;
 import com.shyid.common.web.PageResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -16,16 +17,20 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/admin/users")
 public class AdminUserController {
 
     private final AdminUserService adminUserService;
+    private final AvatarService avatarService;
 
-    public AdminUserController(AdminUserService adminUserService) {
+    public AdminUserController(AdminUserService adminUserService, AvatarService avatarService) {
         this.adminUserService = adminUserService;
+        this.avatarService = avatarService;
     }
 
     @GetMapping
@@ -47,6 +52,14 @@ public class AdminUserController {
             @PathVariable String id,
             @Valid @RequestBody UpdateUserRequest request) {
         return adminUserService.update(id, request, principal.getUsername(), isOwner(principal));
+    }
+
+    @PostMapping("/{id}/avatar")
+    public ResponseEntity<Void> uploadAvatar(
+            @PathVariable String id,
+            @RequestParam("file") MultipartFile file) {
+        avatarService.update(id, file);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/reset-password")

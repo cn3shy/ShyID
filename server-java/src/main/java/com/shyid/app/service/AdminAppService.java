@@ -76,8 +76,6 @@ public class AdminAppService {
         if (appMapper.selectById(id) != null) {
             throw new ApiException(HttpStatus.CONFLICT, "app_exists", "这个应用 ID 已被使用");
         }
-        String scopeId = resolveIdentityScope(
-                request.identityScopeMode(), request.identityScopeAppId(), id, actorId, actorIsAdmin);
         Instant now = Instant.now();
         App app = new App();
         app.id = id;
@@ -86,13 +84,12 @@ public class AdminAppService {
         app.logoUrl = trimToNull(request.logoUrl());
         app.homepageUrl = trimToNull(request.homepageUrl());
         app.ownerUserId = actorId;
-        app.identityScopeAppId = scopeId;
         app.status = "ACTIVE";
         app.createdAt = now;
         app.updatedAt = now;
         appMapper.insert(app);
         auditService.record(actorId, "app.created", "APP", app.id,
-                new AppAuditDetail(app.ownerUserId, app.identityScopeAppId), null);
+                new AppAuditDetail(app.ownerUserId), null);
         return toResponse(app);
     }
 
@@ -132,18 +129,10 @@ public class AdminAppService {
         if (request.status() != null) {
             app.status = request.status();
         }
-        if (request.identityScopeMode() != null) {
-            String newScopeId = resolveIdentityScope(request.identityScopeMode(),
-                    request.identityScopeAppId(), app.id, actorId, actorIsAdmin);
-            if (!Objects.equals(app.identityScopeAppId, newScopeId)) {
-                app.identityScopeAppId = newScopeId;
-                revokeAppAuthorizations(app.id);
-            }
-        }
         app.updatedAt = Instant.now();
         appMapper.updateById(app);
         auditService.record(actorId, "app.updated", "APP", app.id,
-                new AppAuditDetail(app.ownerUserId, app.identityScopeAppId), null);
+                new AppAuditDetail(app.ownerUserId), null);
         return toResponse(app);
     }
 
@@ -158,8 +147,7 @@ public class AdminAppService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "redirect_uri_required",
                     "WEB / PUBLIC 客户端至少需要一个回调地址");
         }
-        List<String> scopes = OAuthScopeCatalog.normalize(
-                request.scopes(), app.identityScopeAppId != null);
+        List<String> scopes = OAuthScopeCatalog.normalize(request.scopes());
 
         String clientId = nextClientId();
         String secret = "PUBLIC".equals(kind) ? null : randomSecret();
@@ -229,8 +217,7 @@ public class AdminAppService {
             appClientMapper.updateById(mapping);
         }
         if (request.scopes() != null) {
-            List<String> scopes = OAuthScopeCatalog.normalize(
-                    request.scopes(), app.identityScopeAppId != null);
+            List<String> scopes = OAuthScopeCatalog.normalize(request.scopes());
             if (!scopes.equals(new ArrayList<>(client.getScopes()))) {
                 RegisteredClient updated = copyClientWithScopes(client, scopes);
                 registeredClientRepository.save(updated);
@@ -253,36 +240,6 @@ public class AdminAppService {
                     "只能管理自己名下的应用。");
         }
         return app;
-    }
-
-    private String resolveIdentityScope(String mode, String targetAppId, String selfAppId,
-                                        String actorId, boolean actorIsAdmin) {
-        if (mode == null || "ALL".equals(mode)) {
-            return null;
-        }
-        if (targetAppId == null || targetAppId.isBlank()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "identity_scope_required",
-                    "请选择目标应用身份范围");
-        }
-        String normalized = targetAppId.trim();
-        if ("__self__".equals(normalized) || normalized.equals(selfAppId)) {
-            return selfAppId;
-        }
-        App target = appMapper.selectById(normalized);
-        if (target == null || !"ACTIVE".equals(target.status)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "identity_scope_invalid",
-                    "目标身份应用不存在或不可用");
-        }
-        if (!actorIsAdmin && !Objects.equals(target.ownerUserId, actorId)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "identity_scope_forbidden",
-                    "不能使用其他开发者的应用作为身份范围");
-        }
-        return target.id;
-    }
-
-    private void revokeAppAuthorizations(String appId) {
-        userConsentMapper.deleteAuthorizationsByAppId(appId);
-        userConsentMapper.deleteConsentsByAppId(appId);
     }
 
     private void revokeClientAuthorizations(String clientId) {
@@ -368,8 +325,6 @@ public class AdminAppService {
                 app.ownerUserId,
                 owner == null ? null : owner.getUsername(),
                 owner == null ? null : owner.getDisplayName(),
-                app.identityScopeAppId,
-                app.identityScopeAppId == null ? "ALL" : "APP",
                 app.status, app.createdAt);
     }
 
@@ -386,7 +341,7 @@ public class AdminAppService {
         );
     }
 
-    private record AppAuditDetail(String ownerUserId, String identityScopeAppId) {
+    private record AppAuditDetail(String ownerUserId) {
     }
 
     private record ClientAuditDetail(String kind, List<String> scopes) {

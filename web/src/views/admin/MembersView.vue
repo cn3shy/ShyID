@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { adminApi } from '@/api/admin'
 import { membersApi } from '@/api/members'
 import { ApiError } from '@/api/http'
-import type { AdminApp, AdminMember, AdminUser } from '@/api/types'
+import { useAuthStore } from '@/stores/auth'
+import type { AdminApp, AdminMember, AdminUser, Role } from '@/api/types'
 
+const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -14,14 +16,21 @@ const apps = ref<AdminApp[]>([])
 const selectedAppId = ref('')
 const members = ref<AdminMember[]>([])
 const loading = ref(false)
-
-const addForm = reactive({ userId: '', role: 'member' })
+const addForm = reactive({ userId: '', roles: ['USER'] as Role[] })
 const adding = ref(false)
+const editing = ref<AdminMember | null>(null)
+const editRoles = ref<Role[]>([])
+const editSaving = ref(false)
 
-// user search for the picker
 const userQuery = ref('')
 const userResults = ref<AdminUser[]>([])
 const userSearching = ref(false)
+
+const roleOptions = computed<Role[]>(() =>
+  auth.user?.role === 'OWNER'
+    ? ['USER', 'DEVELOPER', 'ADMIN', 'OWNER']
+    : ['USER', 'DEVELOPER', 'ADMIN'],
+)
 
 async function loadApps() {
   apps.value = await adminApi.apps()
@@ -58,23 +67,51 @@ async function searchUsers() {
 }
 
 async function add() {
-  if (!selectedAppId.value || !addForm.userId.trim() || !addForm.role.trim()) {
-    ElMessage.warning('选择用户并填写角色。')
+  if (!selectedAppId.value || !addForm.userId.trim() || addForm.roles.length === 0) {
+    ElMessage.warning('请选择用户和至少一个身份。')
     return
   }
   adding.value = true
   try {
     await membersApi.add(selectedAppId.value, {
       userId: addForm.userId.trim(),
-      role: addForm.role.trim(),
+      roles: addForm.roles,
     })
     ElMessage.success('成员已添加。')
     addForm.userId = ''
+    addForm.roles = ['USER']
     await loadMembers()
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '添加成员失败。')
   } finally {
     adding.value = false
+  }
+}
+
+function openEdit(member: AdminMember): void {
+  editing.value = member
+  editRoles.value = [...member.roles]
+}
+
+function closeEdit(): void {
+  editing.value = null
+  editRoles.value = []
+}
+
+async function saveRoles(): Promise<void> {
+  if (!editing.value || editRoles.value.length === 0) return
+  editSaving.value = true
+  try {
+    await membersApi.update(selectedAppId.value, editing.value.userId, {
+      roles: editRoles.value,
+    })
+    ElMessage.success('身份已更新。')
+    closeEdit()
+    await loadMembers()
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '身份更新失败。')
+  } finally {
+    editSaving.value = false
   }
 }
 
@@ -88,24 +125,10 @@ async function toggle(member: AdminMember) {
   }
 }
 
-async function changeRole(member: AdminMember) {
-  try {
-    const { value } = await ElMessageBox.prompt('输入新的角色（字母、数字、_ 或 -）', '修改角色', {
-      inputValue: member.role,
-      inputPattern: /^[a-zA-Z0-9_-]{1,32}$/,
-      inputErrorMessage: '角色格式不正确',
-    })
-    await membersApi.update(selectedAppId.value, member.userId, { role: value.trim() })
-    await loadMembers()
-  } catch {
-    // cancelled or failed validation
-  }
-}
-
 async function remove(member: AdminMember) {
   try {
     await ElMessageBox.confirm(
-      `从当前应用身份范围中移除「${member.displayName || member.username}」？`,
+      `从当前应用移除「${member.username}」？移除后将撤销该应用的登录授权。`,
       '移除成员',
       { type: 'warning' },
     )
@@ -138,8 +161,8 @@ onMounted(async () => {
 
 <template>
   <section>
-    <h1 class="admin-page-title">成员</h1>
-    <p class="form-sub">管理目标应用身份范围内的用户与单一应用角色。</p>
+    <h1 class="admin-page-title">应用成员</h1>
+    <p class="form-sub">只有成员列表中的用户可以登录应用；身份用于应用内授权。</p>
 
     <el-form inline class="admin-toolbar">
       <el-form-item label="应用">
@@ -163,7 +186,7 @@ onMounted(async () => {
           @keydown.enter.prevent="searchUsers"
         />
       </el-form-item>
-      <el-form-item label="用户 ID">
+      <el-form-item label="用户">
         <el-select
           v-model="addForm.userId"
           filterable
@@ -181,16 +204,9 @@ onMounted(async () => {
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="应用角色">
-        <el-select
-          v-model="addForm.role"
-          filterable
-          allow-create
-          default-first-option
-          style="width: 150px"
-        >
-          <el-option label="member" value="member" />
-          <el-option label="manager" value="manager" />
+      <el-form-item label="应用身份">
+        <el-select v-model="addForm.roles" multiple style="width: 220px">
+          <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -198,34 +214,42 @@ onMounted(async () => {
       </el-form-item>
     </el-form>
 
-    <el-table
-      v-loading="loading"
-      :data="members"
-      empty-text="这个应用身份范围还没有成员。"
-    >
-      <el-table-column label="成员" min-width="180">
+    <el-table v-loading="loading" :data="members" empty-text="当前应用还没有成员。">
+      <el-table-column label="成员" min-width="170">
         <template #default="{ row }">
-          {{ row.displayName }}
-          <span class="mono muted" style="margin-left: 6px">@{{ row.username }}</span>
+          <span class="mono">{{ row.username }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="角色" width="130">
+      <el-table-column label="ShyID ID" min-width="220">
         <template #default="{ row }">
-          <el-tag size="small" effect="plain">{{ row.role }}</el-tag>
+          <span class="mono muted">{{ row.userId }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="110">
+      <el-table-column label="应用身份" min-width="180">
         <template #default="{ row }">
-          <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
-            {{ row.status }}
+          <el-tag
+            v-for="role in row.roles"
+            :key="role"
+            size="small"
+            effect="plain"
+            style="margin: 2px"
+          >
+            {{ role }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right">
+      <el-table-column label="状态" width="105">
         <template #default="{ row }">
-          <el-button size="small" @click="changeRole(row as AdminMember)">改角色</el-button>
+          <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
+            {{ row.status === 'ACTIVE' ? '允许登录' : '已禁用' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="220" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" @click="openEdit(row as AdminMember)">身份</el-button>
           <el-button size="small" @click="toggle(row as AdminMember)">
-            {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
+            {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
           </el-button>
           <el-button size="small" type="danger" plain @click="remove(row as AdminMember)">
             移除
@@ -233,5 +257,31 @@ onMounted(async () => {
         </template>
       </el-table-column>
     </el-table>
+
+    <el-dialog
+      :model-value="!!editing"
+      title="修改应用身份"
+      width="440px"
+      @update:model-value="closeEdit"
+    >
+      <el-select v-model="editRoles" multiple style="width: 100%">
+        <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
+      </el-select>
+      <p class="dialog-hint">移除 OWNER 后该用户将失去当前应用 Owner 权限。</p>
+      <template #footer>
+        <el-button @click="closeEdit">取消</el-button>
+        <el-button type="primary" :loading="editSaving" :disabled="editRoles.length === 0" @click="saveRoles">
+          保存身份
+        </el-button>
+      </template>
+    </el-dialog>
   </section>
 </template>
+
+<style scoped>
+.dialog-hint {
+  margin: 12px 0 0;
+  color: var(--color-silt);
+  font-size: 12px;
+}
+</style>

@@ -1,4 +1,4 @@
-import { del, get, patch, post } from './http'
+import { del, get, patch, post, postForm } from './http'
 import type { LoginResponse, Me, MfaRecovery, MfaSetup, MfaStatus, RegisterResponse } from './types'
 
 export interface MfaLoginInput {
@@ -37,8 +37,14 @@ export const authApi = {
     return post<void>('/api/v1/me/password', { currentPassword, newPassword })
   },
 
-  updateProfile(input: { displayName?: string; avatarUrl?: string | null; bio?: string | null }) {
+  updateProfile(input: { displayName?: string; bio?: string | null }) {
     return patch<Me>('/api/v1/me', input)
+  },
+
+  uploadAvatar(file: File) {
+    const form = new FormData()
+    form.append('file', file)
+    return postForm<void>('/api/v1/me/avatar', form)
   },
 
   mfaStatus() {

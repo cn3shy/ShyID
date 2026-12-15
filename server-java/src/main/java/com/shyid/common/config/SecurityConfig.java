@@ -67,7 +67,7 @@ public class SecurityConfig {
                         "/api/v1/auth/login", "/api/v1/auth/register",
                         "/api/v1/auth/providers",
                         "/api/v1/auth/*/start", "/api/v1/auth/*/callback",
-                        "/error").permitAll()
+                        "/api/v1/avatars/**", "/error").permitAll()
                 .requestMatchers("/api/v1/oauth-scopes").authenticated()
                 .requestMatchers("/api/v1/developer/**")
                 .hasAnyRole("OWNER", "ADMIN", "DEVELOPER")

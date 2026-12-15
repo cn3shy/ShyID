@@ -70,6 +70,26 @@ public class AdminUserService {
         String newRole = request.role();
         String newStatus = request.status();
 
+        if (request.displayName() != null) {
+            String displayName = request.displayName().trim();
+            if (displayName.isEmpty()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_display_name",
+                        "显示名不能为空");
+            }
+            target.setDisplayName(displayName);
+        }
+        if (request.email() != null) {
+            String email = request.email().trim();
+            if (!email.equals(target.getEmail())) {
+                target.setEmail(email.isEmpty() ? null : email);
+                target.setEmailVerified(false);
+            }
+        }
+        if (request.bio() != null) {
+            String bio = request.bio().trim();
+            target.setBio(bio.isEmpty() ? null : bio);
+        }
+
         if (UserRole.OWNER.name().equals(target.getRole())) {
             if (newRole != null && !UserRole.OWNER.name().equals(newRole)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "owner_protected",
@@ -139,6 +159,7 @@ public class AdminUserService {
 
     private UserSummary toSummary(User user) {
         return new UserSummary(user.getId(), user.getUsername(), user.getDisplayName(),
-                user.getRole(), user.getStatus(), user.getLastLoginAt(), user.getCreatedAt());
+                user.getEmail(), user.getBio(), user.getAvatarUrl(), user.getRole(),
+                user.getStatus(), user.getLastLoginAt(), user.getCreatedAt());
     }
 }

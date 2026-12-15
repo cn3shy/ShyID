@@ -22,8 +22,6 @@ public class App {
 
     public String ownerUserId;
 
-    public String identityScopeAppId;
-
     public String status;
 
     public Instant createdAt;

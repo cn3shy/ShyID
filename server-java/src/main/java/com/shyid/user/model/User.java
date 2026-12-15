@@ -41,8 +41,14 @@ public class User {
     @TableField("status")
     private String status;
 
-    @TableField("avatar_url")
-    private String avatarUrl;
+    @TableField("avatar_data")
+    private byte[] avatarData;
+
+    @TableField("avatar_content_type")
+    private String avatarContentType;
+
+    @TableField("avatar_updated_at")
+    private Instant avatarUpdatedAt;
 
     @TableField("bio")
     private String bio;
@@ -129,11 +135,31 @@ public class User {
     }
 
     public String getAvatarUrl() {
-        return avatarUrl;
+        return avatarData == null || id == null ? null : "/api/v1/avatars/" + id;
     }
 
-    public void setAvatarUrl(String avatarUrl) {
-        this.avatarUrl = avatarUrl;
+    public byte[] getAvatarData() {
+        return avatarData;
+    }
+
+    public void setAvatarData(byte[] avatarData) {
+        this.avatarData = avatarData;
+    }
+
+    public String getAvatarContentType() {
+        return avatarContentType;
+    }
+
+    public void setAvatarContentType(String avatarContentType) {
+        this.avatarContentType = avatarContentType;
+    }
+
+    public Instant getAvatarUpdatedAt() {
+        return avatarUpdatedAt;
+    }
+
+    public void setAvatarUpdatedAt(Instant avatarUpdatedAt) {
+        this.avatarUpdatedAt = avatarUpdatedAt;
     }
 
     public String getBio() {

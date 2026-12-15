@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS users (
     email_verified TINYINT(1) NOT NULL DEFAULT 0,
     role VARCHAR(16) NOT NULL DEFAULT 'USER',
     status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
-    avatar_url VARCHAR(512) NULL,
+    avatar_data MEDIUMBLOB NULL,
+    avatar_content_type VARCHAR(100) NULL,
+    avatar_updated_at DATETIME(6) NULL,
     bio VARCHAR(280) NULL,
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NOT NULL,
@@ -243,16 +245,13 @@ CREATE TABLE IF NOT EXISTS apps (
     logo_url VARCHAR(512) NULL,
     homepage_url VARCHAR(512) NULL,
     owner_user_id CHAR(36) NULL,
-    identity_scope_app_id VARCHAR(32) NULL,
     status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     KEY idx_apps_owner (owner_user_id),
-    KEY idx_apps_identity_scope (identity_scope_app_id),
     KEY idx_apps_status (status),
     CONSTRAINT fk_apps_owner FOREIGN KEY (owner_user_id) REFERENCES users (id),
-    CONSTRAINT fk_apps_identity_scope FOREIGN KEY (identity_scope_app_id) REFERENCES apps (id),
     CONSTRAINT ck_apps_status CHECK (status IN ('ACTIVE', 'DISABLED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -274,7 +273,6 @@ CREATE TABLE IF NOT EXISTS app_memberships (
     id BIGINT NOT NULL AUTO_INCREMENT,
     app_id VARCHAR(32) NOT NULL,
     user_id CHAR(36) NOT NULL,
-    role VARCHAR(32) NOT NULL,
     status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
     granted_by CHAR(36) NULL,
     created_at DATETIME(6) NOT NULL,
@@ -285,4 +283,16 @@ CREATE TABLE IF NOT EXISTS app_memberships (
     CONSTRAINT fk_memberships_app FOREIGN KEY (app_id) REFERENCES apps (id),
     CONSTRAINT fk_memberships_user FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT ck_memberships_status CHECK (status IN ('ACTIVE', 'DISABLED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS app_member_roles (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    membership_id BIGINT NOT NULL,
+    role ENUM('USER', 'DEVELOPER', 'ADMIN', 'OWNER') NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_member_role (membership_id, role),
+    KEY idx_member_roles_role (role),
+    CONSTRAINT fk_member_roles_membership
+      FOREIGN KEY (membership_id) REFERENCES app_memberships(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

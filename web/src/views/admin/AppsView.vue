@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { adminApi } from '@/api/admin'
 import { ApiError } from '@/api/http'
@@ -15,14 +15,8 @@ const form = reactive({
   name: '',
   description: '',
   homepageUrl: '',
-  identityScopeMode: 'ALL' as 'ALL' | 'APP',
-  identityScopeAppId: '__self__',
   status: 'ACTIVE' as 'ACTIVE' | 'DISABLED',
 })
-
-const targetApps = computed(() =>
-  apps.value.filter((app) => app.id !== editingId.value),
-)
 
 function openCreate() {
   editingId.value = ''
@@ -31,8 +25,6 @@ function openCreate() {
     name: '',
     description: '',
     homepageUrl: '',
-    identityScopeMode: 'ALL',
-    identityScopeAppId: '__self__',
     status: 'ACTIVE',
   })
   dialogOpen.value = true
@@ -45,9 +37,6 @@ function openEdit(app: AdminApp) {
     name: app.name,
     description: app.description ?? '',
     homepageUrl: app.homepageUrl ?? '',
-    identityScopeMode: app.identityScopeMode,
-    identityScopeAppId:
-      app.identityScopeAppId === app.id ? '__self__' : (app.identityScopeAppId ?? '__self__'),
     status: app.status,
   })
   dialogOpen.value = true
@@ -69,23 +58,16 @@ async function save() {
     ElMessage.warning('请填写应用名称。')
     return
   }
-  if (form.identityScopeMode === 'APP' && !form.identityScopeAppId) {
-    ElMessage.warning('请选择目标身份应用。')
-    return
-  }
   saving.value = true
   const common = {
     name: form.name.trim(),
     description: form.description.trim() || null,
     homepageUrl: form.homepageUrl.trim() || null,
-    identityScopeMode: form.identityScopeMode,
-    identityScopeAppId:
-      form.identityScopeMode === 'APP' ? form.identityScopeAppId : null,
   }
   try {
     if (editingId.value) {
       await adminApi.updateApp(editingId.value, { ...common, status: form.status })
-      ElMessage.success('应用已更新；身份范围变化会撤销旧授权。')
+      ElMessage.success('应用已更新。')
     } else {
       await adminApi.createApp({ id: form.id.trim() || undefined, ...common })
       ElMessage.success('应用已创建。')
@@ -116,15 +98,6 @@ async function toggle(app: AdminApp) {
   }
 }
 
-function scopeLabel(app: AdminApp): string {
-  if (app.identityScopeMode !== 'APP') {
-    return '全部 ShyID 用户'
-  }
-  return app.identityScopeAppId === app.id
-    ? `应用自身（${app.id}）`
-    : (app.identityScopeAppId ?? '未设置')
-}
-
 onMounted(load)
 </script>
 
@@ -133,7 +106,7 @@ onMounted(load)
     <div class="page-head">
       <div>
         <h1 class="admin-page-title">应用</h1>
-        <p class="form-sub">注册业务应用、配置 ShyID 身份范围和 OAuth 客户端。</p>
+        <p class="form-sub">注册业务应用、管理 OAuth 客户端与应用成员。</p>
       </div>
       <el-button type="primary" @click="openCreate">新建应用</el-button>
     </div>
@@ -143,13 +116,6 @@ onMounted(load)
         <template #default="{ row }">
           <strong>{{ row.name }}</strong>
           <span class="mono muted" style="margin-left: 8px">{{ row.id }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="ShyID 身份范围" min-width="190">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.identityScopeMode === 'APP' ? 'warning' : 'info'">
-            {{ scopeLabel(row as AdminApp) }}
-          </el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="ownerDisplayName" label="所属用户" width="160">
@@ -195,24 +161,6 @@ onMounted(load)
         </el-form-item>
         <el-form-item label="主页">
           <el-input v-model="form.homepageUrl" placeholder="https://" maxlength="512" />
-        </el-form-item>
-        <el-form-item label="ShyID 身份范围">
-          <el-radio-group v-model="form.identityScopeMode">
-            <el-radio value="ALL">全部 ShyID 用户</el-radio>
-            <el-radio value="APP">指定目标应用</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="form.identityScopeMode === 'APP'" label="目标应用">
-          <el-select v-model="form.identityScopeAppId" style="width: 100%">
-            <el-option label="当前应用自身" value="__self__" />
-            <el-option
-              v-for="app in targetApps"
-              :key="app.id"
-              :label="`${app.name}（${app.id}）`"
-              :value="app.id"
-            />
-          </el-select>
-          <span class="field-hint">只有目标应用中状态为 ACTIVE 的成员才能登录/授权。</span>
         </el-form-item>
         <el-form-item v-if="editingId" label="状态">
           <el-select v-model="form.status" style="width: 160px">
