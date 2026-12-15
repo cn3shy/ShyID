@@ -1,0 +1,86 @@
+web/src/styles/base.css
+  s_fd9cced0a69119::t_90f701674e3680 15,52,62-64,114-142,182-188,212,239,243-245,250-254,269-275,281-325,327-331,333,337,339-359,363-373,394,412-418,442-458,460-511
+  s_fd9cced0a69119::t_6c59879e03d482 332,459,512-522
+web/src/views/admin/AdminLayout.vue
+  s_fd9cced0a69119::t_56f6e941c7641e 2,9,28,32-35,39-57,64,84,86,90-91,95,101-105,111,113,117-126,141,145,147,150-159,161-162,165-198,202-203
+web/src/styles/admin.css
+  s_fd9cced0a69119::t_7e8e2c843a18a6 4,14-19,23-27,37,45-49
+  s_fd9cced0a69119::t_f061ff2aa47698 50
+web/src/api/mock/db.ts
+  s_fd9cced0a69119::t_1b8761e479f35c 1-160
+web/src/styles/tokens.css
+  s_fd9cced0a69119::t_7e8e2c843a18a6 2-13,19-20,22-24
+web/package.json
+  s_fd9cced0a69119::t_1b8761e479f35c 9,11
+web/src/views/account/ProfileView.vue
+  s_fd9cced0a69119::t_c9fff69cc46ff3 84,152,155-157
+  s_fd9cced0a69119::t_848e184f328328 158
+web/src/views/account/VipView.vue
+  s_fd9cced0a69119::t_9238b4a3ac1187 70-77,79-82,86-87
+  s_fd9cced0a69119::t_c9fff69cc46ff3 105,148,159-172,175,234-239,248-290,316,324-339
+web/.env.example
+  s_fd9cced0a69119::t_1b8761e479f35c 4-5
+web/src/views/admin/DashboardView.vue
+  s_fd9cced0a69119::t_c9fff69cc46ff3 23-28,45,50-55
+web/src/views/account/SessionsView.vue
+  s_fd9cced0a69119::t_c9fff69cc46ff3 102,145-148,175-182
+web/src/api/csrf.ts
+  s_fd9cced0a69119::t_b1ec2fe839bf8f 20-21
+  s_fd9cced0a69119::t_b7e2f18efcb2dd 19
+  s_fd9cced0a69119::t_e1d19bff6091ee 22-23
+web/src/env.d.ts
+  s_fd9cced0a69119::t_b7e2f18efcb2dd 3-4
+web/src/api/mock/handlers.ts
+  s_fd9cced0a69119::t_c9fff69cc46ff3 151-155
+  s_fd9cced0a69119::t_1c6b33a923d6f3 229-301
+  s_fd9cced0a69119::t_1b8761e479f35c 2-5,7-17,24-30,33-34,36-72,74,81-83,85-103,105-108,110-127,129-130,132,145,156-157,159,164-165,171-177,183-203,205-228,302-330,353-354,357
+  s_fd9cced0a69119::t_1e6223e6915fa6 18-23,31-32,35,73,84,204
+  s_fd9cced0a69119::t_ef52734b60fe35 104,109,128,131,133-144,146-150,158,160-163,166-170
+  s_fd9cced0a69119::t_b1ec2fe839bf8f 1
+  s_fd9cced0a69119::t_c1b10b0b8d4559 178-182,331-352,355-356
+  s_fd9cced0a69119::t_10e3f7a986dae9 75-80
+  s_fd9cced0a69119::t_0704baf6fc925f 6
+server-java/src/main/java/com/shyid/dock/BadgeSvg.java
+  s_fd9cced0a69119::t_fbde573af688fb 4-7,11-13,18-24,26-43,45-50
+web/src/components/BrandWindow.vue
+  s_fd9cced0a69119::t_8a87ccc5a3c14e 4-17
+web/src/views/auth/LoginView.vue
+  s_fd9cced0a69119::t_fbde573af688fb 174-187,207-209,213-225
+  s_fd9cced0a69119::t_caeb460a2a52e7 226
+server-java/src/test/java/com/shyid/dock/BadgeSvgTest.java
+  s_fd9cced0a69119::t_fbde573af688fb 1-38
+web/src/layouts/AccountLayout.vue
+  s_fd9cced0a69119::t_8a87ccc5a3c14e 2,9,13,16-19,24,27-33,35-52
+web/vite.config.ts
+  s_fd9cced0a69119::t_b7e2f18efcb2dd 2,10-12,48
+  s_fd9cced0a69119::t_553aff1359b512 14
+  s_fd9cced0a69119::t_3834f0f14ae9ce 13,16-30,32-47
+web/src/views/account/PointsView.vue
+  s_fd9cced0a69119::t_c9fff69cc46ff3 124,134,151,221,238-248
+  s_fd9cced0a69119::t_3f981651da7906 249
+web/src/views/admin/UsersView.vue
+  s_fd9cced0a69119::t_c9fff69cc46ff3 83-88,90,104-140,152-174
+web/src/styles/element-theme.css
+  s_fd9cced0a69119::t_7e8e2c843a18a6 5-11,20-27,30-32,35-42
+web/src/api/http.ts
+  s_fd9cced0a69119::t_e5f50bb5a0ff4d 28-38
+  s_fd9cced0a69119::t_1b8761e479f35c 39-40
+  s_fd9cced0a69119::t_b7e2f18efcb2dd 26
+  s_fd9cced0a69119::t_068ad795c8703c 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2bdabba44b55b77ab9824638f30f1b006c298f9b",
+  "prompts": {},
+  "sessions": {
+    "s_fd9cced0a69119": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27775-7314-7592-a003-0b4ae401d47c",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
