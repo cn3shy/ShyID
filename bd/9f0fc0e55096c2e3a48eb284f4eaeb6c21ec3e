@@ -1,0 +1,19 @@
+.gitignore
+  s_76084e72c96242::t_f3e9ec330941e2 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bd9f0fc0e55096c2e3a48eb284f4eaeb6c21ec3e",
+  "prompts": {},
+  "sessions": {
+    "s_76084e72c96242": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278af-fec9-7002-8b73-2c70d117de88",
+        "model": "unknown"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
