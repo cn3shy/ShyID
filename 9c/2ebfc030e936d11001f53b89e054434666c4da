@@ -1,0 +1,26 @@
+server-java/src/main/java/com/shyid/auth/oidc/IdentityScopeAuthorizationValidator.java
+  s_2167726d5832c8::t_0f40a5714fd6f5 15,38-39,41-43,45-46,59,63
+  s_2167726d5832c8::t_65ecbfc3875678 40,44,50-51
+  s_2167726d5832c8::t_9315f8c051425f 52-53
+server-java/src/test/java/com/shyid/auth/oidc/IdentityScopeAuthorizationValidatorTest.java
+  s_2167726d5832c8::t_0f40a5714fd6f5 1-42,44-80
+  s_2167726d5832c8::t_b557f431263fd3 43
+server-java/src/test/java/com/shyid/admin/AdminRoleProtectionTest.java
+  s_2167726d5832c8::t_b557f431263fd3 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9c2ebfc030e936d11001f53b89e054434666c4da",
+  "prompts": {},
+  "sessions": {
+    "s_2167726d5832c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278e5-1197-7070-9b46-9cdcc2430f6b",
+        "model": "glmself/glm-5.3-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
