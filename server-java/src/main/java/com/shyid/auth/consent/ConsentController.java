@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 @Controller
 public class ConsentController {
 
-    private static final String CONSENT_SCRIPT_HASH = 'sha256-+jeITcdoGfQLVC71o5aD0DVmNcsk9OZ9zGyl9J3hMIo=';
+    private static final String CONSENT_SCRIPT_HASH = "sha256-+jeITcdoGfQLVC71o5aD0DVmNcsk9OZ9zGyl9J3hMIo=";
 
     private static final Map<String, String> SCOPE_LABELS = Map.ofEntries(
             Map.entry("openid", "使用 ShyID 登录"),
