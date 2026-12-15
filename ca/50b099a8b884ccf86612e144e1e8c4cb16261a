@@ -1,0 +1,20 @@
+migration.sql
+  s_76084e72c96242::t_005a02c62f6b06 70-75,78,135-141
+  s_76084e72c96242::t_4847a4e8a1e9bc 167-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ca50b099a8b884ccf86612e144e1e8c4cb16261a",
+  "prompts": {},
+  "sessions": {
+    "s_76084e72c96242": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278af-fec9-7002-8b73-2c70d117de88",
+        "model": "glmself/glm-5.3-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
