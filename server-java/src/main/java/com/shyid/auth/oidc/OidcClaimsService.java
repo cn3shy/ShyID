@@ -15,6 +15,8 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.oidc.authentication.OidcUserInfoAuthenticationContext;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
@@ -31,15 +33,18 @@ public class OidcClaimsService {
     private final AppMapper appMapper;
     private final UserMapper userMapper;
     private final IdentityScopeService identityScopeService;
+    private final RegisteredClientRepository registeredClientRepository;
 
     public OidcClaimsService(AppClientMapper appClientMapper,
                              AppMapper appMapper,
                              UserMapper userMapper,
-                             IdentityScopeService identityScopeService) {
+                             IdentityScopeService identityScopeService,
+                             RegisteredClientRepository registeredClientRepository) {
         this.appClientMapper = appClientMapper;
         this.appMapper = appMapper;
         this.userMapper = userMapper;
         this.identityScopeService = identityScopeService;
+        this.registeredClientRepository = registeredClientRepository;
     }
 
     public OAuth2TokenCustomizer<JwtEncodingContext> tokenCustomizer() {
@@ -51,9 +56,6 @@ public class OidcClaimsService {
             App app = requireApp(context.getRegisteredClient().getClientId());
             context.getClaims().claim("app_id", app.id);
 
-            if (!OAuth2TokenType.ACCESS_TOKEN.equals(tokenType)) {
-                return;
-            }
             Authentication principal = context.getPrincipal();
             User user = principal == null ? null : userMapper.selectById(principal.getName());
             if (user == null) {
@@ -63,18 +65,19 @@ public class OidcClaimsService {
             IdentityScopeService.ScopeAccess access = requireScope(app, user.getId());
             context.getClaims().claim("identity_scope", access.scopeAppId());
             Set<String> scopes = context.getAuthorizedScopes();
-            if (scopes.contains("profile")) {
+            if (grantsNickname(scopes)) {
                 context.getClaims().claim("preferred_username", user.getUsername());
                 context.getClaims().claim("name", user.getDisplayName());
-                if (user.getAvatarUrl() != null) {
-                    context.getClaims().claim("picture", user.getAvatarUrl());
-                }
+            }
+            if (grantsAvatar(scopes) && user.getAvatarUrl() != null) {
+                context.getClaims().claim("picture", user.getAvatarUrl());
             }
             if (scopes.contains("email") && user.getEmail() != null) {
                 context.getClaims().claim("email", user.getEmail());
                 context.getClaims().claim("email_verified", user.isEmailVerified());
             }
-            if (access.restricted() && scopes.contains("app_roles") && !access.roles().isEmpty()) {
+            if (OAuth2TokenType.ACCESS_TOKEN.equals(tokenType)
+                    && access.restricted() && scopes.contains("app_roles") && !access.roles().isEmpty()) {
                 context.getClaims().claim("app_roles", access.roles());
             }
         };
@@ -83,19 +86,26 @@ public class OidcClaimsService {
     public java.util.function.Function<OidcUserInfoAuthenticationContext, OidcUserInfo> userInfoMapper() {
         return context -> {
             OAuth2Authorization authorization = context.getAuthorization();
-            App app = requireApp(authorization.getRegisteredClientId());
+            // 注意：authorization.getRegisteredClientId() 是客户端内部 id（UUID），
+            // 必须先解析出 RegisteredClient 再拿 client_id 字符串，才能在 app_clients 表命中映射。
+            RegisteredClient client = registeredClientRepository.findById(authorization.getRegisteredClientId());
+            if (client == null) {
+                throw new OAuth2AuthenticationException(new OAuth2Error(
+                        "invalid_client", "OIDC client not found", null));
+            }
+            App app = requireApp(client.getClientId());
             User user = userMapper.selectById(authorization.getPrincipalName());
             requireActive(user);
             IdentityScopeService.ScopeAccess access = requireScope(app, user.getId());
             Set<String> scopes = authorization.getAuthorizedScopes();
             Map<String, Object> claims = new LinkedHashMap<>();
             claims.put("sub", user.getId());
-            if (scopes.contains("profile")) {
+            if (grantsNickname(scopes)) {
                 claims.put("preferred_username", user.getUsername());
                 claims.put("name", user.getDisplayName());
-                if (user.getAvatarUrl() != null) {
-                    claims.put("picture", user.getAvatarUrl());
-                }
+            }
+            if (grantsAvatar(scopes) && user.getAvatarUrl() != null) {
+                claims.put("picture", user.getAvatarUrl());
             }
             if (scopes.contains("email") && user.getEmail() != null) {
                 claims.put("email", user.getEmail());
@@ -107,6 +117,15 @@ public class OidcClaimsService {
             }
             return OidcUserInfo.builder().claims(target -> target.putAll(claims)).build();
         };
+    }
+
+    /** profile 是聚合 scope；profile:nickname / profile:avatar 为细粒度拆分。 */
+    private static boolean grantsNickname(Set<String> scopes) {
+        return scopes.contains("profile") || scopes.contains("profile:nickname");
+    }
+
+    private static boolean grantsAvatar(Set<String> scopes) {
+        return scopes.contains("profile") || scopes.contains("profile:avatar");
     }
 
     private App requireApp(String clientId) {

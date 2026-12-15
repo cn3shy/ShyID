@@ -12,7 +12,7 @@ ShyID 是一个独立部署的统一用户身份与 OIDC 登录系统。它只�
 - 应用身份范围：全部 ShyID 用户，或指定目标应用的活跃成员
 - 应用成员：单应用单用户单角色，由应用自行定义角色名称
 - OAuth2 / OIDC 授权码 + PKCE、同意页、Refresh Token 轮换与重放检测
-- 受控 Scope 目录：`openid`、`profile`、`email`、`app_roles`
+- 受控 Scope 目录：`openid`、`profile`（聚合）、`profile:nickname`、`profile:avatar`、`email`、`app_roles`
 - GitHub / 通用 OIDC 入站登录
 - 安全基线：HttpOnly 会话 Cookie、CSRF、CORS 白名单、CSP、HSTS、登录限流与审计
 

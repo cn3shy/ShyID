@@ -19,14 +19,18 @@ public final class OAuthScopeCatalog {
     ) {
     }
 
+    // profile 保留为聚合 scope（向后兼容存量客户端），同时提供昵称 / 头像的细粒度授权。
     private static final List<ScopeDefinition> DEFINITIONS = List.of(
             new ScopeDefinition("openid", "基础登录", "获取用户唯一标识，OIDC 必需", true, false),
-            new ScopeDefinition("profile", "基础资料", "获取用户名、显示名和头像", false, false),
+            new ScopeDefinition("profile:nickname", "昵称", "获取用户名和显示名", false, false),
+            new ScopeDefinition("profile:avatar", "头像", "获取头像地址", false, false),
+            new ScopeDefinition("profile", "基础资料", "获取用户名、显示名和头像（昵称+头像）", false, false),
             new ScopeDefinition("email", "邮箱资料", "获取邮箱和邮箱验证状态", false, false),
             new ScopeDefinition("app_roles", "当前应用角色", "获取当前身份范围内的应用角色", false, true)
     );
 
-    private static final Set<String> CODES = Set.of("openid", "profile", "email", "app_roles");
+    private static final Set<String> CODES = Set.of(
+            "openid", "profile", "profile:nickname", "profile:avatar", "email", "app_roles");
 
     private OAuthScopeCatalog() {
     }

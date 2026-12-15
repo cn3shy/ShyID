@@ -28,6 +28,8 @@ public class ConsentController {
 
     private static final Map<String, String> SCOPE_LABELS = Map.ofEntries(
             Map.entry("openid", "使用 ShyID 登录"),
+            Map.entry("profile:nickname", "你的昵称（用户名和显示名）"),
+            Map.entry("profile:avatar", "你的头像"),
             Map.entry("profile", "你的 ShyID 名片（名字、头像）"),
             Map.entry("email", "你的邮箱（仅已验证）"),
             Map.entry("app_roles", "你在目标应用身份范围内的角色")
