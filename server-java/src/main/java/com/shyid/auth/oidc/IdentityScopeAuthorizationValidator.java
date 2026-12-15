@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationProvider;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationToken;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationConsentAuthenticationToken;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -34,10 +35,20 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
 
     @Override
     public Authentication authenticate(Authentication authentication) {
-        OAuth2AuthorizationCodeRequestAuthenticationToken result =
-                (OAuth2AuthorizationCodeRequestAuthenticationToken) delegate.authenticate(authentication);
-        validateScope(result, (OAuth2AuthorizationCodeRequestAuthenticationToken) authentication);
+        Authentication result = delegate.authenticate(authentication);
+        if (result instanceof OAuth2AuthorizationConsentAuthenticationToken consent) {
+            validateScope(asAuthentication(consent.getPrincipal()), consent.getClientId());
+            return consent;
+        }
+        if (result instanceof OAuth2AuthorizationCodeRequestAuthenticationToken codeRequest) {
+            validateScope(asAuthentication(codeRequest.getPrincipal()), codeRequest.getClientId());
+            return codeRequest;
+        }
         return result;
+    }
+
+    private Authentication asAuthentication(Object principal) {
+        return principal instanceof Authentication authentication ? authentication : null;
     }
 
     @Override
@@ -45,17 +56,11 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
         return OAuth2AuthorizationCodeRequestAuthenticationToken.class.isAssignableFrom(authenticationType);
     }
 
-    private void validateScope(OAuth2AuthorizationCodeRequestAuthenticationToken result,
-                               OAuth2AuthorizationCodeRequestAuthenticationToken request) {
-        if (result != null && !result.isAuthenticated()) {
-            return;
-        }
-        Authentication principal = (Authentication) (result == null
-                ? request.getPrincipal() : result.getPrincipal());
+    private void validateScope(Authentication principal, String clientId) {
         if (principal == null || !principal.isAuthenticated()) {
             return;
         }
-        AppClient mapping = appClientMapper.findByClientId(request.getClientId());
+        AppClient mapping = appClientMapper.findByClientId(clientId);
         App app = mapping == null ? null : appMapper.selectById(mapping.appId);
         if (app == null) {
             return;

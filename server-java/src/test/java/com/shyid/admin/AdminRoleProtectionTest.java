@@ -1,6 +1,7 @@
 package com.shyid.admin;
 
 import com.shyid.admin.dto.ResetPasswordResponse;
+import com.shyid.admin.service.AdminUserService;
 import com.shyid.auth.service.SessionService;
 import com.shyid.auth.service.UserAuthorizationCleanup;
 import com.shyid.common.audit.AuditService;
