@@ -3,11 +3,14 @@ package com.shyid.auth.consent;
 import com.shyid.app.mapper.AppClientMapper;
 import com.shyid.app.mapper.AppMapper;
 import com.shyid.app.model.App;
-import com.shyid.common.config.SecurityConfig;
+import com.shyid.app.service.IdentityScopeService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import com.shyid.common.config.SecurityConfig;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
@@ -42,15 +45,18 @@ public class ConsentController {
     private final RegisteredClientRepository registeredClientRepository;
     private final AppClientMapper appClientMapper;
     private final AppMapper appMapper;
+    private final IdentityScopeService identityScopeService;
     private final CsrfTokenRepository csrfTokenRepository;
 
     public ConsentController(RegisteredClientRepository registeredClientRepository,
                              AppClientMapper appClientMapper,
                              AppMapper appMapper,
+                             IdentityScopeService identityScopeService,
                              CsrfTokenRepository csrfTokenRepository) {
         this.registeredClientRepository = registeredClientRepository;
         this.appClientMapper = appClientMapper;
         this.appMapper = appMapper;
+        this.identityScopeService = identityScopeService;
         this.csrfTokenRepository = csrfTokenRepository;
     }
 
@@ -90,6 +96,7 @@ public class ConsentController {
         model.addAttribute("state", state == null ? "" : state);
         model.addAttribute("scopes", scopeViews);
         model.addAttribute("scopeValue", String.join(" ", requested));
+        model.addAttribute("devChoice", canChooseRole(app, requested));
         model.addAttribute("csrfToken", csrfToken.getToken());
         model.addAttribute("csrfParameterName", csrfToken.getParameterName());
         return "oauth2/consent";
@@ -133,6 +140,18 @@ public class ConsentController {
         }
     }
 
+    /** 归属应用的全局 Developer 且请求了 app_roles scope 时，可以在授权页选择本次登录身份。 */
+    private boolean canChooseRole(App app, Set<String> requested) {
+        if (app == null || !requested.contains("app_roles")) {
+            return false;
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return false;
+        }
+        return identityScopeService.canChooseRole(app, authentication.getName());
+    }
+
     private Set<String> resolveScopes(RegisteredClient client, String scope) {
         Set<String> clientScopes = client.getScopes();
         if (scope == null || scope.isBlank()) {
@@ -159,3 +178,10 @@ public class ConsentController {
     public record ScopeView(String code, String label, boolean required) {
     }
 }
+
+
+
+
+
+
+

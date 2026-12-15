@@ -11,6 +11,8 @@ public record CreateAppRequest(
         @NotBlank @Size(max = 64) String name,
         @Size(max = 512) String description,
         @Size(max = 512) String logoUrl,
-        @Size(max = 512) String homepageUrl
+        @Size(max = 512) String homepageUrl,
+        Boolean openLogin
 ) {
 }
+

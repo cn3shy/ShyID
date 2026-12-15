@@ -170,7 +170,7 @@ public class AdminMembershipService {
 
     private List<String> normalizeRoles(List<String> requested) {
         if (requested == null || requested.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "roles_required", "请至少选择一个身份");
+            return List.of("USER");
         }
         LinkedHashSet<String> selected = new LinkedHashSet<>();
         for (String role : requested) {
@@ -218,3 +218,4 @@ public class AdminMembershipService {
     private record MemberAuditDetail(List<String> roles, String status) {
     }
 }
+

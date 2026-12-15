@@ -10,27 +10,41 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationProvider;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationConsentAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import java.util.function.Function;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @Component
 public class IdentityScopeAuthorizationValidator implements AuthenticationProvider {
+
+    /** 存进 OAuth2Authorization attributes 的身份选择键。 */
+    public static final String APP_ROLE_CHOICE_ATTRIBUTE = "app_roles_choice";
 
     private final OAuth2AuthorizationCodeRequestAuthenticationProvider delegate;
     private final AppClientMapper appClientMapper;
     private final AppMapper appMapper;
     private final IdentityScopeService identityScopeService;
+    private final OAuth2AuthorizationService authorizationService;
 
     public IdentityScopeAuthorizationValidator(OAuth2AuthorizationCodeRequestAuthenticationProvider delegate,
                                                AppClientMapper appClientMapper,
                                                AppMapper appMapper,
-                                               IdentityScopeService identityScopeService) {
+                                               IdentityScopeService identityScopeService,
+                                               OAuth2AuthorizationService authorizationService) {
         this.delegate = delegate;
         this.appClientMapper = appClientMapper;
         this.appMapper = appMapper;
         this.identityScopeService = identityScopeService;
+        this.authorizationService = authorizationService;
     }
 
     @Override
@@ -38,6 +52,7 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
         Authentication result = delegate.authenticate(authentication);
         if (result instanceof OAuth2AuthorizationConsentAuthenticationToken consent) {
             validateScope(asAuthentication(consent.getPrincipal()), consent.getClientId());
+            captureAppRoleChoice(consent);
             return consent;
         }
         if (result instanceof OAuth2AuthorizationCodeRequestAuthenticationToken codeRequest) {
@@ -72,4 +87,59 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
                     exception.getCode(), exception.getMessage(), null));
         }
     }
+
+    /**
+     * 应用内 DEVELOPER 成员在授权确认页可选择本次登录以 Admin 或 User 身份进入；
+     * 选择保存在本次授权记录中，签发 access_token / userinfo 时读取。
+     */
+    private void captureAppRoleChoice(OAuth2AuthorizationConsentAuthenticationToken consent) {
+        if (!consent.getScopes().contains("app_roles")) {
+            return;
+        }
+        Authentication principal = asAuthentication(consent.getPrincipal());
+        if (principal == null || !principal.isAuthenticated()) {
+            return;
+        }
+        String choice = currentRequest() == null ? null
+                : currentRequest().getParameter("app_role");
+        if (choice == null || choice.isBlank()) {
+            return;
+        }
+        choice = choice.trim();
+        boolean admin = "Admin".equalsIgnoreCase(choice);
+        boolean user = "User".equalsIgnoreCase(choice);
+        if (!admin && !user) {
+            return;
+        }
+        if (!isDeveloperOwner(principal.getName(), consent.getClientId())) {
+            return;
+        }
+        OAuth2Authorization authorization = authorizationService.findByToken(
+                consent.getState(), new org.springframework.security.oauth2.server.authorization.OAuth2TokenType(org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames.STATE));
+        if (authorization == null) {
+            return;
+        }
+        OAuth2Authorization updated = OAuth2Authorization.from(authorization)
+                .attribute(APP_ROLE_CHOICE_ATTRIBUTE, admin ? "Admin" : "User")
+                .build();
+        authorizationService.save(updated);
+    }
+
+    private boolean isDeveloperOwner(String userId, String clientId) {
+        AppClient mapping = appClientMapper.findByClientId(clientId);
+        App app = mapping == null ? null : appMapper.selectById(mapping.appId);
+        return app != null && identityScopeService.canChooseRole(app, userId);
+    }
+
+    private static HttpServletRequest currentRequest() {
+        if (RequestContextHolder.getRequestAttributes()
+                instanceof ServletRequestAttributes attributes) {
+            return attributes.getRequest();
+        }
+        return null;
+    }
 }
+
+
+
+

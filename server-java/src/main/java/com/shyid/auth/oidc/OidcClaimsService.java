@@ -24,6 +24,7 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -67,6 +68,9 @@ public class OidcClaimsService {
             }
             requireActive(user);
             IdentityScopeService.ScopeAccess access = requireScope(app, user.getId());
+            List<String> appRoles = effectiveRoles(access,
+                    context.getAuthorization() == null ? null
+                    : context.getAuthorization().getAttribute(IdentityScopeAuthorizationValidator.APP_ROLE_CHOICE_ATTRIBUTE));
             context.getClaims().claim("identity_scope", access.scopeAppId());
             Set<String> scopes = context.getAuthorizedScopes();
             if (grantsNickname(scopes)) {
@@ -81,8 +85,8 @@ public class OidcClaimsService {
                 context.getClaims().claim("email_verified", user.isEmailVerified());
             }
             if (OAuth2TokenType.ACCESS_TOKEN.equals(tokenType)
-                    && access.restricted() && scopes.contains("app_roles") && !access.roles().isEmpty()) {
-                context.getClaims().claim("app_roles", access.roles());
+                    && access.restricted() && scopes.contains("app_roles") && !appRoles.isEmpty()) {
+                context.getClaims().claim("app_roles", appRoles);
             }
         };
     }
@@ -116,11 +120,26 @@ public class OidcClaimsService {
                 claims.put("email_verified", user.isEmailVerified());
             }
             claims.put("identity_scope", access.scopeAppId());
-            if (access.restricted() && scopes.contains("app_roles") && !access.roles().isEmpty()) {
-                claims.put("app_roles", access.roles());
+            List<String> appRoles = effectiveRoles(access,
+                    authorization.getAttribute(IdentityScopeAuthorizationValidator.APP_ROLE_CHOICE_ATTRIBUTE));
+            if (access.restricted() && scopes.contains("app_roles") && !appRoles.isEmpty()) {
+                claims.put("app_roles", appRoles);
             }
             return OidcUserInfo.builder().claims(target -> target.putAll(claims)).build();
         };
+    }
+
+    /** Dev 在授权页选择 Admin/User 时优先；否则使用默认映射。 */
+    private static List<String> effectiveRoles(IdentityScopeService.ScopeAccess access, Object choice) {
+        if (choice instanceof String value) {
+            if ("Admin".equalsIgnoreCase(value)) {
+                return List.of(IdentityScopeService.ROLE_ADMIN);
+            }
+            if ("User".equalsIgnoreCase(value)) {
+                return List.of(IdentityScopeService.ROLE_USER);
+            }
+        }
+        return access.roles();
     }
 
     /** profile 是聚合 scope；profile:nickname / profile:avatar 为细粒度拆分。 */
@@ -174,3 +193,6 @@ public class OidcClaimsService {
         }
     }
 }
+
+
+

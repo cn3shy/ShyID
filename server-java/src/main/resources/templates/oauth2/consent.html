@@ -250,6 +250,24 @@ button:active { transform: scale(.995); }
   h1 { font-size: 21px; }
 }
 
+.role-option {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  min-height: 54px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.role-option + .role-option { margin-top: 8px; }
+.role-option:hover { border-color: rgba(217, 85, 126, .35); }
+.role-option input { accent-color: var(--rose); width: 16px; height: 16px; margin: 0; }
+.role-copy { min-width: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   button, .permission, .checkmark { transition: none; }
 }
@@ -334,6 +352,24 @@ button:active { transform: scale(.995); }
         </label>
       </section>
 
+      <section class="permission-group" th:if="${devChoice}">
+        <h2>登录身份</h2>
+        <label class="role-option">
+          <input type="radio" name="app_role" value="Admin" checked>
+          <span class="role-copy">
+            <span class="permission-name">Admin</span>
+            <span class="permission-desc">以管理员身份进入应用</span>
+          </span>
+        </label>
+        <label class="role-option">
+          <input type="radio" name="app_role" value="User">
+          <span class="role-copy">
+            <span class="permission-name">User</span>
+            <span class="permission-desc">以普通用户身份进入应用</span>
+          </span>
+        </label>
+      </section>
+
       <div class="actions">
         <button class="allow" type="submit">允许停靠</button>
         <button class="deny" type="submit" formnovalidate>暂不允许</button>
@@ -364,3 +400,4 @@ document.addEventListener('DOMContentLoaded', () => {
   </script>
 </body>
 </html>
+

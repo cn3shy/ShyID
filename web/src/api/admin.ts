@@ -56,6 +56,7 @@ export const adminApi = {
     description?: string | null
     logoUrl?: string | null
     homepageUrl?: string | null
+    openLogin?: boolean
   }) {
     return post<AdminApp>('/api/v1/admin/apps', body)
   },
@@ -66,6 +67,7 @@ export const adminApi = {
     logoUrl?: string | null
     homepageUrl?: string | null
     status?: 'ACTIVE' | 'DISABLED'
+    openLogin?: boolean
   }) {
     return patch<AdminApp>(`/api/v1/admin/apps/${encodeURIComponent(id)}`, body)
   },
@@ -125,3 +127,4 @@ export const adminApi = {
     return patch<SettingItem[]>('/api/v1/admin/settings', items)
   },
 }
+

@@ -99,6 +99,7 @@ export interface AdminApp {
   ownerUsername: string | null
   ownerDisplayName: string | null
   status: 'ACTIVE' | 'DISABLED'
+  openLogin: boolean
   createdAt: string
 }
 
@@ -160,3 +161,5 @@ export interface SettingItem {
   key: string
   valueJson: string
 }
+
+

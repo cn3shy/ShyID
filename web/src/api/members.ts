@@ -6,7 +6,7 @@ export const membersApi = {
     return get<AdminMember[]>(`/api/v1/admin/apps/${encodeURIComponent(appId)}/members`)
   },
 
-  add(appId: string, input: { userId: string; roles: string[] }) {
+  add(appId: string, input: { userId: string; roles?: string[] }) {
     return post<AdminMember>(`/api/v1/admin/apps/${encodeURIComponent(appId)}/members`, input)
   },
 
@@ -23,3 +23,4 @@ export const membersApi = {
     )
   },
 }
+

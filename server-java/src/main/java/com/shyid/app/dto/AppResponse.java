@@ -12,6 +12,8 @@ public record AppResponse(
         String ownerUsername,
         String ownerDisplayName,
         String status,
+        boolean openLogin,
         Instant createdAt
 ) {
 }
+

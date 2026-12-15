@@ -85,6 +85,7 @@ public class AdminAppService {
         app.homepageUrl = trimToNull(request.homepageUrl());
         app.ownerUserId = actorId;
         app.status = "ACTIVE";
+        app.setOpenLogin(request.openLogin() != null && request.openLogin());
         app.createdAt = now;
         app.updatedAt = now;
         appMapper.insert(app);
@@ -128,6 +129,9 @@ public class AdminAppService {
         }
         if (request.status() != null) {
             app.status = request.status();
+        }
+        if (request.openLogin() != null) {
+            app.setOpenLogin(request.openLogin());
         }
         app.updatedAt = Instant.now();
         appMapper.updateById(app);
@@ -325,7 +329,7 @@ public class AdminAppService {
                 app.ownerUserId,
                 owner == null ? null : owner.getUsername(),
                 owner == null ? null : owner.getDisplayName(),
-                app.status, app.createdAt);
+                app.status, app.isOpenLogin(), app.createdAt);
     }
 
     private ClientResponse toResponse(AppClient mapping, RegisteredClient client,
@@ -347,3 +351,4 @@ public class AdminAppService {
     private record ClientAuditDetail(String kind, List<String> scopes) {
     }
 }
+

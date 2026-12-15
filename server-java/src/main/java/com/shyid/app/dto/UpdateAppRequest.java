@@ -8,6 +8,8 @@ public record UpdateAppRequest(
         @Size(max = 512) String description,
         @Size(max = 512) String logoUrl,
         @Size(max = 512) String homepageUrl,
-        @Pattern(regexp = "ACTIVE|DISABLED", message = "应用状态不正确") String status
+        @Pattern(regexp = "ACTIVE|DISABLED", message = "应用状态不正确") String status,
+        Boolean openLogin
 ) {
 }
+

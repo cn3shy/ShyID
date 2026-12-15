@@ -23,7 +23,7 @@ class DeveloperAppServiceTest {
 
     @Test
     void createAppAlwaysUsesNonAdminPath() {
-        CreateAppRequest request = new CreateAppRequest("demo", "Demo", null, null, null);
+        CreateAppRequest request = new CreateAppRequest("demo", "Demo", null, null, null, null);
 
         service.createApp(request, "developer-id");
 
@@ -37,7 +37,7 @@ class DeveloperAppServiceTest {
                 .when(appService).requireOwnedApp("demo", "other-developer");
 
         assertThatThrownBy(() -> service.updateApp("demo",
-                new UpdateAppRequest(null, null, null, null, null),
+                new UpdateAppRequest(null, null, null, null, null, null),
                 "other-developer"))
                 .isInstanceOfSatisfying(ApiException.class, exception ->
                         assertThat(exception.getCode()).isEqualTo("app_not_owned"));
@@ -51,3 +51,4 @@ class DeveloperAppServiceTest {
         verify(appService).listClients("demo");
     }
 }
+

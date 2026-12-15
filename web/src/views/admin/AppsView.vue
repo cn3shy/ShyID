@@ -16,6 +16,7 @@ const form = reactive({
   description: '',
   homepageUrl: '',
   status: 'ACTIVE' as 'ACTIVE' | 'DISABLED',
+  openLogin: false,
 })
 
 function openCreate() {
@@ -26,6 +27,7 @@ function openCreate() {
     description: '',
     homepageUrl: '',
     status: 'ACTIVE',
+    openLogin: false,
   })
   dialogOpen.value = true
 }
@@ -38,6 +40,7 @@ function openEdit(app: AdminApp) {
     description: app.description ?? '',
     homepageUrl: app.homepageUrl ?? '',
     status: app.status,
+    openLogin: app.openLogin,
   })
   dialogOpen.value = true
 }
@@ -63,6 +66,7 @@ async function save() {
     name: form.name.trim(),
     description: form.description.trim() || null,
     homepageUrl: form.homepageUrl.trim() || null,
+    openLogin: form.openLogin,
   }
   try {
     if (editingId.value) {
@@ -162,6 +166,10 @@ onMounted(load)
         <el-form-item label="主页">
           <el-input v-model="form.homepageUrl" placeholder="https://" maxlength="512" />
         </el-form-item>
+        <el-form-item label="公开登录">
+          <el-switch v-model="form.openLogin" active-text="所有 ShyID 用户可登录" />
+          <span class="open-login-hint">公开应用无需添加成员，所有用户都能用 ShyID 登录。</span>
+        </el-form-item>
         <el-form-item v-if="editingId" label="状态">
           <el-select v-model="form.status" style="width: 160px">
             <el-option label="启用" value="ACTIVE" />
@@ -176,3 +184,13 @@ onMounted(load)
     </el-dialog>
   </section>
 </template>
+
+
+
+<style scoped>
+.open-login-hint {
+  margin-left: 12px;
+  font-size: 12px;
+  color: var(--color-silt);
+}
+</style>

@@ -75,7 +75,7 @@ async function add() {
   try {
     await membersApi.add(selectedAppId.value, {
       userId: addForm.userId.trim(),
-      roles: addForm.roles,
+      roles: addForm.roles.length ? addForm.roles : undefined,
     })
     ElMessage.success('成员已添加。')
     addForm.userId = ''
@@ -162,7 +162,7 @@ onMounted(async () => {
 <template>
   <section>
     <h1 class="admin-page-title">应用成员</h1>
-    <p class="form-sub">只有成员列表中的用户可以登录应用；身份用于应用内授权。</p>
+    <p class="form-sub">只有成员列表中的用户可以登录应用；公开应用所有用户都可登录。身份可省略，默认 USER，仅 DEVELOPER 会在登录时可选 Admin/User。</p>
 
     <el-form inline class="admin-toolbar">
       <el-form-item label="应用">
@@ -204,8 +204,8 @@ onMounted(async () => {
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="应用身份">
-        <el-select v-model="addForm.roles" multiple style="width: 220px">
+      <el-form-item label="应用身份（可选）">
+        <el-select v-model="addForm.roles" multiple collapse-tags style="width: 220px" placeholder="默认 USER">
           <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
         </el-select>
       </el-form-item>
@@ -285,3 +285,5 @@ onMounted(async () => {
   font-size: 12px;
 }
 </style>
+
+

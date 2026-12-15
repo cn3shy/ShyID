@@ -2,6 +2,8 @@ package com.shyid.auth.oidc;
 
 import com.shyid.app.mapper.AppClientMapper;
 import com.shyid.app.mapper.AppMapper;
+import com.shyid.app.mapper.AppMemberRoleMapper;
+import com.shyid.app.mapper.AppMembershipMapper;
 import com.shyid.app.model.App;
 import com.shyid.app.model.AppClient;
 import com.shyid.app.service.IdentityScopeService;
@@ -12,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationProvider;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationConsentAuthenticationToken;
 
@@ -36,7 +39,7 @@ class IdentityScopeAuthorizationValidatorTest {
         delegate = mock(OAuth2AuthorizationCodeRequestAuthenticationProvider.class);
         validator = new IdentityScopeAuthorizationValidator(
                 delegate, mock(AppClientMapper.class), mock(AppMapper.class),
-                mock(IdentityScopeService.class));
+                mock(IdentityScopeService.class), mock(OAuth2AuthorizationService.class));
         principal = new TestingAuthenticationToken("user-id", "credentials");
         principal.setAuthenticated(true);
         consentToken = new OAuth2AuthorizationConsentAuthenticationToken(
@@ -58,7 +61,8 @@ class IdentityScopeAuthorizationValidatorTest {
         AppClientMapper appClientMapper = mock(AppClientMapper.class);
         AppMapper appMapper = mock(AppMapper.class);
         validator = new IdentityScopeAuthorizationValidator(
-                delegate, appClientMapper, appMapper, identityScopeService);
+                delegate, appClientMapper, appMapper,
+                identityScopeService, mock(OAuth2AuthorizationService.class));
         when(delegate.authenticate(consentToken)).thenReturn(consentToken);
 
         AppClient mapping = new AppClient();
@@ -78,3 +82,5 @@ class IdentityScopeAuthorizationValidatorTest {
                                 .isEqualTo("identity_not_in_scope"));
     }
 }
+
+
