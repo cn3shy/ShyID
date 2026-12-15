@@ -58,7 +58,7 @@ class IdentityScopeServiceTest {
 
         assertThat(access.scopeAppId()).isEqualTo("target");
         assertThat(access.restricted()).isTrue();
-        assertThat(access.roles()).isEqualTo(List.of(IdentityScopeService.ROLE_USER));
+        assertThat(access.role()).isEqualTo(IdentityScopeService.ROLE_USER);
     }
 
 
@@ -66,12 +66,12 @@ class IdentityScopeServiceTest {
     void globalOwnerAndAdminMapToAdmin() {
         when(membershipMapper.findByAppAndUser("target", "user-id")).thenReturn(membership("ACTIVE"));
         when(userMapper.selectById("user-id")).thenReturn(userWithRole("OWNER"));
-        assertThat(service.resolve(app, "user-id").roles())
-                .isEqualTo(List.of(IdentityScopeService.ROLE_ADMIN));
+        assertThat(service.resolve(app, "user-id").role())
+                .isEqualTo(IdentityScopeService.ROLE_ADMIN);
 
         when(userMapper.selectById("user-id")).thenReturn(userWithRole("ADMIN"));
-        assertThat(service.resolve(app, "user-id").roles())
-                .isEqualTo(List.of(IdentityScopeService.ROLE_ADMIN));
+        assertThat(service.resolve(app, "user-id").role())
+                .isEqualTo(IdentityScopeService.ROLE_ADMIN);
     }
 
     @Test
@@ -80,8 +80,8 @@ class IdentityScopeServiceTest {
         when(membershipMapper.findByAppAndUser("target", "user-id")).thenReturn(membership("ACTIVE"));
         when(userMapper.selectById("user-id")).thenReturn(userWithRole("DEVELOPER"));
 
-        assertThat(service.resolve(app, "user-id").roles())
-                .isEqualTo(List.of(IdentityScopeService.ROLE_ADMIN));
+        assertThat(service.resolve(app, "user-id").role())
+                .isEqualTo(IdentityScopeService.ROLE_ADMIN);
         assertThat(service.canChooseRole(app, "user-id")).isTrue();
     }
 
@@ -91,8 +91,8 @@ class IdentityScopeServiceTest {
         when(membershipMapper.findByAppAndUser("target", "user-id")).thenReturn(membership("ACTIVE"));
         when(userMapper.selectById("user-id")).thenReturn(userWithRole("DEVELOPER"));
 
-        assertThat(service.resolve(app, "user-id").roles())
-                .isEqualTo(List.of(IdentityScopeService.ROLE_USER));
+        assertThat(service.resolve(app, "user-id").role())
+                .isEqualTo(IdentityScopeService.ROLE_USER);
         assertThat(service.canChooseRole(app, "user-id")).isFalse();
     }
 
@@ -121,7 +121,7 @@ class IdentityScopeServiceTest {
         IdentityScopeService.ScopeAccess access = service.resolve(app, "user-id");
 
         assertThat(access.restricted()).isTrue();
-        assertThat(access.roles()).isEqualTo(List.of(IdentityScopeService.ROLE_USER));
+        assertThat(access.role()).isEqualTo(IdentityScopeService.ROLE_USER);
     }
 
     @Test
@@ -140,8 +140,8 @@ class IdentityScopeServiceTest {
         when(membershipMapper.findByAppAndUser("target", "user-id")).thenReturn(null);
         when(userMapper.selectById("user-id")).thenReturn(userWithRole("ADMIN"));
 
-        assertThat(service.resolve(app, "user-id").roles())
-                .isEqualTo(List.of(IdentityScopeService.ROLE_ADMIN));
+        assertThat(service.resolve(app, "user-id").role())
+                .isEqualTo(IdentityScopeService.ROLE_ADMIN);
     }
 }
 

@@ -9,15 +9,13 @@ import com.shyid.user.model.UserRole;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-
 @Service
 public class IdentityScopeService {
 
-    public record ScopeAccess(String scopeAppId, boolean restricted, List<String> roles) {
+    /** 返回给客户端的单个身份：Admin 或 User。 */
+    public record ScopeAccess(String scopeAppId, boolean restricted, String role) {
     }
 
-    /** 返回给客户端 app_roles 的取值。 */
     public static final String ROLE_ADMIN = "Admin";
     public static final String ROLE_USER = "User";
 
@@ -36,7 +34,7 @@ public class IdentityScopeService {
      *   但被显式禁用（DISABLED）的成员仍会被拦下，相当于应用级封禁。
      * - 非公开应用：必须 ACTIVE 成员。
      *
-     * app_roles 由 ShyID 全局身份映射而来：
+     * role 由 ShyID 全局身份映射而来：
      * - 全局 Admin / Owner -> Admin；
      * - 全局 Developer 且该应用是自己的（apps.owner_user_id == 用户）-> 可在授权页
      *   选择本次以 Admin 或 User 登录（默认 Admin）；
@@ -56,28 +54,27 @@ public class IdentityScopeService {
                     "该 ShyID 已被此应用禁用。");
         }
 
-        List<String> roles = mapRoles(app, userId);
-        return new ScopeAccess(app.id, true, roles);
+        return new ScopeAccess(app.id, true, mapRole(app, userId));
     }
 
-    private List<String> mapRoles(App app, String userId) {
+    private String mapRole(App app, String userId) {
         com.shyid.user.model.User user = userMapper.selectById(userId);
         if (user == null) {
-            return List.of(ROLE_USER);
+            return ROLE_USER;
         }
         try {
             UserRole role = UserRole.from(user.getRole());
             if (role == UserRole.OWNER || role == UserRole.ADMIN) {
-                return List.of(ROLE_ADMIN);
+                return ROLE_ADMIN;
             }
             if (role == UserRole.DEVELOPER && userId.equals(app.ownerUserId)) {
                 // 归属应用的 Developer：默认 Admin，授权页可改为 User。
-                return List.of(ROLE_ADMIN);
+                return ROLE_ADMIN;
             }
         } catch (IllegalArgumentException ignored) {
             // 未知全局角色按普通用户处理。
         }
-        return List.of(ROLE_USER);
+        return ROLE_USER;
     }
 
     /** 该用户是否为 ShyID 全局 Developer，且当前应用归属于他。 */
@@ -94,6 +91,3 @@ public class IdentityScopeService {
         }
     }
 }
-
-
-
