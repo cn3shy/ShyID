@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { adminApi } from '@/api/admin'
 import { membersApi } from '@/api/members'
 import { ApiError } from '@/api/http'
-import { useAuthStore } from '@/stores/auth'
-import type { AdminApp, AdminMember, AdminUser, Role } from '@/api/types'
+import type { AdminApp, AdminMember, AdminUser } from '@/api/types'
 
-const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -16,21 +14,12 @@ const apps = ref<AdminApp[]>([])
 const selectedAppId = ref('')
 const members = ref<AdminMember[]>([])
 const loading = ref(false)
-const addForm = reactive({ userId: '', roles: ['USER'] as Role[] })
+const addForm = reactive({ userId: '' })
 const adding = ref(false)
-const editing = ref<AdminMember | null>(null)
-const editRoles = ref<Role[]>([])
-const editSaving = ref(false)
 
 const userQuery = ref('')
 const userResults = ref<AdminUser[]>([])
 const userSearching = ref(false)
-
-const roleOptions = computed<Role[]>(() =>
-  auth.user?.role === 'OWNER'
-    ? ['USER', 'DEVELOPER', 'ADMIN', 'OWNER']
-    : ['USER', 'DEVELOPER', 'ADMIN'],
-)
 
 async function loadApps() {
   apps.value = await adminApi.apps()
@@ -67,51 +56,20 @@ async function searchUsers() {
 }
 
 async function add() {
-  if (!selectedAppId.value || !addForm.userId.trim() || addForm.roles.length === 0) {
-    ElMessage.warning('请选择用户和至少一个身份。')
+  if (!selectedAppId.value || !addForm.userId.trim()) {
+    ElMessage.warning('请选择要添加的 Shy友。')
     return
   }
   adding.value = true
   try {
-    await membersApi.add(selectedAppId.value, {
-      userId: addForm.userId.trim(),
-      roles: addForm.roles.length ? addForm.roles : undefined,
-    })
+    await membersApi.add(selectedAppId.value, { userId: addForm.userId.trim() })
     ElMessage.success('成员已添加。')
     addForm.userId = ''
-    addForm.roles = ['USER']
     await loadMembers()
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '添加成员失败。')
   } finally {
     adding.value = false
-  }
-}
-
-function openEdit(member: AdminMember): void {
-  editing.value = member
-  editRoles.value = [...member.roles]
-}
-
-function closeEdit(): void {
-  editing.value = null
-  editRoles.value = []
-}
-
-async function saveRoles(): Promise<void> {
-  if (!editing.value || editRoles.value.length === 0) return
-  editSaving.value = true
-  try {
-    await membersApi.update(selectedAppId.value, editing.value.userId, {
-      roles: editRoles.value,
-    })
-    ElMessage.success('身份已更新。')
-    closeEdit()
-    await loadMembers()
-  } catch (err) {
-    ElMessage.error(err instanceof ApiError ? err.message : '身份更新失败。')
-  } finally {
-    editSaving.value = false
   }
 }
 
@@ -162,7 +120,10 @@ onMounted(async () => {
 <template>
   <section>
     <h1 class="admin-page-title">应用成员</h1>
-    <p class="form-sub">只有成员列表中的用户可以登录应用；公开应用所有用户都可登录。身份可省略，默认 USER，仅 DEVELOPER 会在登录时可选 Admin/User。</p>
+    <p class="form-sub">
+      成员加入即可登录应用（公开应用无需添加，所有用户都能登录）；返回给应用的身份由 ShyID
+      全局身份决定：Owner/Admin 为 Admin，归属应用的 Developer 登录时可选，其余为 User。
+    </p>
 
     <el-form inline class="admin-toolbar">
       <el-form-item label="应用">
@@ -204,11 +165,6 @@ onMounted(async () => {
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="应用身份（可选）">
-        <el-select v-model="addForm.roles" multiple collapse-tags style="width: 220px" placeholder="默认 USER">
-          <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
-        </el-select>
-      </el-form-item>
       <el-form-item>
         <el-button type="primary" :loading="adding" @click="add">添加成员</el-button>
       </el-form-item>
@@ -225,19 +181,6 @@ onMounted(async () => {
           <span class="mono muted">{{ row.userId }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="应用身份" min-width="180">
-        <template #default="{ row }">
-          <el-tag
-            v-for="role in row.roles"
-            :key="role"
-            size="small"
-            effect="plain"
-            style="margin: 2px"
-          >
-            {{ role }}
-          </el-tag>
-        </template>
-      </el-table-column>
       <el-table-column label="状态" width="105">
         <template #default="{ row }">
           <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
@@ -245,9 +188,8 @@ onMounted(async () => {
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column label="操作" width="180" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" @click="openEdit(row as AdminMember)">身份</el-button>
           <el-button size="small" @click="toggle(row as AdminMember)">
             {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
           </el-button>
@@ -257,33 +199,5 @@ onMounted(async () => {
         </template>
       </el-table-column>
     </el-table>
-
-    <el-dialog
-      :model-value="!!editing"
-      title="修改应用身份"
-      width="440px"
-      @update:model-value="closeEdit"
-    >
-      <el-select v-model="editRoles" multiple style="width: 100%">
-        <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
-      </el-select>
-      <p class="dialog-hint">移除 OWNER 后该用户将失去当前应用 Owner 权限。</p>
-      <template #footer>
-        <el-button @click="closeEdit">取消</el-button>
-        <el-button type="primary" :loading="editSaving" :disabled="editRoles.length === 0" @click="saveRoles">
-          保存身份
-        </el-button>
-      </template>
-    </el-dialog>
   </section>
 </template>
-
-<style scoped>
-.dialog-hint {
-  margin: 12px 0 0;
-  color: var(--color-silt);
-  font-size: 12px;
-}
-</style>
-
-

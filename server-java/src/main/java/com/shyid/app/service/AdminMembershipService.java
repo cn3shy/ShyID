@@ -22,18 +22,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 public class AdminMembershipService {
 
-    private static final Set<String> ROLES = Set.of("USER", "DEVELOPER", "ADMIN", "OWNER");
-    private static final List<String> ROLE_ORDER = List.of("OWNER", "ADMIN", "DEVELOPER", "USER");
+    /**
+     * 成员不再有可配置身份：加入即可登录，app_roles 由 ShyID 全局身份决定。
+     * app_member_roles 表仅为兼容保留，固定写入 USER。
+     */
+    private static final String DEFAULT_ROLE = "USER";
 
     private final AppMembershipMapper membershipMapper;
     private final AppMemberRoleMapper roleMapper;
@@ -63,7 +63,7 @@ public class AdminMembershipService {
                 .collect(Collectors.groupingBy(AppMemberRole::getMembershipId,
                         Collectors.mapping(AppMemberRole::getRole, Collectors.toList())));
         return membershipMapper.listWithUsers(appId).stream()
-                .map(row -> toResponse(row, orderedRoles(rolesById.get(row.id))))
+                .map(row -> toResponse(row, rolesById.getOrDefault(row.id, List.of(DEFAULT_ROLE))))
                 .toList();
     }
 
@@ -71,8 +71,6 @@ public class AdminMembershipService {
     public MembershipResponse addMember(String appId, CreateMembershipRequest request,
                                         String actorId, boolean actorIsShyIdOwner) {
         requireApp(appId);
-        List<String> roles = normalizeRoles(request.roles());
-        requireRolePermission(roles, actorIsShyIdOwner);
         User user = userMapper.selectById(request.userId().trim());
         if (user == null || "DELETED".equals(user.getStatus())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "没有找到这个 Shy友");
@@ -90,12 +88,12 @@ public class AdminMembershipService {
             throw new ApiException(HttpStatus.CONFLICT, "membership_exists",
                     "该用户已经是这个应用的成员");
         }
-        insertRoles(membership.getId(), roles);
+        insertRoles(membership.getId());
         auditService.record(actorId, "app.member_added", "APP_MEMBERSHIP",
                 appId + ":" + user.getId(),
-                new MemberAuditDetail(roles, membership.getStatus()), null);
+                new MemberAuditDetail(membership.getStatus()), null);
         return new MembershipResponse(membership.getId(), appId, user.getId(),
-                user.getUsername(), roles, membership.getStatus(), membership.getCreatedAt());
+                user.getUsername(), List.of(DEFAULT_ROLE), membership.getStatus(), membership.getCreatedAt());
     }
 
     @Transactional
@@ -104,14 +102,6 @@ public class AdminMembershipService {
                                            boolean actorIsShyIdOwner) {
         requireApp(appId);
         AppMembership membership = requireMembership(appId, userId);
-        List<String> roles = request.roles() == null
-                ? orderedRoles(roleMapper.findRoles(membership.getId()))
-                : normalizeRoles(request.roles());
-        if (request.roles() != null) {
-            requireRolePermission(roles, actorIsShyIdOwner);
-            roleMapper.deleteByMembershipId(membership.getId());
-            insertRoles(membership.getId(), roles);
-        }
         if (request.status() != null) {
             membership.setStatus(request.status());
         }
@@ -122,7 +112,7 @@ public class AdminMembershipService {
         }
         auditService.record(actorId, "app.member_updated", "APP_MEMBERSHIP",
                 appId + ":" + userId,
-                new MemberAuditDetail(roles, membership.getStatus()), null);
+                new MemberAuditDetail(membership.getStatus()), null);
         return findResponse(appId, userId);
     }
 
@@ -141,59 +131,21 @@ public class AdminMembershipService {
         return membershipMapper.listWithUsers(appId).stream()
                 .filter(row -> row.userId.equals(userId))
                 .findFirst()
-                .map(row -> toResponse(row, orderedRoles(roleMapper.findRoles(row.id))))
+                .map(row -> toResponse(row, roleMapper.findRoles(row.id)))
                 .orElseThrow(() -> new IllegalStateException("Membership row vanished"));
     }
 
-    private void insertRoles(Long membershipId, List<String> roles) {
-        Instant now = Instant.now();
-        for (String role : roles) {
-            AppMemberRole memberRole = new AppMemberRole();
-            memberRole.setMembershipId(membershipId);
-            memberRole.setRole(role);
-            memberRole.setCreatedAt(now);
-            roleMapper.insert(memberRole);
-        }
-    }
-
-    private MembershipRow listRow(String appId, String userId) {
-        return membershipMapper.listWithUsers(appId).stream()
-                .filter(row -> row.userId.equals(userId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Membership row vanished"));
+    private void insertRoles(Long membershipId) {
+        AppMemberRole memberRole = new AppMemberRole();
+        memberRole.setMembershipId(membershipId);
+        memberRole.setRole(DEFAULT_ROLE);
+        memberRole.setCreatedAt(Instant.now());
+        roleMapper.insert(memberRole);
     }
 
     private MembershipResponse toResponse(MembershipRow row, List<String> roles) {
         return new MembershipResponse(row.id, row.appId, row.userId, row.username,
                 roles, row.status, row.createdAt);
-    }
-
-    private List<String> normalizeRoles(List<String> requested) {
-        if (requested == null || requested.isEmpty()) {
-            return List.of("USER");
-        }
-        LinkedHashSet<String> selected = new LinkedHashSet<>();
-        for (String role : requested) {
-            String value = role == null ? "" : role.trim().toUpperCase();
-            if (!ROLES.contains(value)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_role",
-                        "身份只能是 USER、DEVELOPER、ADMIN 或 OWNER");
-            }
-            selected.add(value);
-        }
-        return orderedRoles(List.copyOf(selected));
-    }
-
-    private List<String> orderedRoles(List<String> roles) {
-        Set<String> values = roles == null ? Set.of() : Set.copyOf(roles);
-        return ROLE_ORDER.stream().filter(values::contains).toList();
-    }
-
-    private void requireRolePermission(List<String> roles, boolean actorIsShyIdOwner) {
-        if (!actorIsShyIdOwner && roles.contains("OWNER")) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "forbidden",
-                    "只有 ShyID Owner 可以授予应用 Owner 身份");
-        }
     }
 
     private AppMembership requireMembership(String appId, String userId) {
@@ -215,7 +167,6 @@ public class AdminMembershipService {
         return app;
     }
 
-    private record MemberAuditDetail(List<String> roles, String status) {
+    private record MemberAuditDetail(String status) {
     }
 }
-
