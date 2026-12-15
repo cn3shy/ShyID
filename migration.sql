@@ -67,10 +67,15 @@ SELECT
     a.status,
     a.created_at,
     a.updated_at
-  FROM apps a;
+  FROM apps a
+ WHERE NOT EXISTS (
+       SELECT 1
+         FROM apps_v2 migrated
+        WHERE migrated.id = a.id
+       );
 
 -- 旧模型没有 apps.owner_user_id，使用最早创建应用的审计操作者回填。
-UPDATE apps a
+UPDATE apps_v2 a
   JOIN (
         SELECT target_id,
                actor_user_id,
@@ -127,7 +132,13 @@ SELECT
                ) AS member_rank
           FROM app_memberships AS source
        ) m
- WHERE m.member_rank = 1;
+ WHERE m.member_rank = 1
+   AND NOT EXISTS (
+       SELECT 1
+         FROM app_memberships_v2 migrated
+        WHERE migrated.app_id = m.app_id
+          AND migrated.user_id = m.user_id
+       );
 
 -- 4. 重建客户端映射：删除 SERVICE 类型，统一迁移为 WEB。
 CREATE TABLE IF NOT EXISTS app_clients_v2 (
@@ -153,7 +164,12 @@ SELECT
     CASE WHEN kind = 'SERVICE' THEN 'WEB' ELSE kind END,
     enabled,
     created_at
-  FROM app_clients;
+  FROM app_clients
+ WHERE NOT EXISTS (
+       SELECT 1
+         FROM app_clients_v2 migrated
+        WHERE migrated.client_id = app_clients.client_id
+       );
 
 -- 5. 切换正式表名并清理旧表。
 SET FOREIGN_KEY_CHECKS = 0;
