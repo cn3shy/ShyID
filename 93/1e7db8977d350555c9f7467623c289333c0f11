@@ -1,0 +1,19 @@
+web/src/styles/admin.css
+  s_981950dfd7ed13::t_22c22db2c4a67f 9-71,110-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "931e7db8977d350555c9f7467623c289333c0f11",
+  "prompts": {},
+  "sessions": {
+    "s_981950dfd7ed13": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278d7-1f00-7ac1-8f4c-7c67b96f4aa9",
+        "model": "glmself/glm-5.3-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
