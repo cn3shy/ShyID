@@ -93,6 +93,8 @@ export interface AdminApp {
   logoUrl: string | null
   homepageUrl: string | null
   ownerUserId: string | null
+  ownerUsername: string | null
+  ownerDisplayName: string | null
   identityScopeAppId: string | null
   identityScopeMode: 'ALL' | 'APP'
   status: 'ACTIVE' | 'DISABLED'

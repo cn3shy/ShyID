@@ -74,7 +74,7 @@ corepack pnpm --dir web build
 
 Token/UserInfo 的通用身份信息：
 
-- `sub`、`preferred_username`、`name`、`picture`
+- `sub`：用户唯一 ID，应当作为下游系统的关联主键；`preferred_username` 和 `name` 是用户名和展示名，应当用于界面展示
 - `email`、`email_verified`：仅在授权 `email` scope 时返回
 - `identity_scope`：`shyid` 或目标应用 ID
 - `app_roles`：仅在应用设置了目标身份范围并授权 `app_roles` 时返回

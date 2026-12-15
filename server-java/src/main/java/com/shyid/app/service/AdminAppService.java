@@ -15,6 +15,8 @@ import com.shyid.app.model.AppClient;
 import com.shyid.auth.oidc.OAuthScopeCatalog;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.error.ApiException;
+import com.shyid.user.mapper.UserMapper;
+import com.shyid.user.model.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -34,8 +36,10 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 
 @Service
 public class AdminAppService {
@@ -47,16 +51,19 @@ public class AdminAppService {
     private final AppMapper appMapper;
     private final AppClientMapper appClientMapper;
     private final UserConsentMapper userConsentMapper;
+    private final UserMapper userMapper;
     private final RegisteredClientRepository registeredClientRepository;
     private final AuditService auditService;
 
     public AdminAppService(AppMapper appMapper, AppClientMapper appClientMapper,
                            UserConsentMapper userConsentMapper,
+                           UserMapper userMapper,
                            RegisteredClientRepository registeredClientRepository,
                            AuditService auditService) {
         this.appMapper = appMapper;
         this.appClientMapper = appClientMapper;
         this.userConsentMapper = userConsentMapper;
+        this.userMapper = userMapper;
         this.registeredClientRepository = registeredClientRepository;
         this.auditService = auditService;
     }
@@ -90,15 +97,17 @@ public class AdminAppService {
     }
 
     public List<AppResponse> listApps() {
-        return appMapper.selectList(new QueryWrapper<App>().orderByDesc("created_at"))
-                .stream().map(this::toResponse).toList();
+        List<App> apps = appMapper.selectList(new QueryWrapper<App>().orderByDesc("created_at"));
+        Map<String, User> owners = loadOwners(apps);
+        return apps.stream().map(app -> toResponse(app, owners)).toList();
     }
 
     public List<AppResponse> listAppsByOwner(String ownerUserId) {
-        return appMapper.selectList(new QueryWrapper<App>()
+        List<App> apps = appMapper.selectList(new QueryWrapper<App>()
                         .eq("owner_user_id", ownerUserId)
-                        .orderByDesc("created_at"))
-                .stream().map(this::toResponse).toList();
+                        .orderByDesc("created_at"));
+        Map<String, User> owners = loadOwners(apps);
+        return apps.stream().map(app -> toResponse(app, owners)).toList();
     }
 
     @Transactional
@@ -337,8 +346,29 @@ public class AdminAppService {
     }
 
     private AppResponse toResponse(App app) {
+        return toResponse(app, loadOwners(List.of(app)));
+    }
+
+    private Map<String, User> loadOwners(List<App> apps) {
+        List<String> ownerIds = apps.stream()
+                .map(app -> app.ownerUserId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (ownerIds.isEmpty()) {
+            return Map.of();
+        }
+        return userMapper.selectBatchIds(ownerIds).stream()
+                .collect(java.util.stream.Collectors.toMap(User::getId, Function.identity()));
+    }
+
+    private AppResponse toResponse(App app, Map<String, User> ownersById) {
+        User owner = app.ownerUserId == null ? null : ownersById.get(app.ownerUserId);
         return new AppResponse(app.id, app.name, app.description, app.logoUrl, app.homepageUrl,
-                app.ownerUserId, app.identityScopeAppId,
+                app.ownerUserId,
+                owner == null ? null : owner.getUsername(),
+                owner == null ? null : owner.getDisplayName(),
+                app.identityScopeAppId,
                 app.identityScopeAppId == null ? "ALL" : "APP",
                 app.status, app.createdAt);
     }

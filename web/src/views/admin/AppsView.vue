@@ -152,9 +152,11 @@ onMounted(load)
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="ownerUserId" label="所属用户" width="150">
+      <el-table-column prop="ownerDisplayName" label="所属用户" width="160">
         <template #default="{ row }">
-          <span class="mono">{{ row.ownerUserId || '系统' }}</span>
+          <span :title="row.ownerUserId || ''">
+            {{ row.ownerDisplayName || row.ownerUsername || '系统' }}
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="100">

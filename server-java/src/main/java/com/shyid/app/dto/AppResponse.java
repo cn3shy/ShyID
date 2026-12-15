@@ -9,6 +9,8 @@ public record AppResponse(
         String logoUrl,
         String homepageUrl,
         String ownerUserId,
+        String ownerUsername,
+        String ownerDisplayName,
         String identityScopeAppId,
         String identityScopeMode,
         String status,
