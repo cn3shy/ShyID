@@ -12,7 +12,8 @@ public record CreateAppRequest(
         @Size(max = 512) String description,
         @Size(max = 512) String logoUrl,
         @Size(max = 512) String homepageUrl,
-        @Pattern(regexp = "FIRST_PARTY|THIRD_PARTY|SERVICE", message = "应用类型不正确")
-        String type
+        @Pattern(regexp = "ALL|APP", message = "身份范围只能是 ALL 或 APP")
+        String identityScopeMode,
+        @Size(max = 32) String identityScopeAppId
 ) {
 }

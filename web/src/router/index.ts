@@ -28,16 +28,6 @@ const router = createRouter({
       component: () => import('@/views/account/ProfileView.vue'),
     },
     {
-      path: '/points',
-      name: 'points',
-      component: () => import('@/views/account/PointsView.vue'),
-    },
-    {
-      path: '/vip',
-      name: 'vip',
-      component: () => import('@/views/account/VipView.vue'),
-    },
-    {
       path: '/security',
       name: 'security',
       component: () => import('@/views/account/SecurityView.vue'),
@@ -53,10 +43,17 @@ const router = createRouter({
       component: () => import('@/views/account/StoppedAppsView.vue'),
     },
     {
-      path: '/docks/:dockNo',
-      name: 'dock-verify',
-      component: () => import('@/views/DockView.vue'),
-      meta: { public: true },
+      path: '/developer',
+      component: () => import('@/layouts/DeveloperLayout.vue'),
+      meta: { developer: true },
+      children: [
+        { path: '', redirect: '/developer/apps' },
+        {
+          path: 'apps',
+          name: 'developer-apps',
+          component: () => import('@/views/developer/DeveloperConsoleView.vue'),
+        },
+      ],
     },
     {
       path: '/admin',
@@ -66,11 +63,6 @@ const router = createRouter({
         { path: '', redirect: '/admin/dashboard' },
         { path: 'dashboard', name: 'admin-dashboard', component: () => import('@/views/admin/DashboardView.vue') },
         { path: 'users', name: 'admin-users', component: () => import('@/views/admin/UsersView.vue') },
-        { path: 'points', name: 'admin-points', component: () => import('@/views/admin/PointsAdminView.vue') },
-        { path: 'vip', name: 'admin-vip', component: () => import('@/views/admin/VipAdminView.vue') },
-        { path: 'orders', name: 'admin-orders', component: () => import('@/views/admin/PaymentAdminView.vue') },
-        { path: 'cards', name: 'admin-cards', component: () => import('@/views/admin/CardsView.vue') },
-        { path: 'webhooks', name: 'admin-webhooks', component: () => import('@/views/admin/WebhooksView.vue') },
         { path: 'apps', name: 'admin-apps', component: () => import('@/views/admin/AppsView.vue') },
         { path: 'members', name: 'admin-members', component: () => import('@/views/admin/MembersView.vue') },
         { path: 'clients', name: 'admin-clients', component: () => import('@/views/admin/AppClientsView.vue') },
@@ -121,6 +113,10 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.admin && !auth.isAdmin) {
+    return { name: 'profile' }
+  }
+
+  if (to.meta.developer && !auth.isDeveloper) {
     return { name: 'profile' }
   }
 

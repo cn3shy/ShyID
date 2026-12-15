@@ -25,11 +25,10 @@ function closeNav() {
       <RouterLink to="/me" class="brand-mark">ShyID</RouterLink>
       <nav class="topnav" aria-label="账户导航">
         <RouterLink to="/me" @click="closeNav">我的 ShyID</RouterLink>
-        <RouterLink to="/points" @click="closeNav">光点罐</RouterLink>
-        <RouterLink to="/vip" @click="closeNav">Shine 会员</RouterLink>
         <RouterLink to="/security" @click="closeNav">安全</RouterLink>
         <RouterLink to="/sessions" @click="closeNav">登录设备</RouterLink>
-        <RouterLink to="/apps" @click="closeNav">已停靠</RouterLink>
+        <RouterLink to="/apps" @click="closeNav">授权应用</RouterLink>
+        <RouterLink v-if="auth.isDeveloper" to="/developer" @click="closeNav">开发者工作台</RouterLink>
         <RouterLink v-if="auth.isAdmin" to="/admin" @click="closeNav">管理台</RouterLink>
       </nav>
       <div class="topbar-actions">

@@ -14,7 +14,7 @@ async function load() {
   try {
     apps.value = await appsApi.listMine()
   } catch (err) {
-    ElMessage.error(err instanceof ApiError ? err.message : '已停靠的 Shy港加载失败。')
+    ElMessage.error(err instanceof ApiError ? err.message : '已授权应用加载失败。')
   } finally {
     loading.value = false
   }
@@ -42,7 +42,7 @@ onMounted(load)
 <template>
   <AccountLayout>
     <section class="identity-band">
-      <h1>已停靠的 Shy港</h1>
+      <h1>已授权应用</h1>
       <p class="form-sub">这些应用可以读取你授权的 ShyID 信息。</p>
     </section>
 
@@ -74,7 +74,7 @@ onMounted(load)
 
       <el-empty
         v-else-if="!loading"
-        description="还没有 Shy港停靠你的 ShyID。用 ShyID 登录一个应用后，它会出现在这里。"
+        description="还没有应用获得你的授权。用 ShyID 登录一个应用后，它会出现在这里。"
       />
     </div>
   </AccountLayout>

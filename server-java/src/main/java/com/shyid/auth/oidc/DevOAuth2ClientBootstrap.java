@@ -50,12 +50,10 @@ public class DevOAuth2ClientBootstrap implements ApplicationRunner {
         if (appMapper.selectById("demo") == null) {
             App app = new App();
             app.id = "demo";
-            app.dockNo = "SHY-DEMO0001";
             app.name = "ShyID Demo";
             app.description = "Local-only OIDC test client";
-            app.type = "FIRST_PARTY";
+            app.ownerUserId = null;
             app.status = "ACTIVE";
-            app.settings = "{}";
             app.createdAt = now;
             app.updatedAt = now;
             appMapper.insert(app);

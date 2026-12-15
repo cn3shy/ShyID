@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { adminApi } from '@/api/admin'
 import { ApiError } from '@/api/http'
-import type { AdminUser } from '@/api/types'
+import type { AdminUser, Role } from '@/api/types'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
 
 const users = ref<AdminUser[]>([])
 const total = ref(0)
@@ -11,6 +14,11 @@ const page = ref(1)
 const pageSize = 20
 const query = ref('')
 const loading = ref(false)
+const roleOptions = computed<Role[]>(() =>
+  auth.user?.role === 'OWNER'
+    ? ['USER', 'DEVELOPER', 'ADMIN']
+    : ['USER', 'DEVELOPER'],
+)
 
 function formatDate(value: string | null): string {
   if (!value) {
@@ -70,6 +78,17 @@ async function resetPassword(user: AdminUser) {
   }
 }
 
+async function changeRole(user: AdminUser, role: Role) {
+  try {
+    await adminApi.updateUser(user.id, { role })
+    ElMessage.success(`「${user.username}」已调整为 ${role}`)
+    await load()
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '调整角色失败。')
+    await load()
+  }
+}
+
 function search() {
   page.value = 1
   void load()
@@ -113,9 +132,16 @@ onMounted(load)
           </template>
         </el-table-column>
         <el-table-column prop="displayName" label="显示名" min-width="120" />
-        <el-table-column label="角色" width="100">
+        <el-table-column label="平台角色" width="150">
           <template #default="{ row }">
-            <el-tag size="small" effect="plain">{{ row.role }}</el-tag>
+            <el-select
+              :model-value="row.role"
+              size="small"
+              :disabled="row.role === 'OWNER' || (row.role === 'ADMIN' && auth.user?.role !== 'OWNER')"
+              @change="(role: Role) => changeRole(row as AdminUser, role)"
+            >
+              <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
+            </el-select>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="110">

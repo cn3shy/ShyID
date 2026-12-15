@@ -30,10 +30,7 @@ public class ConsentController {
             Map.entry("openid", "使用 ShyID 登录"),
             Map.entry("profile", "你的 ShyID 名片（名字、头像）"),
             Map.entry("email", "你的邮箱（仅已验证）"),
-            Map.entry("points", "你的光点余额"),
-            Map.entry("vip", "你的 Shine 会员等级"),
-            Map.entry("app_roles", "你在该 Shy港中的角色"),
-            Map.entry("entitlements", "你的应用权益")
+            Map.entry("app_roles", "你在目标应用身份范围内的角色")
     );
 
     private final RegisteredClientRepository registeredClientRepository;

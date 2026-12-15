@@ -83,6 +83,11 @@ public class AdminUserService {
         if (UserRole.OWNER.name().equals(newRole) && !actorIsOwner) {
             throw new ApiException(HttpStatus.FORBIDDEN, "forbidden", "只有 OWNER 可以授予 OWNER");
         }
+        if ((UserRole.ADMIN.name().equals(newRole) || UserRole.ADMIN.name().equals(target.getRole()))
+                && !actorIsOwner) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "forbidden",
+                    "只有 OWNER 可以授予或调整 ADMIN");
+        }
 
         if (newRole != null) {
             target.setRole(newRole);
@@ -106,6 +111,9 @@ public class AdminUserService {
         User target = require(id);
         if (UserRole.OWNER.name().equals(target.getRole()) && !actorIsOwner) {
             throw new ApiException(HttpStatus.FORBIDDEN, "forbidden", "只有 OWNER 可以重置 OWNER 的密码");
+        }
+        if (UserRole.ADMIN.name().equals(target.getRole()) && !actorIsOwner) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "forbidden", "只有 OWNER 可以重置 ADMIN 的密码");
         }
         byte[] bytes = new byte[18];
         RANDOM.nextBytes(bytes);

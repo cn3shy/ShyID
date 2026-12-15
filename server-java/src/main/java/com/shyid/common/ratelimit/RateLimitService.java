@@ -11,8 +11,8 @@ import java.time.Instant;
 /**
  * Generic fixed-window rate limiter backed by rate_limit_counters. This is the
  * database implementation; the same table stays as the Redis-outage fallback
- * once the Redis sliding window lands. Used for public endpoints (dock
- * verification by IP) and internal API (per client).
+ * once the Redis sliding window lands. Used for login and application
+ * actions that need a shared per-subject counter.
  */
 @Service
 public class RateLimitService {

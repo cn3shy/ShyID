@@ -4,12 +4,13 @@ import java.time.Instant;
 
 public record AppResponse(
         String id,
-        String dockNo,
         String name,
         String description,
         String logoUrl,
         String homepageUrl,
-        String type,
+        String ownerUserId,
+        String identityScopeAppId,
+        String identityScopeMode,
         String status,
         Instant createdAt
 ) {

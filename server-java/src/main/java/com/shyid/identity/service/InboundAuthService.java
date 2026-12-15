@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 /**
  * Inbound identity login and binding (design 4.5). State is single-use in
  * Redis (5 minutes). Matching is by provider id only — never by email.
- * Auto-registration happens exclusively under THIRD_PARTY_AUTO.
+ * Auto-registration happens only when registration is OPEN.
  */
 @Service
 public class InboundAuthService {
@@ -150,7 +150,7 @@ public class InboundAuthService {
             return properties.webBaseUrl() + "/me";
         }
 
-        if ("THIRD_PARTY_AUTO".equals(registrationMode())) {
+        if ("OPEN".equals(registrationMode())) {
             User user = autoRegister(providerId, external, now);
             UserIdentity identity = upsert(null, user.getId(), providerId, external, now);
             establishSession(user, request, response);
@@ -159,7 +159,7 @@ public class InboundAuthService {
             return properties.webBaseUrl() + "/me";
         }
 
-        // INVITE_ONLY / CLOSED: never create accounts silently (design 4.5).
+        // INVITE_ONLY / CLOSED: never create accounts silently.
         auditService.record(null, "identity.not_linked", "USER_IDENTITY", providerId, null,
                 ipHash(request));
         return properties.webBaseUrl() + "/login?identity=not_linked&provider=" + providerId;

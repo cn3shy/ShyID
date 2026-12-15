@@ -83,7 +83,7 @@ async function save() {
 
     <section class="page-card profile-card">
       <h2 class="section-title">编辑我的 ShyID 名片</h2>
-      <p class="muted small">显示名、头像和简介会展示给已停靠的 Shy港。</p>
+      <p class="muted small">显示名、头像和简介会按授权范围展示给接入应用。</p>
 
       <el-form
         ref="formRef"

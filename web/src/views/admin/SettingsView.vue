@@ -7,11 +7,7 @@ import type { SettingItem } from '@/api/types'
 
 const knownKeys = [
   { key: 'registration.mode', label: '注册模式', hint: '"INVITE_ONLY" / "CLOSED" / "OPEN"' },
-  { key: 'points.signupReward', label: '注册奖励光点', hint: '例如 5' },
-  { key: 'points.checkinReward', label: '签到基础光点', hint: '例如 5' },
-  { key: 'points.defaultSpendLimit', label: '默认消费上限', hint: '例如 1000' },
   { key: 'mfa.adminRequired', label: '管理员强制 TOTP', hint: 'true / false' },
-  { key: 'badge.enabled', label: '展示停靠徽章', hint: 'true / false' },
 ]
 
 const items = ref<SettingItem[]>([])

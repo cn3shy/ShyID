@@ -11,8 +11,6 @@ public record MembershipResponse(
         String avatarUrl,
         String role,
         String status,
-        String source,
-        Instant expiresAt,
         Instant createdAt
 ) {
 }

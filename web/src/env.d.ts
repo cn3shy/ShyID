@@ -1,6 +1,5 @@
 /// <reference types="vite/client" />
 
-declare const __SHYID_MOCK__: boolean
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue'

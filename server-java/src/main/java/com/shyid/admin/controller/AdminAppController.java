@@ -7,6 +7,7 @@ import com.shyid.app.dto.CreateClientRequest;
 import com.shyid.app.dto.CreateMembershipRequest;
 import com.shyid.app.dto.MembershipResponse;
 import com.shyid.app.dto.UpdateAppRequest;
+import com.shyid.app.dto.UpdateClientRequest;
 import com.shyid.app.dto.UpdateMembershipRequest;
 import com.shyid.app.service.AdminAppService;
 import com.shyid.app.service.AdminMembershipService;
@@ -48,7 +49,7 @@ public class AdminAppController {
                                               org.springframework.security.core.userdetails.User principal,
                                               @Valid @RequestBody CreateAppRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(adminAppService.createApp(request, principal.getUsername()));
+                .body(adminAppService.createApp(request, principal.getUsername(), true));
     }
 
     @PatchMapping("/{appId}")
@@ -56,7 +57,7 @@ public class AdminAppController {
                               org.springframework.security.core.userdetails.User principal,
                               @PathVariable String appId,
                               @Valid @RequestBody UpdateAppRequest request) {
-        return adminAppService.updateApp(appId, request, principal.getUsername());
+        return adminAppService.updateApp(appId, request, principal.getUsername(), true);
     }
 
     @GetMapping("/{appId}/clients")
@@ -76,27 +77,12 @@ public class AdminAppController {
     }
 
     @PatchMapping("/{appId}/clients/{clientId}")
-    public ClientResponse setClientEnabled(
+    public ClientResponse updateClient(
             @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
             @PathVariable String appId,
             @PathVariable String clientId,
-            @RequestBody ClientToggleRequest request) {
-        return adminAppService.setClientEnabled(appId, clientId, request.enabled(),
-                principal.getUsername());
-    }
-
-    public record ClientToggleRequest(boolean enabled) {
-    }
-
-    public record ApiAccessRequest(boolean allowUnauthorized) {
-    }
-
-    @PostMapping("/{appId}/api-access")
-    public AppResponse setApiAccess(
-            @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
-            @PathVariable String appId,
-            @RequestBody ApiAccessRequest request) {
-        return adminAppService.setUnauthorizedAccess(appId, request.allowUnauthorized(),
+            @Valid @RequestBody UpdateClientRequest request) {
+        return adminAppService.updateClient(appId, clientId, request,
                 principal.getUsername());
     }
 

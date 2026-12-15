@@ -6,10 +6,13 @@ import com.shyid.app.dto.ClientResponse;
 import com.shyid.app.dto.CreateAppRequest;
 import com.shyid.app.dto.CreateClientRequest;
 import com.shyid.app.dto.UpdateAppRequest;
+import com.shyid.app.dto.UpdateClientRequest;
 import com.shyid.app.mapper.AppClientMapper;
 import com.shyid.app.mapper.AppMapper;
+import com.shyid.app.mapper.UserConsentMapper;
 import com.shyid.app.model.App;
 import com.shyid.app.model.AppClient;
+import com.shyid.auth.oidc.OAuthScopeCatalog;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -17,7 +20,6 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
-import org.springframework.security.oauth2.core.oidc.OidcScopes;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
@@ -28,8 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -38,48 +40,52 @@ import java.util.UUID;
 @Service
 public class AdminAppService {
 
-    private static final String BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final PasswordEncoder CLIENT_SECRET_ENCODER =
             PasswordEncoderFactories.createDelegatingPasswordEncoder();
 
     private final AppMapper appMapper;
     private final AppClientMapper appClientMapper;
+    private final UserConsentMapper userConsentMapper;
     private final RegisteredClientRepository registeredClientRepository;
     private final AuditService auditService;
 
     public AdminAppService(AppMapper appMapper, AppClientMapper appClientMapper,
+                           UserConsentMapper userConsentMapper,
                            RegisteredClientRepository registeredClientRepository,
                            AuditService auditService) {
         this.appMapper = appMapper;
         this.appClientMapper = appClientMapper;
+        this.userConsentMapper = userConsentMapper;
         this.registeredClientRepository = registeredClientRepository;
         this.auditService = auditService;
     }
 
     @Transactional
-    public AppResponse createApp(CreateAppRequest request, String actorId) {
+    public AppResponse createApp(CreateAppRequest request, String actorId, boolean actorIsAdmin) {
         String id = request.id() == null || request.id().isBlank()
                 ? "app-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8)
                 : request.id().trim().toLowerCase(Locale.ROOT);
         if (appMapper.selectById(id) != null) {
             throw new ApiException(HttpStatus.CONFLICT, "app_exists", "这个应用 ID 已被使用");
         }
+        String scopeId = resolveIdentityScope(
+                request.identityScopeMode(), request.identityScopeAppId(), id, actorId, actorIsAdmin);
         Instant now = Instant.now();
         App app = new App();
         app.id = id;
-        app.dockNo = nextDockNo();
         app.name = request.name().trim();
         app.description = trimToNull(request.description());
         app.logoUrl = trimToNull(request.logoUrl());
         app.homepageUrl = trimToNull(request.homepageUrl());
-        app.type = request.type() == null ? "THIRD_PARTY" : request.type();
+        app.ownerUserId = actorId;
+        app.identityScopeAppId = scopeId;
         app.status = "ACTIVE";
-        app.settings = "{}";
         app.createdAt = now;
         app.updatedAt = now;
         appMapper.insert(app);
-        auditService.record(actorId, "app.created", "APP", app.id, null, null);
+        auditService.record(actorId, "app.created", "APP", app.id,
+                new AppAuditDetail(app.ownerUserId, app.identityScopeAppId), null);
         return toResponse(app);
     }
 
@@ -88,9 +94,20 @@ public class AdminAppService {
                 .stream().map(this::toResponse).toList();
     }
 
+    public List<AppResponse> listAppsByOwner(String ownerUserId) {
+        return appMapper.selectList(new QueryWrapper<App>()
+                        .eq("owner_user_id", ownerUserId)
+                        .orderByDesc("created_at"))
+                .stream().map(this::toResponse).toList();
+    }
+
     @Transactional
-    public AppResponse updateApp(String appId, UpdateAppRequest request, String actorId) {
+    public AppResponse updateApp(String appId, UpdateAppRequest request, String actorId,
+                                 boolean actorIsAdmin) {
         App app = requireApp(appId);
+        if (!actorIsAdmin) {
+            requireOwnedApp(app, actorId);
+        }
         if (request.name() != null) {
             app.name = request.name().trim();
         }
@@ -106,9 +123,18 @@ public class AdminAppService {
         if (request.status() != null) {
             app.status = request.status();
         }
+        if (request.identityScopeMode() != null) {
+            String newScopeId = resolveIdentityScope(request.identityScopeMode(),
+                    request.identityScopeAppId(), app.id, actorId, actorIsAdmin);
+            if (!Objects.equals(app.identityScopeAppId, newScopeId)) {
+                app.identityScopeAppId = newScopeId;
+                revokeAppAuthorizations(app.id);
+            }
+        }
         app.updatedAt = Instant.now();
         appMapper.updateById(app);
-        auditService.record(actorId, "app.updated", "APP", app.id, null, null);
+        auditService.record(actorId, "app.updated", "APP", app.id,
+                new AppAuditDetail(app.ownerUserId, app.identityScopeAppId), null);
         return toResponse(app);
     }
 
@@ -119,23 +145,12 @@ public class AdminAppService {
         List<String> redirectUris = request.redirectUris() == null ? List.of()
                 : request.redirectUris().stream().filter(Objects::nonNull)
                 .map(String::trim).filter(value -> !value.isEmpty()).toList();
-        if (("WEB".equals(kind) || "PUBLIC".equals(kind)) && redirectUris.isEmpty()) {
+        if (redirectUris.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "redirect_uri_required",
                     "WEB / PUBLIC 客户端至少需要一个回调地址");
         }
-
-        List<String> scopes = request.scopes() == null ? List.of()
-                : request.scopes().stream().filter(Objects::nonNull)
-                .map(String::trim).filter(value -> !value.isEmpty()).toList();
-        if (scopes.isEmpty()) {
-            scopes = "SERVICE".equals(kind)
-                    ? List.of("internal.user.read")
-                    : List.of(OidcScopes.OPENID, OidcScopes.PROFILE);
-        }
-        if (!"SERVICE".equals(kind) && !scopes.contains(OidcScopes.OPENID)) {
-            scopes = new java.util.ArrayList<>(scopes);
-            scopes.add(0, OidcScopes.OPENID);
-        }
+        List<String> scopes = OAuthScopeCatalog.normalize(
+                request.scopes(), app.identityScopeAppId != null);
 
         String clientId = nextClientId();
         String secret = "PUBLIC".equals(kind) ? null : randomSecret();
@@ -149,21 +164,14 @@ public class AdminAppService {
                         .accessTokenTimeToLive(Duration.ofMinutes(15))
                         .refreshTokenTimeToLive(Duration.ofDays(30))
                         .build());
-        for (String scope : scopes) {
-            builder.scope(scope);
-        }
+        scopes.forEach(builder::scope);
         redirectUris.forEach(builder::redirectUri);
 
-        switch (kind) {
-            case "PUBLIC" -> builder
-                    .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+        if ("PUBLIC".equals(kind)) {
+            builder.clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
                     .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE);
-            case "SERVICE" -> builder
-                    .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
-                    .clientSecret(CLIENT_SECRET_ENCODER.encode(secret))
-                    .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS);
-            default -> builder
-                    .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+        } else {
+            builder.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                     .clientSecret(CLIENT_SECRET_ENCODER.encode(secret))
                     .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                     .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN);
@@ -180,8 +188,9 @@ public class AdminAppService {
         mapping.createdAt = Instant.now();
         appClientMapper.insert(mapping);
 
-        auditService.record(actorId, "app.client_created", "APP_CLIENT", clientId, null, null);
-        return new ClientResponse(clientId, client.getClientName(), kind, true, secret);
+        auditService.record(actorId, "app.client_created", "APP_CLIENT", clientId,
+                new ClientAuditDetail(kind, scopes), null);
+        return toResponse(mapping, client, secret);
     }
 
     public List<ClientResponse> listClients(String appId) {
@@ -189,74 +198,109 @@ public class AdminAppService {
         return appClientMapper.selectList(new QueryWrapper<AppClient>()
                         .eq("app_id", appId).orderByDesc("created_at"))
                 .stream()
-                .map(mapping -> {
-                    RegisteredClient client = registeredClientRepository.findByClientId(mapping.clientId);
-                    return new ClientResponse(mapping.clientId,
-                            client == null ? mapping.clientId : client.getClientName(),
-                            mapping.kind, mapping.enabled, null);
-                })
+                .map(mapping -> toResponse(mapping,
+                        registeredClientRepository.findByClientId(mapping.clientId), null))
                 .toList();
     }
 
     @Transactional
-    public ClientResponse setClientEnabled(String appId, String clientId, boolean enabled, String actorId) {
-        requireApp(appId);
+    public ClientResponse updateClient(String appId, String clientId,
+                                       UpdateClientRequest request, String actorId) {
+        App app = requireApp(appId);
         AppClient mapping = appClientMapper.findByClientId(clientId);
         if (mapping == null || !appId.equals(mapping.appId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "client_not_found", "没有找到这个客户端");
         }
-        mapping.enabled = enabled;
-        appClientMapper.updateById(mapping);
-        auditService.record(actorId, enabled ? "app.client_enabled" : "app.client_disabled",
-                "APP_CLIENT", clientId, null, null);
         RegisteredClient client = registeredClientRepository.findByClientId(clientId);
-        return new ClientResponse(clientId, client == null ? clientId : client.getClientName(),
-                mapping.kind, mapping.enabled, null);
+        if (client == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "client_not_found", "没有找到这个客户端");
+        }
+        if (request.enabled() != null) {
+            mapping.enabled = request.enabled();
+            appClientMapper.updateById(mapping);
+        }
+        if (request.scopes() != null) {
+            List<String> scopes = OAuthScopeCatalog.normalize(
+                    request.scopes(), app.identityScopeAppId != null);
+            if (!scopes.equals(new ArrayList<>(client.getScopes()))) {
+                RegisteredClient updated = copyClientWithScopes(client, scopes);
+                registeredClientRepository.save(updated);
+                revokeClientAuthorizations(clientId);
+                client = updated;
+            }
+        }
+        auditService.record(actorId, "app.client_updated", "APP_CLIENT", clientId,
+                new ClientAuditDetail(mapping.kind, new ArrayList<>(client.getScopes())), null);
+        return toResponse(mapping, client, null);
     }
 
-    private App requireApp(String appId) {
-        App app = appMapper.selectById(appId);
-        if (app == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "app_not_found", "没有找到这个 Shy港");
+    public App requireOwnedApp(String appId, String ownerUserId) {
+        return requireOwnedApp(requireApp(appId), ownerUserId);
+    }
+
+    private App requireOwnedApp(App app, String ownerUserId) {
+        if (!Objects.equals(app.ownerUserId, ownerUserId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "app_not_owned",
+                    "只能管理自己名下的应用。");
         }
         return app;
     }
 
-    /**
-     * FIRST_PARTY apps may be trusted to operate on any user's points/data
-     * without per-user consent (design 6.3). Changing it is audited.
-     */
-    @Transactional
-    public AppResponse setUnauthorizedAccess(String appId, boolean allowed, String actorId) {
-        App app = requireApp(appId);
-        if (!"FIRST_PARTY".equals(app.type)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "first_party_only",
-                    "只有自有应用（FIRST_PARTY）可以开放未授权访问。");
+    private String resolveIdentityScope(String mode, String targetAppId, String selfAppId,
+                                        String actorId, boolean actorIsAdmin) {
+        if (mode == null || "ALL".equals(mode)) {
+            return null;
         }
-        tools.jackson.databind.ObjectMapper mapper = new tools.jackson.databind.json.JsonMapper();
-        tools.jackson.databind.JsonNode root;
-        try {
-            root = mapper.readTree(app.settings == null || app.settings.isBlank()
-                    ? "{}" : app.settings);
-        } catch (Exception ex) {
-            throw new ApiException(HttpStatus.CONFLICT, "settings_invalid",
-                    "应用 settings 不是合法 JSON，请先修复。");
+        if (targetAppId == null || targetAppId.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "identity_scope_required",
+                    "请选择目标应用身份范围");
         }
-        tools.jackson.databind.node.ObjectNode object =
-                (tools.jackson.databind.node.ObjectNode) root;
-        object.withObject("api").put("allow_unauthorized", allowed);
-        app.settings = object.toString();
-        app.updatedAt = Instant.now();
-        appMapper.updateById(app);
-        auditService.record(actorId, "app.allow_unauthorized_changed", "APP", appId,
-                java.util.Map.of("allowUnauthorized", allowed), null);
-        return toResponse(app);
+        String normalized = targetAppId.trim();
+        if ("__self__".equals(normalized) || normalized.equals(selfAppId)) {
+            return selfAppId;
+        }
+        App target = appMapper.selectById(normalized);
+        if (target == null || !"ACTIVE".equals(target.status)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "identity_scope_invalid",
+                    "目标身份应用不存在或不可用");
+        }
+        if (!actorIsAdmin && !Objects.equals(target.ownerUserId, actorId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "identity_scope_forbidden",
+                    "不能使用其他开发者的应用作为身份范围");
+        }
+        return target.id;
+    }
+
+    private void revokeAppAuthorizations(String appId) {
+        userConsentMapper.deleteAuthorizationsByAppId(appId);
+        userConsentMapper.deleteConsentsByAppId(appId);
+    }
+
+    private void revokeClientAuthorizations(String clientId) {
+        userConsentMapper.deleteAuthorizationsByClientId(clientId);
+        userConsentMapper.deleteConsentsByClientId(clientId);
+    }
+
+    private RegisteredClient copyClientWithScopes(RegisteredClient client, List<String> scopes) {
+        RegisteredClient.Builder builder = RegisteredClient.withId(client.getId())
+                .clientId(client.getClientId())
+                .clientName(client.getClientName())
+                .clientSettings(client.getClientSettings())
+                .tokenSettings(client.getTokenSettings());
+        if (client.getClientSecret() != null) {
+            builder.clientSecret(client.getClientSecret());
+        }
+        client.getClientAuthenticationMethods().forEach(builder::clientAuthenticationMethod);
+        client.getAuthorizationGrantTypes().forEach(builder::authorizationGrantType);
+        client.getRedirectUris().forEach(builder::redirectUri);
+        client.getPostLogoutRedirectUris().forEach(builder::postLogoutRedirectUri);
+        scopes.forEach(builder::scope);
+        return builder.build();
     }
 
     private ClientSettings clientSettings(String kind) {
-        boolean consentRequired = !"SERVICE".equals(kind);
         return ClientSettings.builder()
-                .requireAuthorizationConsent(consentRequired)
+                .requireAuthorizationConsent(true)
                 .requireProofKey("PUBLIC".equals(kind))
                 .build();
     }
@@ -269,21 +313,6 @@ public class AdminAppService {
             }
         }
         throw new IllegalStateException("Could not allocate a client id");
-    }
-
-    private String nextDockNo() {
-        for (int i = 0; i < 5; i++) {
-            StringBuilder value = new StringBuilder("SHY-");
-            for (int j = 0; j < 8; j++) {
-                value.append(BASE32.charAt(RANDOM.nextInt(BASE32.length())));
-            }
-            String candidate = value.toString();
-            Long count = appMapper.selectCount(new QueryWrapper<App>().eq("dock_no", candidate));
-            if (count == null || count == 0) {
-                return candidate;
-            }
-        }
-        throw new IllegalStateException("Could not allocate a dock number");
     }
 
     private String randomSecret() {
@@ -299,8 +328,37 @@ public class AdminAppService {
         return value.trim();
     }
 
+    private App requireApp(String appId) {
+        App app = appMapper.selectById(appId);
+        if (app == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "app_not_found", "没有找到这个应用");
+        }
+        return app;
+    }
+
     private AppResponse toResponse(App app) {
-        return new AppResponse(app.id, app.dockNo, app.name, app.description, app.logoUrl,
-                app.homepageUrl, app.type, app.status, app.createdAt);
+        return new AppResponse(app.id, app.name, app.description, app.logoUrl, app.homepageUrl,
+                app.ownerUserId, app.identityScopeAppId,
+                app.identityScopeAppId == null ? "ALL" : "APP",
+                app.status, app.createdAt);
+    }
+
+    private ClientResponse toResponse(AppClient mapping, RegisteredClient client,
+                                      String clientSecret) {
+        return new ClientResponse(
+                mapping.clientId,
+                client == null ? mapping.clientId : client.getClientName(),
+                mapping.kind,
+                mapping.enabled,
+                client == null ? List.of() : new ArrayList<>(client.getScopes()),
+                client == null ? List.of() : new ArrayList<>(client.getRedirectUris()),
+                clientSecret
+        );
+    }
+
+    private record AppAuditDetail(String ownerUserId, String identityScopeAppId) {
+    }
+
+    private record ClientAuditDetail(String kind, List<String> scopes) {
     }
 }

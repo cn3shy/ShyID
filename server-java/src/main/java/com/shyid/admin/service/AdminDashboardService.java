@@ -1,8 +1,10 @@
 package com.shyid.admin.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.shyid.admin.dto.DashboardResponse;
 import com.shyid.app.mapper.AppClientMapper;
 import com.shyid.app.mapper.AppMapper;
+import com.shyid.app.model.App;
 import com.shyid.user.mapper.UserMapper;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +25,8 @@ public class AdminDashboardService {
     public DashboardResponse summary() {
         return new DashboardResponse(
                 count(userMapper.selectCount(null)),
-                count(appMapper.selectCount(null)),
+                count(appMapper.selectCount(new QueryWrapper<App>()
+                        .eq("status", "ACTIVE"))),
                 count(appClientMapper.selectCount(null)));
     }
 

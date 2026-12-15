@@ -23,20 +23,6 @@ interface RequestOptions {
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET'
-  if (__SHYID_MOCK__) {
-    const { handleMockRequest } = await import('./mock/handlers')
-    return handleMockRequest<T>(method, path, options.body).catch((error) => {
-      if (error instanceof ApiError) {
-        throw error
-      }
-      const status = Number(error?.status ?? 500)
-      throw new ApiError(Number.isFinite(status) ? status : 500, {
-        error: 'mock_request_failed',
-        message: error instanceof Error ? error.message : '演示请求失败',
-        requestId: '',
-      })
-    })
-  }
 
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')

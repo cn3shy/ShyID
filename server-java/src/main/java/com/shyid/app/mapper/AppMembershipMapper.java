@@ -13,8 +13,7 @@ import java.util.List;
 public interface AppMembershipMapper extends BaseMapper<AppMembership> {
 
     @Select("""
-            SELECT m.id, m.app_id, m.user_id, m.role, m.status, m.source,
-                   m.expires_at, m.created_at,
+            SELECT m.id, m.app_id, m.user_id, m.role, m.status, m.created_at,
                    u.username, u.display_name, u.avatar_url
               FROM app_memberships m
               JOIN users u ON u.id = m.user_id
@@ -22,4 +21,13 @@ public interface AppMembershipMapper extends BaseMapper<AppMembership> {
              ORDER BY m.created_at DESC
             """)
     List<MembershipRow> listWithUsers(@Param("appId") String appId);
+
+    @Select("""
+            SELECT *
+              FROM app_memberships
+             WHERE app_id = #{appId} AND user_id = #{userId}
+             LIMIT 1
+            """)
+    AppMembership findByAppAndUser(@Param("appId") String appId,
+                                   @Param("userId") String userId);
 }

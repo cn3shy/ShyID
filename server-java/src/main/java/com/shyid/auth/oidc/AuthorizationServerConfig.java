@@ -4,6 +4,11 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.shyid.app.mapper.AppClientMapper;
+import com.shyid.app.mapper.AppMapper;
+import com.shyid.app.service.IdentityScopeService;
+import com.shyid.auth.oidc.OidcClaimsService;
+import com.shyid.auth.oidc.IdentityScopeAuthorizationValidator;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.config.ShyIdProperties;
 import org.springframework.context.annotation.Bean;
@@ -12,7 +17,6 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
@@ -25,6 +29,7 @@ import org.springframework.security.oauth2.server.authorization.OAuth2Authorizat
 import org.springframework.security.oauth2.server.authorization.client.JdbcRegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationProvider;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
@@ -48,13 +53,17 @@ public class AuthorizationServerConfig {
     @Order(Ordered.HIGHEST_PRECEDENCE)
     SecurityFilterChain authorizationServerSecurityFilterChain(
             HttpSecurity http, CsrfTokenRepository csrfTokenRepository,
-            RequestCache requestCache, ShyIdProperties properties) throws Exception {
+            RequestCache requestCache, ShyIdProperties properties,
+            IdentityScopeAuthorizationValidator identityScopeAuthorizationValidator,
+            OidcClaimsService oidcClaimsService) throws Exception {
         OAuth2AuthorizationServerConfigurer authorizationServerConfigurer =
                 new OAuth2AuthorizationServerConfigurer();
         http.securityMatcher(authorizationServerConfigurer.getEndpointsMatcher())
                 .with(authorizationServerConfigurer, authorizationServer -> authorizationServer
-                        .oidc(Customizer.withDefaults())
-                        .authorizationEndpoint(endpoint -> endpoint.consentPage("/oauth2/consent")));
+                        .oidc(oidc -> oidc.userInfoEndpoint(userInfo -> userInfo
+                                .userInfoMapper(oidcClaimsService.userInfoMapper())))
+                        .authorizationEndpoint(endpoint -> endpoint.consentPage("/oauth2/consent")
+                                .authenticationProvider(identityScopeAuthorizationValidator)));
         http.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository));
         http.requestCache(cache -> cache.requestCache(requestCache));
         http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
@@ -63,6 +72,13 @@ public class AuthorizationServerConfig {
                         properties.webBaseUrl(), requestCache),
                 new MediaTypeRequestMatcher(MediaType.TEXT_HTML)));
         return http.build();
+    }
+
+    @Bean
+    org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer<
+            org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext>
+    jwtTokenCustomizer(OidcClaimsService oidcClaimsService) {
+        return oidcClaimsService.tokenCustomizer();
     }
 
     @Bean
@@ -84,6 +100,15 @@ public class AuthorizationServerConfig {
     OAuth2AuthorizationConsentService authorizationConsentService(DataSource dataSource,
                                                                    RegisteredClientRepository registeredClientRepository) {
         return new JdbcOAuth2AuthorizationConsentService(new JdbcTemplate(dataSource), registeredClientRepository);
+    }
+
+    @Bean
+    OAuth2AuthorizationCodeRequestAuthenticationProvider authorizationCodeRequestAuthenticationProvider(
+            RegisteredClientRepository registeredClientRepository,
+            OAuth2AuthorizationService authorizationService,
+            OAuth2AuthorizationConsentService authorizationConsentService) {
+        return new OAuth2AuthorizationCodeRequestAuthenticationProvider(
+                registeredClientRepository, authorizationService, authorizationConsentService);
     }
 
     @Bean

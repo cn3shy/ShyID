@@ -7,8 +7,8 @@ const router = useRouter()
 <template>
   <main class="not-found">
     <p class="brand-mark">ShyID</p>
-    <h1>这里没有停靠的页面</h1>
-    <p class="muted">地址可能写错了，或者页面已经离港。</p>
+    <h1>页面不存在</h1>
+    <p class="muted">地址可能写错了，或者页面已被移动。</p>
     <el-button type="primary" @click="router.push('/me')">回到我的 ShyID</el-button>
   </main>
 </template>

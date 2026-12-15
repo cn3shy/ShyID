@@ -11,6 +11,9 @@ export const useAuthStore = defineStore('auth', () => {
   const loading = ref(false)
 
   const isAdmin = computed(() => user.value?.role === 'OWNER' || user.value?.role === 'ADMIN')
+  const isDeveloper = computed(
+    () => isAdmin.value || user.value?.role === 'DEVELOPER',
+  )
 
   async function loadMe(): Promise<Me | null> {
     if (loaded.value) {
@@ -90,6 +93,7 @@ export const useAuthStore = defineStore('auth', () => {
     loaded,
     loading,
     isAdmin,
+    isDeveloper,
     loadMe,
     login,
     register,

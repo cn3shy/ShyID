@@ -29,11 +29,11 @@ onMounted(async () => {
 
     <div v-if="stats" class="stat-row">
       <div class="stat">
-        <p class="stat-label">Shy友（用户）</p>
+        <p class="stat-label">用户</p>
         <p class="stat-value">{{ stats.users }}</p>
       </div>
       <div class="stat">
-        <p class="stat-label">Shy港（应用）</p>
+        <p class="stat-label">应用</p>
         <p class="stat-value">{{ stats.apps }}</p>
       </div>
       <div class="stat">
@@ -43,7 +43,7 @@ onMounted(async () => {
     </div>
 
     <p class="muted small summary-note">
-      光点、Shine 会员和卡密统计会在 S3 / S4 / S7 接入。
+      ShyID 只负责身份、登录、应用授权与最小应用角色。
     </p>
   </section>
 </template>

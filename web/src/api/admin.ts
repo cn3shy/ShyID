@@ -41,15 +41,24 @@ export const adminApi = {
   createApp(body: {
     id?: string
     name: string
-    description?: string
-    logoUrl?: string
-    homepageUrl?: string
-    type?: string
+    description?: string | null
+    logoUrl?: string | null
+    homepageUrl?: string | null
+    identityScopeMode?: 'ALL' | 'APP'
+    identityScopeAppId?: string | null
   }) {
     return post<AdminApp>('/api/v1/admin/apps', body)
   },
 
-  updateApp(id: string, body: { name?: string; status?: string }) {
+  updateApp(id: string, body: {
+    name?: string
+    description?: string | null
+    logoUrl?: string | null
+    homepageUrl?: string | null
+    identityScopeMode?: 'ALL' | 'APP'
+    identityScopeAppId?: string | null
+    status?: 'ACTIVE' | 'DISABLED'
+  }) {
     return patch<AdminApp>(`/api/v1/admin/apps/${encodeURIComponent(id)}`, body)
   },
 
@@ -69,10 +78,10 @@ export const adminApi = {
     return post<AdminClient>(`/api/v1/admin/apps/${encodeURIComponent(appId)}/clients`, body)
   },
 
-  setClientEnabled(appId: string, clientId: string, enabled: boolean) {
+  updateClient(appId: string, clientId: string, body: { enabled?: boolean; scopes?: string[] }) {
     return patch<AdminClient>(
       `/api/v1/admin/apps/${encodeURIComponent(appId)}/clients/${encodeURIComponent(clientId)}`,
-      { enabled },
+      body,
     )
   },
 

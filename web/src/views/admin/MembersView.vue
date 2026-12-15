@@ -105,7 +105,7 @@ async function changeRole(member: AdminMember) {
 async function remove(member: AdminMember) {
   try {
     await ElMessageBox.confirm(
-      `移除「${member.displayName || member.username}」在这个 Shy港 的 MANUAL 成员记录？`,
+      `从当前应用身份范围中移除「${member.displayName || member.username}」？`,
       '移除成员',
       { type: 'warning' },
     )
@@ -139,10 +139,10 @@ onMounted(async () => {
 <template>
   <section>
     <h1 class="admin-page-title">成员</h1>
-    <p class="form-sub">管理每个 Shy港 的应用内角色（MANUAL 来源；DEFAULT / VIP 由系统维护）。</p>
+    <p class="form-sub">管理目标应用身份范围内的用户与单一应用角色。</p>
 
     <el-form inline class="admin-toolbar">
-      <el-form-item label="Shy港">
+      <el-form-item label="应用">
         <el-select v-model="selectedAppId" style="width: 260px">
           <el-option
             v-for="app in apps"
@@ -181,8 +181,17 @@ onMounted(async () => {
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="角色">
-        <el-input v-model="addForm.role" style="width: 130px" />
+      <el-form-item label="应用角色">
+        <el-select
+          v-model="addForm.role"
+          filterable
+          allow-create
+          default-first-option
+          style="width: 150px"
+        >
+          <el-option label="member" value="member" />
+          <el-option label="manager" value="manager" />
+        </el-select>
       </el-form-item>
       <el-form-item>
         <el-button type="primary" :loading="adding" @click="add">添加成员</el-button>
@@ -192,7 +201,7 @@ onMounted(async () => {
     <el-table
       v-loading="loading"
       :data="members"
-      empty-text="这个 Shy港 还没有成员。"
+      empty-text="这个应用身份范围还没有成员。"
     >
       <el-table-column label="成员" min-width="180">
         <template #default="{ row }">
@@ -205,7 +214,6 @@ onMounted(async () => {
           <el-tag size="small" effect="plain">{{ row.role }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="source" label="来源" width="100" />
       <el-table-column label="状态" width="110">
         <template #default="{ row }">
           <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
@@ -219,13 +227,7 @@ onMounted(async () => {
           <el-button size="small" @click="toggle(row as AdminMember)">
             {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
           </el-button>
-          <el-button
-            v-if="row.source === 'MANUAL'"
-            size="small"
-            type="danger"
-            plain
-            @click="remove(row as AdminMember)"
-          >
+          <el-button size="small" type="danger" plain @click="remove(row as AdminMember)">
             移除
           </el-button>
         </template>

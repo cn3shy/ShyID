@@ -10,15 +10,10 @@ const menuOpen = ref(false)
 
 const menuItems = [
   { path: '/admin/dashboard', label: '概览' },
-  { path: '/admin/users', label: 'Shy友（用户）' },
-  { path: '/admin/points', label: '光点（积分）' },
-  { path: '/admin/vip', label: 'Shine 会员' },
-  { path: '/admin/orders', label: '订单' },
-  { path: '/admin/cards', label: '卡密' },
-  { path: '/admin/apps', label: 'Shy港（应用）' },
+  { path: '/admin/users', label: '用户' },
+  { path: '/admin/apps', label: '应用' },
   { path: '/admin/members', label: '成员' },
   { path: '/admin/clients', label: '客户端' },
-  { path: '/admin/webhooks', label: 'Webhook' },
   { path: '/admin/invites', label: '邀请码' },
   { path: '/admin/audit', label: '审计' },
   { path: '/admin/settings', label: '设置' },

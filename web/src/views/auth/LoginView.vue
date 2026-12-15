@@ -120,7 +120,7 @@ async function submit() {
   <AuthLayout>
     <p class="form-kicker">欢迎回来，Shy友</p>
     <h1 class="form-title">登录 ShyID</h1>
-    <p class="form-sub">一个 ShyID，停靠你所有的 Shy港。</p>
+    <p class="form-sub">用一套身份登录你的应用。</p>
 
     <el-form
       ref="formRef"

@@ -1,0 +1,141 @@
+package com.shyid.auth.oidc;
+
+import com.shyid.app.mapper.AppClientMapper;
+import com.shyid.app.mapper.AppMapper;
+import com.shyid.app.model.App;
+import com.shyid.app.model.AppClient;
+import com.shyid.app.service.IdentityScopeService;
+import com.shyid.common.error.ApiException;
+import com.shyid.user.mapper.UserMapper;
+import com.shyid.user.model.User;
+import com.shyid.user.model.UserStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
+import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
+import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import org.springframework.security.oauth2.server.authorization.oidc.authentication.OidcUserInfoAuthenticationContext;
+import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
+import org.springframework.stereotype.Service;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+@Service
+public class OidcClaimsService {
+
+    private final AppClientMapper appClientMapper;
+    private final AppMapper appMapper;
+    private final UserMapper userMapper;
+    private final IdentityScopeService identityScopeService;
+
+    public OidcClaimsService(AppClientMapper appClientMapper,
+                             AppMapper appMapper,
+                             UserMapper userMapper,
+                             IdentityScopeService identityScopeService) {
+        this.appClientMapper = appClientMapper;
+        this.appMapper = appMapper;
+        this.userMapper = userMapper;
+        this.identityScopeService = identityScopeService;
+    }
+
+    public OAuth2TokenCustomizer<JwtEncodingContext> tokenCustomizer() {
+        return context -> {
+            OAuth2TokenType tokenType = context.getTokenType();
+            if (tokenType == null) {
+                return;
+            }
+            App app = requireApp(context.getRegisteredClient().getClientId());
+            context.getClaims().claim("app_id", app.id);
+
+            if (!OAuth2TokenType.ACCESS_TOKEN.equals(tokenType)) {
+                return;
+            }
+            Authentication principal = context.getPrincipal();
+            User user = principal == null ? null : userMapper.selectById(principal.getName());
+            if (user == null) {
+                return;
+            }
+            requireActive(user);
+            IdentityScopeService.ScopeAccess access = requireScope(app, user.getId());
+            context.getClaims().claim("identity_scope", access.scopeAppId());
+            Set<String> scopes = context.getAuthorizedScopes();
+            if (scopes.contains("profile")) {
+                context.getClaims().claim("preferred_username", user.getUsername());
+                context.getClaims().claim("name", user.getDisplayName());
+                if (user.getAvatarUrl() != null) {
+                    context.getClaims().claim("picture", user.getAvatarUrl());
+                }
+            }
+            if (scopes.contains("email") && user.getEmail() != null) {
+                context.getClaims().claim("email", user.getEmail());
+                context.getClaims().claim("email_verified", user.isEmailVerified());
+            }
+            if (access.restricted() && scopes.contains("app_roles") && !access.roles().isEmpty()) {
+                context.getClaims().claim("app_roles", access.roles());
+            }
+        };
+    }
+
+    public java.util.function.Function<OidcUserInfoAuthenticationContext, OidcUserInfo> userInfoMapper() {
+        return context -> {
+            OAuth2Authorization authorization = context.getAuthorization();
+            App app = requireApp(authorization.getRegisteredClientId());
+            User user = userMapper.selectById(authorization.getPrincipalName());
+            requireActive(user);
+            IdentityScopeService.ScopeAccess access = requireScope(app, user.getId());
+            Set<String> scopes = authorization.getAuthorizedScopes();
+            Map<String, Object> claims = new LinkedHashMap<>();
+            claims.put("sub", user.getId());
+            if (scopes.contains("profile")) {
+                claims.put("preferred_username", user.getUsername());
+                claims.put("name", user.getDisplayName());
+                if (user.getAvatarUrl() != null) {
+                    claims.put("picture", user.getAvatarUrl());
+                }
+            }
+            if (scopes.contains("email") && user.getEmail() != null) {
+                claims.put("email", user.getEmail());
+                claims.put("email_verified", user.isEmailVerified());
+            }
+            claims.put("identity_scope", access.scopeAppId());
+            if (access.restricted() && scopes.contains("app_roles") && !access.roles().isEmpty()) {
+                claims.put("app_roles", access.roles());
+            }
+            return OidcUserInfo.builder().claims(target -> target.putAll(claims)).build();
+        };
+    }
+
+    private App requireApp(String clientId) {
+        AppClient mapping = appClientMapper.findByClientId(clientId);
+        if (mapping == null || !mapping.enabled) {
+            throw new OAuth2AuthenticationException(new OAuth2Error(
+                    "invalid_client", "OIDC client has no active app mapping", null));
+        }
+        App app = appMapper.selectById(mapping.appId);
+        if (app == null || !"ACTIVE".equals(app.status)) {
+            throw new OAuth2AuthenticationException(new OAuth2Error(
+                    "invalid_client", "OIDC app is disabled", null));
+        }
+        return app;
+    }
+
+    private void requireActive(User user) {
+        if (user == null || !UserStatus.ACTIVE.name().equals(user.getStatus())) {
+            throw new OAuth2AuthenticationException(new OAuth2Error(
+                    "invalid_grant", "User is not active", null));
+        }
+    }
+
+    private IdentityScopeService.ScopeAccess requireScope(App app, String userId) {
+        try {
+            return identityScopeService.resolve(app, userId);
+        } catch (ApiException exception) {
+            throw new OAuth2AuthenticationException(new OAuth2Error(
+                    exception.getCode(), exception.getMessage(), null));
+        }
+    }
+}

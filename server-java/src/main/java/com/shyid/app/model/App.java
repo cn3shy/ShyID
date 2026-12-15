@@ -12,8 +12,6 @@ public class App {
     @TableId(type = IdType.INPUT)
     public String id;
 
-    public String dockNo;
-
     public String name;
 
     public String description;
@@ -22,11 +20,11 @@ public class App {
 
     public String homepageUrl;
 
-    public String type;
+    public String ownerUserId;
+
+    public String identityScopeAppId;
 
     public String status;
-
-    public String settings;
 
     public Instant createdAt;
 

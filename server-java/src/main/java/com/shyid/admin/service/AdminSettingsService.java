@@ -20,11 +20,7 @@ public class AdminSettingsService {
 
     private static final Set<String> ALLOWED_KEYS = Set.of(
             "registration.mode",
-            "points.signupReward",
-            "points.checkinReward",
-            "points.defaultSpendLimit",
-            "mfa.adminRequired",
-            "badge.enabled"
+            "mfa.adminRequired"
     );
 
     private final SettingMapper settingMapper;
@@ -41,6 +37,7 @@ public class AdminSettingsService {
     public List<SettingItem> list() {
         return settingMapper.selectList(new QueryWrapper<Setting>().orderByAsc("`key`"))
                 .stream()
+                .filter(setting -> ALLOWED_KEYS.contains(setting.key))
                 .map(setting -> new SettingItem(setting.key, setting.value))
                 .toList();
     }

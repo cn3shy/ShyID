@@ -15,10 +15,6 @@ public class MembershipRow {
 
     public String status;
 
-    public String source;
-
-    public Instant expiresAt;
-
     public Instant createdAt;
 
     public String username;

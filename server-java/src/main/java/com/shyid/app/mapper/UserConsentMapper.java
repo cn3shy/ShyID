@@ -59,4 +59,48 @@ public interface UserConsentMapper {
             """)
     int deleteConsents(@Param("principalName") String principalName,
                        @Param("appId") String appId);
+
+    @Delete("""
+            DELETE FROM oauth2_authorization
+             WHERE registered_client_id IN (
+                   SELECT rc.id
+                     FROM oauth2_registered_client rc
+                     JOIN app_clients ac ON ac.client_id = rc.client_id
+                    WHERE ac.client_id = #{clientId}
+               )
+            """)
+    int deleteAuthorizationsByClientId(@Param("clientId") String clientId);
+
+    @Delete("""
+            DELETE FROM oauth2_authorization_consent
+             WHERE registered_client_id IN (
+                   SELECT rc.id
+                     FROM oauth2_registered_client rc
+                     JOIN app_clients ac ON ac.client_id = rc.client_id
+                    WHERE ac.client_id = #{clientId}
+               )
+            """)
+    int deleteConsentsByClientId(@Param("clientId") String clientId);
+
+    @Delete("""
+            DELETE FROM oauth2_authorization
+             WHERE registered_client_id IN (
+                   SELECT rc.id
+                     FROM oauth2_registered_client rc
+                     JOIN app_clients ac ON ac.client_id = rc.client_id
+                    WHERE ac.app_id = #{appId}
+               )
+            """)
+    int deleteAuthorizationsByAppId(@Param("appId") String appId);
+
+    @Delete("""
+            DELETE FROM oauth2_authorization_consent
+             WHERE registered_client_id IN (
+                   SELECT rc.id
+                     FROM oauth2_registered_client rc
+                     JOIN app_clients ac ON ac.client_id = rc.client_id
+                    WHERE ac.app_id = #{appId}
+               )
+            """)
+    int deleteConsentsByAppId(@Param("appId") String appId);
 }

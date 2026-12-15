@@ -65,19 +65,19 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/healthz", "/api/v1/csrf",
                         "/api/v1/auth/login", "/api/v1/auth/register",
-                        "/api/v1/auth/providers", "/api/v1/docks/**",
+                        "/api/v1/auth/providers",
                         "/api/v1/auth/*/start", "/api/v1/auth/*/callback",
-                        "/api/v1/payments/notify/**",
-                        "/badges/**", "/error").permitAll()
+                        "/error").permitAll()
+                .requestMatchers("/api/v1/oauth-scopes").authenticated()
+                .requestMatchers("/api/v1/developer/**")
+                .hasAnyRole("OWNER", "ADMIN", "DEVELOPER")
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("OWNER", "ADMIN")
                 .requestMatchers("/api/**", "/oauth2/consent").authenticated()
                 .anyRequest().permitAll());
 
         http.csrf(csrf -> csrf
                 .csrfTokenRepository(csrfTokenRepository)
-                .csrfTokenRequestHandler(csrfTokenRequestHandler)
-                // Channel callbacks verify by signature, outside CSRF (7.3).
-                .ignoringRequestMatchers("/api/v1/payments/notify/**"));
+                .csrfTokenRequestHandler(csrfTokenRequestHandler));
 
         http.headers(headers -> {
             headers.contentSecurityPolicy(csp -> csp.policyDirectives(CSP));

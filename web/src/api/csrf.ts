@@ -16,11 +16,6 @@ export async function ensureCsrf(): Promise<string> {
   if (token) {
     return token
   }
-  if (__SHYID_MOCK__) {
-    token = 'demo-csrf-token'
-    headerName = 'X-DEMO-CSRF'
-    return token
-  }
   const response = await fetch(apiUrl('/api/v1/csrf'), {
     credentials: 'include',
     headers: { Accept: 'application/json' },
