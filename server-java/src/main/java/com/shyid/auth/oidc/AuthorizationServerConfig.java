@@ -33,7 +33,16 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationProvider;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationConsentAuthenticationProvider;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.core.OAuth2Token;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.authorization.token.DelegatingOAuth2TokenGenerator;
+import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
+import org.springframework.security.oauth2.server.authorization.token.JwtGenerator;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2AccessTokenGenerator;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
 import org.springframework.security.oauth2.server.authorization.web.authentication.OAuth2ErrorAuthenticationFailureHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
@@ -59,13 +68,45 @@ public class AuthorizationServerConfig {
             HttpSecurity http, CsrfTokenRepository csrfTokenRepository,
             RequestCache requestCache, ShyIdProperties properties,
             IdentityScopeAuthorizationValidator identityScopeAuthorizationValidator,
-            OidcClaimsService oidcClaimsService) throws Exception {
+            OidcClaimsService oidcClaimsService,
+            AuthorizationServerSettings authorizationServerSettings,
+            RegisteredClientRepository registeredClientRepository,
+            OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator) throws Exception {
+        PublicClientRefreshAuthenticationConverter publicClientRefreshAuthenticationConverter =
+                new PublicClientRefreshAuthenticationConverter(authorizationServerSettings);
+        PublicClientRefreshAuthenticationProvider publicClientRefreshAuthenticationProvider =
+                new PublicClientRefreshAuthenticationProvider(registeredClientRepository);
         OAuth2AuthorizationServerConfigurer authorizationServerConfigurer =
                 new OAuth2AuthorizationServerConfigurer();
         http.securityMatcher(authorizationServerConfigurer.getEndpointsMatcher())
                 .with(authorizationServerConfigurer, authorizationServer -> authorizationServer
-                        .oidc(oidc -> oidc.userInfoEndpoint(userInfo -> userInfo
-                                .userInfoMapper(oidcClaimsService.userInfoMapper())))
+                        .tokenGenerator(tokenGenerator)
+                        .clientAuthentication(clientAuthentication -> clientAuthentication
+                                .authenticationConverters(converters ->
+                                        converters.add(publicClientRefreshAuthenticationConverter))
+                                .authenticationProvider(publicClientRefreshAuthenticationProvider))
+                        .authorizationServerMetadataEndpoint(metadata -> metadata
+                                .authorizationServerMetadataCustomizer(builder -> {
+                                    builder.tokenEndpointAuthenticationMethod(
+                                            ClientAuthenticationMethod.NONE.getValue());
+                                    builder.tokenRevocationEndpointAuthenticationMethod(
+                                            ClientAuthenticationMethod.NONE.getValue());
+                                    OAuthScopeCatalog.definitions().forEach(scope -> builder.scope(scope.code()));
+                                }))
+                        .oidc(oidc -> oidc
+                                .providerConfigurationEndpoint(endpoint -> endpoint
+                                        .providerConfigurationCustomizer(builder -> {
+                                            builder.tokenEndpointAuthenticationMethod(
+                                                    ClientAuthenticationMethod.NONE.getValue());
+                                            builder.tokenRevocationEndpointAuthenticationMethod(
+                                                    ClientAuthenticationMethod.NONE.getValue());
+                                            OAuthScopeCatalog.definitions().stream()
+                                                    .map(OAuthScopeCatalog.ScopeDefinition::code)
+                                                    .filter(code -> !"openid".equals(code))
+                                                    .forEach(builder::scope);
+                                        }))
+                                .userInfoEndpoint(userInfo -> userInfo
+                                        .userInfoMapper(oidcClaimsService.userInfoMapper())))
                         .authorizationEndpoint(endpoint -> endpoint.consentPage("/oauth2/consent")
                                 .authenticationProvider(identityScopeAuthorizationValidator)
                                 .errorResponseHandler((request, response, exception) -> {
@@ -101,10 +142,20 @@ public class AuthorizationServerConfig {
     }
 
     @Bean
-    org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer<
-            org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext>
-    jwtTokenCustomizer(OidcClaimsService oidcClaimsService) {
+    OAuth2TokenCustomizer<JwtEncodingContext> jwtTokenCustomizer(OidcClaimsService oidcClaimsService) {
         return oidcClaimsService.tokenCustomizer();
+    }
+
+    @Bean
+    OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator(
+            JWKSource<SecurityContext> jwkSource, OidcClaimsService oidcClaimsService) {
+        JwtGenerator jwtGenerator = new JwtGenerator(new NimbusJwtEncoder(jwkSource));
+        jwtGenerator.setJwtCustomizer(
+                ShyIdTokenCustomizers.jwtCustomizer(oidcClaimsService.tokenCustomizer()));
+        OAuth2AccessTokenGenerator accessTokenGenerator = new OAuth2AccessTokenGenerator();
+        accessTokenGenerator.setAccessTokenCustomizer(ShyIdTokenCustomizers.accessTokenCustomizer());
+        return new DelegatingOAuth2TokenGenerator(
+                jwtGenerator, accessTokenGenerator, new PublicClientRefreshTokenGenerator());
     }
 
     @Bean
