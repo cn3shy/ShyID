@@ -1,0 +1,70 @@
+server-java/src/main/java/com/shyid/auth/oidc/IdentityScopeAuthorizationValidator.java
+  s_242306c1bf6475::t_35087979197015 54,60,73-81
+  s_242306c1bf6475::t_5e4759ab88f1be 30,102
+server-java/src/main/java/com/shyid/app/service/AdminMembershipService.java
+  s_242306c1bf6475::t_f88563f702a475 49,78,116,120,122
+server-java/src/main/java/com/shyid/auth/consent/ConsentController.java
+  s_242306c1bf6475::t_b68940d84e55c9 41
+  s_242306c1bf6475::t_a601821c2b32b7 66,101
+  s_242306c1bf6475::t_353b3e3923b79f 35
+  s_242306c1bf6475::t_9de5b119cacf2d 93,98,144
+  s_242306c1bf6475::t_3923a291c58aac 143,145
+init.sql
+  s_242306c1bf6475::t_dccd8fe3565548 249
+web/src/api/developer.ts
+  s_242306c1bf6475::t_6fb4a7dd81e116 60,67
+README.md
+  s_242306c1bf6475::t_dccd8fe3565548 13,15,80
+web/src/views/developer/DeveloperConsoleView.vue
+  s_242306c1bf6475::t_5709745a8b93d3 36,187-188
+server-java/src/main/java/com/shyid/auth/oidc/OAuthScopeCatalog.java
+  s_242306c1bf6475::t_b68940d84e55c9 27,31
+server-java/src/main/java/com/shyid/app/service/AdminAppService.java
+  s_242306c1bf6475::t_b68940d84e55c9 88
+web/src/views/admin/AppsView.vue
+  s_242306c1bf6475::t_19260506fc68fa 19,30
+server-java/src/main/java/com/shyid/app/dto/CreateMembershipRequest.java
+  s_242306c1bf6475::t_c4cc2d6bdf8dd6 6
+  s_242306c1bf6475::t_5cbef2ca732b98 9
+server-java/src/test/java/com/shyid/auth/oidc/OAuthScopeCatalogTest.java
+  s_242306c1bf6475::t_e9275162a2ab53 36-39
+server-java/src/main/resources/templates/oauth2/consent.html
+  s_242306c1bf6475::t_a601821c2b32b7 308-309,402-406
+  s_242306c1bf6475::t_7e281f547e7ec4 118-127
+  s_242306c1bf6475::t_3923a291c58aac 355
+  s_242306c1bf6475::t_d185c9487fb1cc 401
+server-java/src/main/java/com/shyid/auth/oidc/AuthorizationServerConfig.java
+  s_242306c1bf6475::t_ab274b0ee9185c 34,86
+  s_242306c1bf6475::t_0eebe5b7557ba8 88
+  s_242306c1bf6475::t_35087979197015 33,72-76,78-80
+  s_242306c1bf6475::t_d185c9487fb1cc 81-82,99-100
+  s_242306c1bf6475::t_59a792fc6dbe79 43-44,70-71,77,83-85,87,101-102
+server-java/src/test/java/com/shyid/auth/oidc/IdentityScopeAuthorizationValidatorTest.java
+  s_242306c1bf6475::t_369d36317de119 57
+  s_242306c1bf6475::t_35087979197015 58-74
+web/src/api/members.ts
+  s_242306c1bf6475::t_6fb4a7dd81e116 9,13
+server-java/src/main/java/com/shyid/auth/oidc/OidcClaimsService.java
+  s_242306c1bf6475::t_6b05a8707e18dd 86
+  s_242306c1bf6475::t_b68940d84e55c9 122
+server-java/src/main/resources/static/js/oauth2-consent.js
+  s_242306c1bf6475::t_d185c9487fb1cc 5-10
+migrations/v5-retire-app-roles.sql
+  s_242306c1bf6475::t_dccd8fe3565548 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ce94a70e54a5508efb58e69a0d48347295b7a47b",
+  "prompts": {},
+  "sessions": {
+    "s_242306c1bf6475": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c65-ab03-74c3-9d7d-8a5836de33e3",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
