@@ -1,0 +1,25 @@
+server-java/src/main/java/com/shyid/auth/oidc/AuthorizationServerConfig.java
+  s_37ea91590e74df::t_66c531c400659e 33,141-149
+server-java/src/test/java/com/shyid/auth/oidc/IdentityScopeAuthorizationValidatorTest.java
+  s_37ea91590e74df::t_06ac770d4f8a9c 126-128
+  s_37ea91590e74df::t_4ae397dddad01f 11,15-16,18-19,21,23-24,26,28,33-34,36-38,43,45-53,59-64,66-68,70-75,80-83,85,87-88,92-125,133-134,139,144-147,149-152,156,160-186,189-194,196-202
+server-java/src/main/java/com/shyid/auth/oidc/IdentityScopeAuthorizationValidator.java
+  s_37ea91590e74df::t_66c531c400659e 16,19,29,32-34,40-41,46-47,56,60-69,123-124,137
+  s_37ea91590e74df::t_bedc9259084718 13,30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "52f22638e63f0cf44dd489c880b13f6d009035c5",
+  "prompts": {},
+  "sessions": {
+    "s_37ea91590e74df": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27ca7-4918-74e3-a380-7a4c6ddc5926",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
