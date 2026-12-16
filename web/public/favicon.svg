@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">ShyID 图标方案 03 · 双粉结</title>
+  <defs>
+    <linearGradient id="bg" x1="48" y1="32" x2="211" y2="224" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF7F8"/>
+      <stop offset="1" stop-color="#FFDCE5"/>
+    </linearGradient>
+    <linearGradient id="ribbon-top" x1="83" y1="72" x2="139" y2="161" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8AEC0"/>
+      <stop offset="1" stop-color="#ED7897"/>
+    </linearGradient>
+    <linearGradient id="ribbon-bottom" x1="116" y1="143" x2="190" y2="226" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E66082"/>
+      <stop offset="1" stop-color="#C84267"/>
+    </linearGradient>
+  </defs>
+  <rect x="22" y="22" width="212" height="212" rx="58" fill="url(#bg)"/>
+  <path d="M162 73C145 50 103 46 82 68C62 89 70 115 100 125L126 132" fill="none" stroke="url(#ribbon-top)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M126 132L141 136C174 146 186 168 169 188C148 211 104 206 76 182" fill="none" stroke="url(#ribbon-bottom)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M126 132L141 136" fill="none" stroke="#FFF3F6" stroke-width="4" stroke-linecap="round" stroke-opacity=".5"/>
+  <path d="M191 42L195.95 64.05L218 69L195.95 73.95L191 96L186.05 73.95L164 69L186.05 64.05Z" fill="#CA4568"/>
+  <circle cx="68" cy="66" r="8" fill="#F39AB0"/>
+</svg>
