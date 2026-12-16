@@ -1,0 +1,26 @@
+server-java/src/main/java/com/shyid/auth/consent/ConsentController.java
+  s_52c9735f4c51b6::t_28714ff925bb31 35-36,107-110,118-121,123-128,135,156-207
+server-java/src/main/java/com/shyid/auth/oidc/AuthorizationServerConfig.java
+  s_52c9735f4c51b6::t_28714ff925bb31 64-73,137-148
+server-java/src/test/java/com/shyid/auth/consent/ConsentControllerTest.java
+  s_52c9735f4c51b6::t_28714ff925bb31 1-82
+server-java/src/test/java/com/shyid/auth/oidc/PublicClientOAuthIntegrationTest.java
+  s_52c9735f4c51b6::t_7bb1c414146f10 38,151-215,336,361-373
+  s_52c9735f4c51b6::t_09f712c8e5dcea 374
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "00e5edc5f102b2c157a01aac2c79c8e2cf407054",
+  "prompts": {},
+  "sessions": {
+    "s_52c9735f4c51b6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27e23-d42c-7ba2-977f-c027ff623f72",
+        "model": "group/self-dsf"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
