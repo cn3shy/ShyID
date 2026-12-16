@@ -5,11 +5,9 @@ import com.shyid.app.dto.CreateMembershipRequest;
 import com.shyid.app.dto.MembershipResponse;
 import com.shyid.app.dto.UpdateMembershipRequest;
 import com.shyid.app.mapper.AppMapper;
-import com.shyid.app.mapper.AppMemberRoleMapper;
 import com.shyid.app.mapper.AppMembershipMapper;
 import com.shyid.app.mapper.UserConsentMapper;
 import com.shyid.app.model.App;
-import com.shyid.app.model.AppMemberRole;
 import com.shyid.app.model.AppMembership;
 import com.shyid.app.model.MembershipRow;
 import com.shyid.common.audit.AuditService;
@@ -23,33 +21,22 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 public class AdminMembershipService {
 
-    /**
-     * 成员不再有可配置身份：加入即可登录，app_roles 由 ShyID 全局身份决定。
-     * app_member_roles 表仅为兼容保留，固定写入 USER。
-     */
-    private static final String DEFAULT_ROLE = "USER";
-
     private final AppMembershipMapper membershipMapper;
-    private final AppMemberRoleMapper roleMapper;
     private final AppMapper appMapper;
     private final UserMapper userMapper;
     private final UserConsentMapper consentMapper;
     private final AuditService auditService;
 
     public AdminMembershipService(AppMembershipMapper membershipMapper,
-                                  AppMemberRoleMapper roleMapper,
                                   AppMapper appMapper,
                                   UserMapper userMapper,
                                   UserConsentMapper consentMapper,
                                   AuditService auditService) {
         this.membershipMapper = membershipMapper;
-        this.roleMapper = roleMapper;
         this.appMapper = appMapper;
         this.userMapper = userMapper;
         this.consentMapper = consentMapper;
@@ -58,12 +45,8 @@ public class AdminMembershipService {
 
     public List<MembershipResponse> listMembers(String appId) {
         requireApp(appId);
-        Map<Long, List<String>> rolesById = roleMapper.selectList(null).stream()
-                .filter(role -> role.getMembershipId() != null)
-                .collect(Collectors.groupingBy(AppMemberRole::getMembershipId,
-                        Collectors.mapping(AppMemberRole::getRole, Collectors.toList())));
         return membershipMapper.listWithUsers(appId).stream()
-                .map(row -> toResponse(row, rolesById.getOrDefault(row.id, List.of(DEFAULT_ROLE))))
+                .map(row -> toResponse(row))
                 .toList();
     }
 
@@ -88,12 +71,11 @@ public class AdminMembershipService {
             throw new ApiException(HttpStatus.CONFLICT, "membership_exists",
                     "该用户已经是这个应用的成员");
         }
-        insertRoles(membership.getId());
         auditService.record(actorId, "app.member_added", "APP_MEMBERSHIP",
                 appId + ":" + user.getId(),
                 new MemberAuditDetail(membership.getStatus()), null);
         return new MembershipResponse(membership.getId(), appId, user.getId(),
-                user.getUsername(), List.of(DEFAULT_ROLE), membership.getStatus(), membership.getCreatedAt());
+                user.getUsername(), membership.getStatus(), membership.getCreatedAt());
     }
 
     @Transactional
@@ -131,21 +113,13 @@ public class AdminMembershipService {
         return membershipMapper.listWithUsers(appId).stream()
                 .filter(row -> row.userId.equals(userId))
                 .findFirst()
-                .map(row -> toResponse(row, roleMapper.findRoles(row.id)))
+                .map(row -> toResponse(row))
                 .orElseThrow(() -> new IllegalStateException("Membership row vanished"));
     }
 
-    private void insertRoles(Long membershipId) {
-        AppMemberRole memberRole = new AppMemberRole();
-        memberRole.setMembershipId(membershipId);
-        memberRole.setRole(DEFAULT_ROLE);
-        memberRole.setCreatedAt(Instant.now());
-        roleMapper.insert(memberRole);
-    }
-
-    private MembershipResponse toResponse(MembershipRow row, List<String> roles) {
+    private MembershipResponse toResponse(MembershipRow row) {
         return new MembershipResponse(row.id, row.appId, row.userId, row.username,
-                roles, row.status, row.createdAt);
+                row.status, row.createdAt);
     }
 
     private AppMembership requireMembership(String appId, String userId) {

@@ -6,11 +6,11 @@ export const membersApi = {
     return get<AdminMember[]>(`/api/v1/admin/apps/${encodeURIComponent(appId)}/members`)
   },
 
-  add(appId: string, input: { userId: string; roles?: string[] }) {
+  add(appId: string, input: { userId: string }) {
     return post<AdminMember>(`/api/v1/admin/apps/${encodeURIComponent(appId)}/members`, input)
   },
 
-  update(appId: string, userId: string, input: { roles?: string[]; status?: string }) {
+  update(appId: string, userId: string, input: { status?: string }) {
     return patch<AdminMember>(
       `/api/v1/admin/apps/${encodeURIComponent(appId)}/members/${encodeURIComponent(userId)}`,
       input,

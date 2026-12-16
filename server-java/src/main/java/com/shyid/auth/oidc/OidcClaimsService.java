@@ -83,8 +83,7 @@ public class OidcClaimsService {
                 context.getClaims().claim("email", user.getEmail());
                 context.getClaims().claim("email_verified", user.isEmailVerified());
             }
-            if (OAuth2TokenType.ACCESS_TOKEN.equals(tokenType)
-                    && access.restricted() && scopes.contains("app_roles")) {
+            if (access.restricted()) {
                 // 单个字符串身份（Admin / User），避免集合类型进入授权元数据序列化。
                 context.getClaims().claim("role", role);
             }
@@ -120,7 +119,7 @@ public class OidcClaimsService {
                 claims.put("email_verified", user.isEmailVerified());
             }
             claims.put("identity_scope", access.scopeAppId());
-            if (access.restricted() && scopes.contains("app_roles")) {
+            if (access.restricted()) {
                 claims.put("role", effectiveRole(access,
                         authorization.getAttribute(IdentityScopeAuthorizationValidator.APP_ROLE_CHOICE_ATTRIBUTE)));
             }

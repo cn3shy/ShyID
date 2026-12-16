@@ -126,7 +126,6 @@ export interface AdminMember {
   appId: string
   userId: string
   username: string
-  roles: Role[]
   status: 'ACTIVE' | 'DISABLED'
   createdAt: string
 }

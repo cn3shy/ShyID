@@ -30,6 +30,8 @@ import org.springframework.security.oauth2.server.authorization.client.JdbcRegis
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationProvider;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.server.authorization.web.authentication.OAuth2ErrorAuthenticationFailureHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
@@ -38,6 +40,8 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 /**
@@ -63,7 +67,25 @@ public class AuthorizationServerConfig {
                         .oidc(oidc -> oidc.userInfoEndpoint(userInfo -> userInfo
                                 .userInfoMapper(oidcClaimsService.userInfoMapper())))
                         .authorizationEndpoint(endpoint -> endpoint.consentPage("/oauth2/consent")
-                                .authenticationProvider(identityScopeAuthorizationValidator)));
+                                .authenticationProvider(identityScopeAuthorizationValidator)
+                                .errorResponseHandler((request, response, exception) -> {
+                                    if (exception instanceof OAuth2AuthenticationException authError
+                                            && "identity_not_in_scope".equals(authError.getError().getErrorCode())
+                                            && request.getParameter("client_id") != null) {
+                                        String scopes = request.getParameterValues("scope") == null
+                                                ? "" : String.join(" ", request.getParameterValues("scope"));
+                                        StringBuilder target = new StringBuilder("/oauth2/consent?")
+                                                .append("client_id=").append(encode(request.getParameter("client_id")))
+                                                .append("&state=").append(encode(request.getParameter("state")))
+                                                .append("&scope=").append(encode(scopes))
+                                                .append("&auth_error=").append(encode(
+                                                        authError.getError().getDescription()));
+                                        response.sendRedirect(target.toString());
+                                        return;
+                                    }
+                                    new OAuth2ErrorAuthenticationFailureHandler()
+                                            .onAuthenticationFailure(request, response, exception);
+                                })));
         http.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository));
         http.requestCache(cache -> cache.requestCache(requestCache));
         http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
@@ -72,6 +94,10 @@ public class AuthorizationServerConfig {
                         properties.webBaseUrl(), requestCache),
                 new MediaTypeRequestMatcher(MediaType.TEXT_HTML)));
         return http.build();
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);
     }
 
     @Bean

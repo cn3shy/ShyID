@@ -16,7 +16,7 @@ const form = reactive({
   description: '',
   homepageUrl: '',
   status: 'ACTIVE' as 'ACTIVE' | 'DISABLED',
-  openLogin: false,
+  openLogin: true,
 })
 
 function openCreate() {
@@ -27,7 +27,7 @@ function openCreate() {
     description: '',
     homepageUrl: '',
     status: 'ACTIVE',
-    openLogin: false,
+    openLogin: true,
   })
   dialogOpen.value = true
 }

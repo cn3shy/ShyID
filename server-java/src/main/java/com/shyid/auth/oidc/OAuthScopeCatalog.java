@@ -24,12 +24,11 @@ public final class OAuthScopeCatalog {
             new ScopeDefinition("openid", "基础登录", "获取用户唯一标识，OIDC 必需", true, false),
             new ScopeDefinition("profile:nickname", "昵称", "获取用户名和显示名", false, false),
             new ScopeDefinition("profile:avatar", "头像", "获取头像地址", false, false),
-            new ScopeDefinition("email", "邮箱资料", "获取邮箱和邮箱验证状态", false, false),
-            new ScopeDefinition("app_roles", "目标应用身份", "获取你在当前应用中的身份", false, false)
+            new ScopeDefinition("email", "邮箱资料", "获取邮箱和邮箱验证状态", false, false)
     );
 
     private static final Set<String> CODES = Set.of(
-            "openid", "profile:nickname", "profile:avatar", "email", "app_roles");
+            "openid", "profile:nickname", "profile:avatar", "email");
 
     private OAuthScopeCatalog() {
     }

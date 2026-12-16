@@ -27,7 +27,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public class IdentityScopeAuthorizationValidator implements AuthenticationProvider {
 
     /** 存进 OAuth2Authorization attributes 的身份选择键。 */
-    public static final String APP_ROLE_CHOICE_ATTRIBUTE = "app_roles_choice";
+    public static final String APP_ROLE_CHOICE_ATTRIBUTE = "app_role_choice";
 
     private final OAuth2AuthorizationCodeRequestAuthenticationProvider delegate;
     private final AppClientMapper appClientMapper;
@@ -51,11 +51,13 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
     public Authentication authenticate(Authentication authentication) {
         Authentication result = delegate.authenticate(authentication);
         if (result instanceof OAuth2AuthorizationConsentAuthenticationToken consent) {
+            rejectRetiredScopes(consent.getScopes());
             validateScope(asAuthentication(consent.getPrincipal()), consent.getClientId());
             captureAppRoleChoice(consent);
             return consent;
         }
         if (result instanceof OAuth2AuthorizationCodeRequestAuthenticationToken codeRequest) {
+            rejectRetiredScopes(codeRequest.getScopes());
             validateScope(asAuthentication(codeRequest.getPrincipal()), codeRequest.getClientId());
             return codeRequest;
         }
@@ -68,7 +70,15 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
 
     @Override
     public boolean supports(Class<?> authenticationType) {
-        return OAuth2AuthorizationCodeRequestAuthenticationToken.class.isAssignableFrom(authenticationType);
+        return OAuth2AuthorizationCodeRequestAuthenticationToken.class.isAssignableFrom(authenticationType)
+                || OAuth2AuthorizationConsentAuthenticationToken.class.isAssignableFrom(authenticationType);
+    }
+
+    private void rejectRetiredScopes(java.util.Set<String> scopes) {
+        if (scopes != null && scopes.contains("app_roles")) {
+            throw new OAuth2AuthenticationException(new OAuth2Error(
+                    "invalid_scope", "不支持的应用权限：app_roles", null));
+        }
     }
 
     private void validateScope(Authentication principal, String clientId) {
@@ -89,13 +99,10 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
     }
 
     /**
-     * 应用内 DEVELOPER 成员在授权确认页可选择本次登录以 Admin 或 User 身份进入；
+     * 归属应用的全局 Developer 可在授权确认页选择本次登录以 Admin 或 User 身份进入；
      * 选择保存在本次授权记录中，签发 access_token / userinfo 时读取。
      */
     private void captureAppRoleChoice(OAuth2AuthorizationConsentAuthenticationToken consent) {
-        if (!consent.getScopes().contains("app_roles")) {
-            return;
-        }
         Authentication principal = asAuthentication(consent.getPrincipal());
         if (principal == null || !principal.isAuthenticated()) {
             return;

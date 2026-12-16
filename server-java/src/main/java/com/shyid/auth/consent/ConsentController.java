@@ -32,14 +32,13 @@ import java.util.stream.Collectors;
 @Controller
 public class ConsentController {
 
-    private static final String CONSENT_SCRIPT_HASH = "sha256-+jeITcdoGfQLVC71o5aD0DVmNcsk9OZ9zGyl9J3hMIo=";
+    private static final String CONSENT_SCRIPT_HASH = "sha256-zByWMa03mldexODQHWoRbPuv7w7Y6Yj9w6201+vu41g=";
 
     private static final Map<String, String> SCOPE_LABELS = Map.ofEntries(
             Map.entry("openid", "使用 ShyID 登录"),
             Map.entry("profile:nickname", "昵称 / 显示名"),
             Map.entry("profile:avatar", "头像"),
-            Map.entry("email", "邮箱（仅已验证）"),
-            Map.entry("app_roles", "当前应用身份")
+            Map.entry("email", "邮箱（仅已验证）")
     );
 
     private final RegisteredClientRepository registeredClientRepository;
@@ -64,6 +63,7 @@ public class ConsentController {
     public String consent(@RequestParam("client_id") String clientId,
                           @RequestParam(value = "state", required = false) String state,
                           @RequestParam(value = "scope", required = false) String scope,
+                          @RequestParam(value = "auth_error", required = false) String authError,
                           HttpServletRequest request,
                           HttpServletResponse response,
                           Model model) {
@@ -90,15 +90,15 @@ public class ConsentController {
         model.addAttribute("scopes", scopeViews);
         model.addAttribute("hasProfile", requested.contains("profile:nickname")
                 || requested.contains("profile:avatar"));
-        model.addAttribute("hasOther", requested.contains("email")
-                || requested.contains("app_roles"));
+        model.addAttribute("hasOther", requested.contains("email"));
         model.addAttribute("clientId", clientId);
         model.addAttribute("state", state == null ? "" : state);
         model.addAttribute("scopes", scopeViews);
         model.addAttribute("scopeValue", String.join(" ", requested));
-        model.addAttribute("devChoice", canChooseRole(app, requested));
+        model.addAttribute("devChoice", canChooseRole(app));
         model.addAttribute("csrfToken", csrfToken.getToken());
         model.addAttribute("csrfParameterName", csrfToken.getParameterName());
+        model.addAttribute("authError", authError == null || authError.isBlank() ? null : authError);
         return "oauth2/consent";
     }
 
@@ -140,9 +140,9 @@ public class ConsentController {
         }
     }
 
-    /** 归属应用的全局 Developer 且请求了 app_roles scope 时，可以在授权页选择本次登录身份。 */
-    private boolean canChooseRole(App app, Set<String> requested) {
-        if (app == null || !requested.contains("app_roles")) {
+    /** 归属应用的全局 Developer 可以在授权页选择本次登录身份。 */
+    private boolean canChooseRole(App app) {
+        if (app == null) {
             return false;
         }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

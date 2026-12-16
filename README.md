@@ -10,9 +10,9 @@ ShyID 是一个独立部署的统一用户身份与 OIDC 登录系统。它只�
 - 平台角色：`USER`、`DEVELOPER`、`ADMIN`、`OWNER`
 - 开发者自助创建自己的业务应用与 OAuth 客户端
 - 应用身份范围：全部 ShyID 用户，或指定目标应用的活跃成员
-- 应用成员：单应用单用户单角色，由应用自行定义角色名称
+- 应用成员：只作为登录白名单，不再配置应用级身份
 - OAuth2 / OIDC 授权码 + PKCE、同意页、Refresh Token 轮换与重放检测
-- 受控 Scope 目录：`openid`、`profile`（聚合）、`profile:nickname`、`profile:avatar`、`email`、`app_roles`
+- 受控 Scope 目录：`openid`、`profile:nickname`、`profile:avatar`、`email`
 - GitHub / 通用 OIDC 入站登录
 - 安全基线：HttpOnly 会话 Cookie、CSRF、CORS 白名单、CSP、HSTS、登录限流与审计
 
@@ -77,7 +77,7 @@ Token/UserInfo 的通用身份信息：
 - `sub`：用户唯一 ID，应当作为下游系统的关联主键；`preferred_username` 和 `name` 是用户名和展示名，应当用于界面展示
 - `email`、`email_verified`：仅在授权 `email` scope 时返回
 - `identity_scope`：`shyid` 或目标应用 ID
-- `app_roles`：仅在应用设置了目标身份范围并授权 `app_roles` 时返回
+- `role`：单字段 ShyID 身份。`Owner/Admin -> Admin`；归属应用的 Developer 可选 `Admin/User`；其余为 `User`
 
 ## 当前精简范围
 

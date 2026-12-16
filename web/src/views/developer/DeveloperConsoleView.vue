@@ -9,11 +9,7 @@ import type {
   AdminClient,
   AdminMember,
   OAuthScopeDefinition,
-  Role,
 } from '@/api/types'
-import { useAuthStore } from '@/stores/auth'
-
-const auth = useAuthStore()
 const apps = ref<AdminApp[]>([])
 const clients = ref<AdminClient[]>([])
 const members = ref<AdminMember[]>([])
@@ -37,17 +33,9 @@ const clientForm = reactive({
 })
 const editingClient = ref<AdminClient | null>(null)
 const editScopes = ref<string[]>([])
-const memberForm = reactive({ userId: '', roles: ['USER'] as Role[] })
-const editingMember = ref<AdminMember | null>(null)
-const memberRoles = ref<Role[]>([])
+const memberForm = reactive({ userId: '' })
 
 const selectedApp = computed(() => apps.value.find((app) => app.id === selectedAppId.value))
-const roleOptions = computed<Role[]>(() =>
-  auth.user?.role === 'OWNER'
-    ? ['USER', 'DEVELOPER', 'ADMIN', 'OWNER']
-    : ['USER', 'DEVELOPER', 'ADMIN'],
-)
-
 function splitValues(value: string): string[] {
   return value.split(/[\s,，\n]+/).map((item) => item.trim()).filter(Boolean)
 }
@@ -196,18 +184,16 @@ async function toggleClient(client: AdminClient) {
 }
 
 async function addMember() {
-  if (!memberForm.userId.trim() || memberForm.roles.length === 0) {
-    ElMessage.warning('请填写用户 ID 并选择至少一个身份。')
+  if (!memberForm.userId.trim()) {
+    ElMessage.warning('请填写用户 ID。')
     return
   }
   saving.value = true
   try {
     await developerApi.addMember(selectedAppId.value, {
       userId: memberForm.userId.trim(),
-      roles: memberForm.roles,
     })
     memberForm.userId = ''
-    memberForm.roles = ['USER']
     await loadDetail()
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '添加成员失败。')
@@ -224,32 +210,6 @@ async function toggleMember(member: AdminMember) {
     await loadDetail()
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '操作失败。')
-  }
-}
-
-function openMemberRoles(member: AdminMember): void {
-  editingMember.value = member
-  memberRoles.value = [...member.roles]
-}
-
-function closeMemberRoles(): void {
-  editingMember.value = null
-  memberRoles.value = []
-}
-
-async function saveMemberRoles(): Promise<void> {
-  if (!editingMember.value || memberRoles.value.length === 0) return
-  saving.value = true
-  try {
-    await developerApi.updateMember(selectedAppId.value, editingMember.value.userId, {
-      roles: memberRoles.value,
-    })
-    closeMemberRoles()
-    await loadDetail()
-  } catch (err) {
-    ElMessage.error(err instanceof ApiError ? err.message : '身份更新失败。')
-  } finally {
-    saving.value = false
   }
 }
 
@@ -392,11 +352,6 @@ onMounted(async () => {
               <el-form-item label="用户 ID" required>
                 <el-input v-model="memberForm.userId" placeholder="精确 ShyID 用户 ID" style="width: 240px" />
               </el-form-item>
-              <el-form-item label="应用身份">
-                <el-select v-model="memberForm.roles" multiple style="width: 220px">
-                  <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
-                </el-select>
-              </el-form-item>
               <el-form-item>
                 <el-button type="primary" native-type="submit" :loading="saving">添加成员</el-button>
               </el-form-item>
@@ -412,23 +367,11 @@ onMounted(async () => {
                   <span class="mono muted">{{ row.userId }}</span>
                 </template>
               </el-table-column>
-              <el-table-column label="应用身份" min-width="160">
-                <template #default="{ row }">
-                  <el-tag
-                    v-for="role in row.roles"
-                    :key="role"
-                    size="small"
-                    effect="plain"
-                    style="margin: 2px"
-                  >{{ role }}</el-tag>
-                </template>
-              </el-table-column>
               <el-table-column label="状态" width="100">
                 <template #default="{ row }">{{ row.status }}</template>
               </el-table-column>
               <el-table-column label="操作" width="210">
                 <template #default="{ row }">
-                  <el-button size="small" @click="openMemberRoles(row as AdminMember)">身份</el-button>
                   <el-button size="small" @click="toggleMember(row as AdminMember)">
                     {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
                   </el-button>
@@ -441,20 +384,6 @@ onMounted(async () => {
       </div>
     </div>
 
-    <el-dialog
-      :model-value="!!editingMember"
-      title="修改应用身份"
-      width="440px"
-      @update:model-value="closeMemberRoles"
-    >
-      <el-select v-model="memberRoles" multiple style="width: 100%">
-        <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
-      </el-select>
-      <template #footer>
-        <el-button @click="closeMemberRoles">取消</el-button>
-        <el-button type="primary" :loading="saving" :disabled="memberRoles.length === 0" @click="saveMemberRoles">保存身份</el-button>
-      </template>
-    </el-dialog>
 
     <el-dialog v-model="appDialog" :title="editingAppId ? '编辑应用' : '添加业务应用'" width="540px">
       <el-form label-width="130px">

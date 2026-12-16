@@ -85,7 +85,7 @@ public class AdminAppService {
         app.homepageUrl = trimToNull(request.homepageUrl());
         app.ownerUserId = actorId;
         app.status = "ACTIVE";
-        app.setOpenLogin(request.openLogin() != null && request.openLogin());
+        app.setOpenLogin(request.openLogin() == null || request.openLogin());
         app.createdAt = now;
         app.updatedAt = now;
         appMapper.insert(app);

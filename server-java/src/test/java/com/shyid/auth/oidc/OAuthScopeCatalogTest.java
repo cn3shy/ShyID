@@ -33,8 +33,9 @@ class OAuthScopeCatalogTest {
     }
 
     @Test
-    void allowsAppRolesForExplicitMembershipValidation() {
-        assertThat(OAuthScopeCatalog.normalize(List.of("app_roles")))
-                .containsExactly("openid", "app_roles");
+    void rejectsRetiredAppRolesScope() {
+        assertThatThrownBy(() -> OAuthScopeCatalog.normalize(List.of("app_roles")))
+                .isInstanceOfSatisfying(ApiException.class, exception ->
+                        assertThat(exception.getCode()).isEqualTo("invalid_scope"));
     }
 }

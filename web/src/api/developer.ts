@@ -57,14 +57,14 @@ export const developerApi = {
     return get<AdminMember[]>(`/api/v1/developer/apps/${encodeURIComponent(appId)}/members`)
   },
 
-  addMember(appId: string, body: { userId: string; roles: string[] }) {
+  addMember(appId: string, body: { userId: string }) {
     return post<AdminMember>(
       `/api/v1/developer/apps/${encodeURIComponent(appId)}/members`,
       body,
     )
   },
 
-  updateMember(appId: string, userId: string, body: { roles?: string[]; status?: string }) {
+  updateMember(appId: string, userId: string, body: { status?: string }) {
     return patch<AdminMember>(
       `/api/v1/developer/apps/${encodeURIComponent(appId)}/members/${encodeURIComponent(userId)}`,
       body,

@@ -115,6 +115,16 @@ h1 {
   font-size: 13px;
 }
 
+.auth-error {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(217, 85, 126, .28);
+  border-radius: 13px;
+  background: var(--rose-soft);
+  color: var(--rose-dark);
+  font-size: 13px;
+}
+
 .permission-group { margin-top: 22px; }
 .permission-group h2 {
   margin: 0 0 9px;
@@ -295,6 +305,8 @@ button:active { transform: scale(.995); }
       </div>
     </div>
 
+    <div class="auth-error" th:if="${authError}" th:text="${authError}"></div>
+
     <form class="consent-form" method="post" th:action="@{/oauth2/authorize}">
       <input type="hidden" name="client_id" th:value="${clientId}">
       <input type="hidden" name="state" th:value="${state}">
@@ -340,13 +352,12 @@ button:active { transform: scale(.995); }
       <section class="permission-group" th:if="${hasOther}">
         <h2>其他权限</h2>
         <label class="permission" th:each="scope : ${scopes}"
-               th:if="${scope.code == 'email' || scope.code == 'app_roles'}">
+               th:if="${scope.code == 'email'}">
           <input class="permission-check" type="checkbox" name="scope" th:value="${scope.code}" checked>
           <span class="checkmark" aria-hidden="true"></span>
           <span class="permission-copy">
             <span class="permission-name" th:text="${scope.label}">权限</span>
             <span class="permission-desc" th:if="${scope.code == 'email'}">邮箱和验证状态</span>
-            <span class="permission-desc" th:if="${scope.code == 'app_roles'}">当前应用中的 Owner / Admin 等身份</span>
           </span>
           <span class="scope-code" th:text="${scope.code}">scope</span>
         </label>
@@ -387,7 +398,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.querySelector('.consent-form');
   if (!form) return;
 
-  form.addEventListener('submit', () => {
+  form.addEventListener('submit', (event) => {
+    if (form.dataset.submitting === 'true') {
+      event.preventDefault();
+      return;
+    }
+    form.dataset.submitting = 'true';
     const buttons = form.querySelectorAll('button');
     buttons.forEach((button) => {
       button.disabled = true;

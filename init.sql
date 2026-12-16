@@ -246,6 +246,7 @@ CREATE TABLE IF NOT EXISTS apps (
     homepage_url VARCHAR(512) NULL,
     owner_user_id CHAR(36) NULL,
     status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
+    open_login TINYINT(1) NOT NULL DEFAULT 1,
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
@@ -283,16 +284,4 @@ CREATE TABLE IF NOT EXISTS app_memberships (
     CONSTRAINT fk_memberships_app FOREIGN KEY (app_id) REFERENCES apps (id),
     CONSTRAINT fk_memberships_user FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT ck_memberships_status CHECK (status IN ('ACTIVE', 'DISABLED'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE IF NOT EXISTS app_member_roles (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    membership_id BIGINT NOT NULL,
-    role ENUM('USER', 'DEVELOPER', 'ADMIN', 'OWNER') NOT NULL,
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_member_role (membership_id, role),
-    KEY idx_member_roles_role (role),
-    CONSTRAINT fk_member_roles_membership
-      FOREIGN KEY (membership_id) REFERENCES app_memberships(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

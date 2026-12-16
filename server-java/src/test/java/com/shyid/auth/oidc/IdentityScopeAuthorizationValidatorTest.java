@@ -2,7 +2,6 @@ package com.shyid.auth.oidc;
 
 import com.shyid.app.mapper.AppClientMapper;
 import com.shyid.app.mapper.AppMapper;
-import com.shyid.app.mapper.AppMemberRoleMapper;
 import com.shyid.app.mapper.AppMembershipMapper;
 import com.shyid.app.model.App;
 import com.shyid.app.model.AppClient;
@@ -53,6 +52,24 @@ class IdentityScopeAuthorizationValidatorTest {
         Authentication result = validator.authenticate(consentToken);
 
         assertThat(result).isSameAs(consentToken);
+    }
+
+    @Test
+    void supportsConsentSubmissionAuthentication() {
+        assertThat(validator.supports(OAuth2AuthorizationConsentAuthenticationToken.class)).isTrue();
+    }
+
+    @Test
+    void rejectsRetiredAppRolesScope() {
+        OAuth2AuthorizationConsentAuthenticationToken retired =
+                new OAuth2AuthorizationConsentAuthenticationToken(
+                        "authorization-uri", CLIENT_ID, principal, "state",
+                        Set.of("openid", "app_roles"), null);
+        when(delegate.authenticate(retired)).thenReturn(retired);
+
+        assertThatThrownBy(() -> validator.authenticate(retired))
+                .isInstanceOfSatisfying(OAuth2AuthenticationException.class, exception ->
+                        assertThat(exception.getError().getErrorCode()).isEqualTo("invalid_scope"));
     }
 
     @Test
