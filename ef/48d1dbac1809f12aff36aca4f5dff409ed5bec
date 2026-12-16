@@ -1,0 +1,65 @@
+server-java/src/main/java/com/shyid/common/config/ShyIdProperties.java
+  s_0107300e4fe781::t_8667c9c7da3d33 22-24
+server-java/src/main/java/com/shyid/app/mapper/UserConsentMapper.java
+  s_0107300e4fe781::t_328ad76a0578b2 8,10,39-70
+server-java/src/main/java/com/shyid/app/service/AdminMembershipService.java
+  s_0107300e4fe781::t_328ad76a0578b2 22,94-95,108-109
+server-java/src/main/resources/application.yml
+  s_0107300e4fe781::t_8667c9c7da3d33 22-24
+README.md
+  s_0107300e4fe781::t_90de541a62acf9 80
+  s_0107300e4fe781::t_26cf8ff46e112c 54-56,78-79
+  s_0107300e4fe781::t_153869b0e7d6c7 15
+server-java/src/main/java/com/shyid/auth/oidc/AuthorizationServerConfig.java
+  s_0107300e4fe781::t_8667c9c7da3d33 14-15,54-55,157-164
+server-java/src/test/java/com/shyid/auth/oidc/SigningKeyLoaderTest.java
+  s_0107300e4fe781::t_f72ca455f92e65 1-10,12-30,32-54,56-59,61-86
+  s_0107300e4fe781::t_0667141e008cfe 55,60
+  s_0107300e4fe781::t_b387b9cfe7c6d0 11,31
+server-java/src/test/java/com/shyid/app/MyAppServiceTest.java
+  s_0107300e4fe781::t_f72ca455f92e65 1-33
+server-java/src/main/java/com/shyid/app/service/MyAppService.java
+  s_0107300e4fe781::t_328ad76a0578b2 10-11,38-39,42
+server-java/src/test/java/com/shyid/auth/oidc/LocalClientRedirectUriTest.java
+  s_0107300e4fe781::t_88954a385d378c 1-62
+web/src/views/admin/AppClientsView.vue
+  s_0107300e4fe781::t_c24e692141f623 172
+  s_0107300e4fe781::t_d9000dedb4caae 180-181
+  s_0107300e4fe781::t_b62a1f8ea95bf0 174
+server-java/src/test/java/com/shyid/app/AdminAppServiceClientTest.java
+  s_0107300e4fe781::t_0800b7c80e35a4 67,85
+  s_0107300e4fe781::t_c143d02eda5c06 110
+  s_0107300e4fe781::t_f72ca455f92e65 1-66,68-84,86-109,111-126
+server-java/src/main/java/com/shyid/auth/oidc/SigningKeyLoader.java
+  s_0107300e4fe781::t_8667c9c7da3d33 1-2,4-30,32-41,43-50,65-75,80-89,91-96,98-108,110-115,117-122
+  s_0107300e4fe781::t_7c5adf351e7eda 51,63
+  s_0107300e4fe781::t_9c32249c91bec5 116
+  s_0107300e4fe781::t_2a34db1c9965f0 3,31,109
+  s_0107300e4fe781::t_0667141e008cfe 42,90,97
+  s_0107300e4fe781::t_f151e808ce647e 52-62,64,76-79
+web/src/views/developer/DeveloperConsoleView.vue
+  s_0107300e4fe781::t_b62a1f8ea95bf0 296,300-304
+  s_0107300e4fe781::t_c24e692141f623 294
+.env.example
+  s_0107300e4fe781::t_8667c9c7da3d33 23-27
+server-java/src/main/java/com/shyid/app/service/AdminAppService.java
+  s_0107300e4fe781::t_2a34db1c9965f0 308-309
+  s_0107300e4fe781::t_328ad76a0578b2 32-33,35,157,177-178,255,260-272,276-307,310-318
+  s_0107300e4fe781::t_c143d02eda5c06 273-275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef48d1dbac1809f12aff36aca4f5dff409ed5bec",
+  "prompts": {},
+  "sessions": {
+    "s_0107300e4fe781": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27daf-55a9-7101-830e-6ca43bf48527",
+        "model": "group/self-dsf"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
