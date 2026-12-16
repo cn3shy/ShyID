@@ -61,6 +61,16 @@ import java.nio.charset.StandardCharsets;
 public class AuthorizationServerConfig {
 
     private static final Log LOGGER = LogFactory.getLog(AuthorizationServerConfig.class);
+    private static final String CONSENT_STATE_EXPIRED_PAGE = """
+            <!doctype html>
+            <html lang="zh-CN">
+            <head><meta charset="utf-8"><title>停靠请求已失效 · ShyID</title></head>
+            <body>
+              <h1>停靠请求已失效</h1>
+              <p>此次停靠授权已经完成或过期，请关闭此页面并返回应用重新发起停靠。</p>
+            </body>
+            </html>
+            """;
 
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -122,6 +132,18 @@ public class AuthorizationServerConfig {
                                                 .append("&auth_error=").append(encode(
                                                         authError.getError().getDescription()));
                                         response.sendRedirect(target.toString());
+                                        return;
+                                    }
+                                    if ("POST".equalsIgnoreCase(request.getMethod())
+                                            && exception instanceof OAuth2AuthenticationException authError
+                                            && "invalid_request".equals(authError.getError().getErrorCode())
+                                            && "OAuth 2.0 Parameter: state".equals(
+                                                    authError.getError().getDescription())) {
+                                        response.setStatus(400);
+                                        response.setContentType("text/html;charset=UTF-8");
+                                        response.setHeader("Cache-Control", "no-store");
+                                        response.setHeader("Content-Security-Policy", "default-src 'none'");
+                                        response.getWriter().write(CONSENT_STATE_EXPIRED_PAGE);
                                         return;
                                     }
                                     new OAuth2ErrorAuthenticationFailureHandler()

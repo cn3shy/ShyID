@@ -35,6 +35,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -145,6 +146,71 @@ class PublicClientOAuthIntegrationTest {
 
         assertInvalidGrant(refresh(client, tokens.refreshToken()));
         assertInvalidGrant(refresh(client, rotatedRefreshToken));
+    }
+
+    @Test
+    void consentFlowCompletesOnceAndShowsFriendlyPageForStaleState() throws Exception {
+        TestClient client = createPublicClient();
+        RegisteredClient registeredClient = registeredClientRepository.findByClientId(client.clientId());
+        OAuth2AuthorizationConsent existingConsent =
+                authorizationConsentService.findById(registeredClient.getId(), client.userId());
+        if (existingConsent != null) {
+            authorizationConsentService.remove(existingConsent);
+        }
+
+        String verifier = codeVerifier();
+        String state = "consent-client-state-" + UUID.randomUUID();
+        UserDetails principal = authenticatedPrincipal(client.user());
+        MvcResult authorizeResult = mockMvc.perform(get("/oauth2/authorize")
+                        .with(user(principal))
+                        .queryParam("response_type", "code")
+                        .queryParam("client_id", client.clientId())
+                        .queryParam("redirect_uri", REDIRECT_URI)
+                        .queryParam("scope", SCOPE)
+                        .queryParam("state", state)
+                        .queryParam("nonce", "consent-nonce")
+                        .queryParam("code_challenge", pkceChallenge(verifier))
+                        .queryParam("code_challenge_method", "S256"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        String consentLocation = authorizeResult.getResponse().getRedirectedUrl();
+        assertThat(consentLocation).isNotNull().contains("/oauth2/consent");
+        MultiValueMap<String, String> consentQuery =
+                UriComponentsBuilder.fromUri(URI.create(consentLocation)).build().getQueryParams();
+        String consentState = URLDecoder.decode(
+                consentQuery.getFirst("state"), StandardCharsets.UTF_8);
+        assertThat(consentState).isNotBlank();
+
+        MvcResult firstSubmit = mockMvc.perform(post("/oauth2/authorize")
+                        .with(user(principal))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("client_id", client.clientId())
+                        .param("state", consentState)
+                        .param("scope", "openid")
+                        .param("scope", "profile:nickname")
+                        .param("scope", "profile:avatar"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        String callbackLocation = firstSubmit.getResponse().getRedirectedUrl();
+        assertThat(callbackLocation).isNotNull().startsWith(REDIRECT_URI);
+        MultiValueMap<String, String> callbackQuery =
+                UriComponentsBuilder.fromUri(URI.create(callbackLocation)).build().getQueryParams();
+        assertThat(callbackQuery.getFirst("state")).isEqualTo(state);
+        assertThat(callbackQuery.getFirst("code")).isNotBlank();
+
+        MvcResult secondSubmit = mockMvc.perform(post("/oauth2/authorize")
+                        .with(user(principal))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("client_id", client.clientId())
+                        .param("state", consentState)
+                        .param("scope", "openid")
+                        .param("scope", "profile:nickname")
+                        .param("scope", "profile:avatar"))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+        assertThat(secondSubmit.getResponse().getContentType()).contains("text/html");
+        assertThat(secondSubmit.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .contains("停靠请求已失效");
     }
 
     @Test
@@ -267,17 +333,7 @@ class PublicClientOAuthIntegrationTest {
     }
 
     private String authorize(TestClient client, String verifier, String state, String nonce) throws Exception {
-        UserDetails basePrincipal = userService.toSecurityUser(client.user());
-        List<GrantedAuthority> authorities = new ArrayList<>(basePrincipal.getAuthorities());
-        authorities.add(FactorGrantedAuthority
-                .withAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY)
-                .issuedAt(Instant.now())
-                .build());
-        UserDetails principal = org.springframework.security.core.userdetails.User
-                .withUsername(basePrincipal.getUsername())
-                .password(basePrincipal.getPassword())
-                .authorities(authorities)
-                .build();
+        UserDetails principal = authenticatedPrincipal(client.user());
         MvcResult result = mockMvc.perform(get("/oauth2/authorize")
                         .with(user(principal))
                         .queryParam("response_type", "code")
@@ -300,6 +356,20 @@ class PublicClientOAuthIntegrationTest {
         String code = query.getFirst("code");
         assertThat(code).isNotBlank();
         return code;
+    }
+
+    private UserDetails authenticatedPrincipal(User user) {
+        UserDetails basePrincipal = userService.toSecurityUser(user);
+        List<GrantedAuthority> authorities = new ArrayList<>(basePrincipal.getAuthorities());
+        authorities.add(FactorGrantedAuthority
+                .withAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY)
+                .issuedAt(Instant.now())
+                .build());
+        return org.springframework.security.core.userdetails.User
+                .withUsername(basePrincipal.getUsername())
+                .password(basePrincipal.getPassword())
+                .authorities(authorities)
+                .build();
     }
 
     private TokenSet exchangeCode(TestClient client, String code, String verifier) throws Exception {

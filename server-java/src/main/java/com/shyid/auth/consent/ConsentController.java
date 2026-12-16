@@ -32,7 +32,8 @@ import java.util.stream.Collectors;
 @Controller
 public class ConsentController {
 
-    private static final String CONSENT_SCRIPT_HASH = "sha256-zByWMa03mldexODQHWoRbPuv7w7Y6Yj9w6201+vu41g=";
+    private static final String CONSENT_SCRIPT_HASH =
+            "'sha256-zByWMa03mldexODQHWoRbPuv7w7Y6Yj9w6201-vu41g'";
 
     private static final Map<String, String> SCOPE_LABELS = Map.ofEntries(
             Map.entry("openid", "使用 ShyID 登录"),
@@ -103,6 +104,10 @@ public class ConsentController {
     }
 
     private void applyConsentCsp(HttpServletResponse response, RegisteredClient client) {
+        response.setHeader("Content-Security-Policy", consentContentSecurityPolicy(client));
+    }
+
+    static String consentContentSecurityPolicy(RegisteredClient client) {
         Set<String> formActionSources = new LinkedHashSet<>();
         formActionSources.add("'self'");
         for (String redirectUri : client.getRedirectUris()) {
@@ -110,16 +115,24 @@ public class ConsentController {
             if (origin != null) {
                 formActionSources.add(origin);
             }
+            String loopbackSource = loopbackAnyPortSource(redirectUri);
+            if (loopbackSource != null) {
+                formActionSources.add(loopbackSource);
+            }
         }
-        response.setHeader("Content-Security-Policy",
-                SecurityConfig.contentSecurityPolicy(String.join(" ", formActionSources), CONSENT_SCRIPT_HASH));
+        return SecurityConfig.contentSecurityPolicy(
+                String.join(" ", formActionSources), CONSENT_SCRIPT_HASH);
+    }
+
+    static String consentScriptSource() {
+        return CONSENT_SCRIPT_HASH;
     }
 
     private static String originOf(String redirectUri) {
         try {
             URI uri = URI.create(redirectUri);
             String scheme = uri.getScheme();
-            String host = uri.getHost();
+            String host = cspHost(uri.getHost());
             if (scheme == null || host == null) {
                 return null;
             }
@@ -137,6 +150,58 @@ public class ConsentController {
             return origin;
         } catch (IllegalArgumentException exception) {
             return null;
+        }
+    }
+
+    private static String loopbackAnyPortSource(String redirectUri) {
+        try {
+            URI uri = URI.create(redirectUri);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null || !isLoopbackHost(host)) {
+                return null;
+            }
+            String normalizedScheme = scheme.toLowerCase(Locale.ROOT);
+            if (!normalizedScheme.equals("https") && !normalizedScheme.equals("http")) {
+                return null;
+            }
+            return normalizedScheme + "://" + cspHost(host) + ":*";
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
+
+    private static String cspHost(String host) {
+        if (host == null) {
+            return null;
+        }
+        return host.contains(":") && !host.startsWith("[") ? "[" + host + "]" : host;
+    }
+
+    private static boolean isLoopbackHost(String host) {
+        String normalized = host.toLowerCase(Locale.ROOT);
+        if (normalized.equals("localhost")
+                || normalized.equals("::1")
+                || normalized.equals("[::1]")
+                || normalized.equals("0:0:0:0:0:0:0:1")
+                || normalized.equals("[0:0:0:0:0:0:0:1]")) {
+            return true;
+        }
+        String[] octets = normalized.split("\\.");
+        if (octets.length != 4) {
+            return false;
+        }
+        try {
+            for (int index = 0; index < octets.length; index++) {
+                int value = Integer.parseInt(octets[index]);
+                if (value < 0 || value > 255 || (index == 0 && value != 127)
+                        || (index == 3 && value == 0)) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (NumberFormatException exception) {
+            return false;
         }
     }
 
