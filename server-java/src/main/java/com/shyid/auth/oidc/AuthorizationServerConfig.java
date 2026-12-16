@@ -30,6 +30,7 @@ import org.springframework.security.oauth2.server.authorization.client.JdbcRegis
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationProvider;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationConsentAuthenticationProvider;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.server.authorization.web.authentication.OAuth2ErrorAuthenticationFailureHandler;
 import org.springframework.security.web.SecurityFilterChain;
@@ -134,6 +135,15 @@ public class AuthorizationServerConfig {
             OAuth2AuthorizationService authorizationService,
             OAuth2AuthorizationConsentService authorizationConsentService) {
         return new OAuth2AuthorizationCodeRequestAuthenticationProvider(
+                registeredClientRepository, authorizationService, authorizationConsentService);
+    }
+
+    @Bean
+    OAuth2AuthorizationConsentAuthenticationProvider authorizationConsentAuthenticationProvider(
+            RegisteredClientRepository registeredClientRepository,
+            OAuth2AuthorizationService authorizationService,
+            OAuth2AuthorizationConsentService authorizationConsentService) {
+        return new OAuth2AuthorizationConsentAuthenticationProvider(
                 registeredClientRepository, authorizationService, authorizationConsentService);
     }
 

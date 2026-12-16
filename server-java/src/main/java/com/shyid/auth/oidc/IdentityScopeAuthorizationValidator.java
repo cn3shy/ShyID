@@ -10,18 +10,15 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
+import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationProvider;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationToken;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationConsentAuthenticationProvider;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationConsentAuthenticationToken;
 import org.springframework.stereotype.Component;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-
-import java.util.function.Function;
-
-import jakarta.servlet.http.HttpServletRequest;
 
 @Component
 public class IdentityScopeAuthorizationValidator implements AuthenticationProvider {
@@ -29,18 +26,25 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
     /** 存进 OAuth2Authorization attributes 的身份选择键。 */
     public static final String APP_ROLE_CHOICE_ATTRIBUTE = "app_role_choice";
 
-    private final OAuth2AuthorizationCodeRequestAuthenticationProvider delegate;
+    private static final String APP_ROLE_PARAMETER = "app_role";
+    private static final OAuth2TokenType STATE_TOKEN_TYPE =
+            new OAuth2TokenType(OAuth2ParameterNames.STATE);
+
+    private final OAuth2AuthorizationCodeRequestAuthenticationProvider authorizationRequestProvider;
+    private final OAuth2AuthorizationConsentAuthenticationProvider authorizationConsentProvider;
     private final AppClientMapper appClientMapper;
     private final AppMapper appMapper;
     private final IdentityScopeService identityScopeService;
     private final OAuth2AuthorizationService authorizationService;
 
-    public IdentityScopeAuthorizationValidator(OAuth2AuthorizationCodeRequestAuthenticationProvider delegate,
+    public IdentityScopeAuthorizationValidator(OAuth2AuthorizationCodeRequestAuthenticationProvider authorizationRequestProvider,
+                                               OAuth2AuthorizationConsentAuthenticationProvider authorizationConsentProvider,
                                                AppClientMapper appClientMapper,
                                                AppMapper appMapper,
                                                IdentityScopeService identityScopeService,
                                                OAuth2AuthorizationService authorizationService) {
-        this.delegate = delegate;
+        this.authorizationRequestProvider = authorizationRequestProvider;
+        this.authorizationConsentProvider = authorizationConsentProvider;
         this.appClientMapper = appClientMapper;
         this.appMapper = appMapper;
         this.identityScopeService = identityScopeService;
@@ -49,11 +53,20 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
 
     @Override
     public Authentication authenticate(Authentication authentication) {
-        Authentication result = delegate.authenticate(authentication);
-        if (result instanceof OAuth2AuthorizationConsentAuthenticationToken consent) {
+        if (authentication instanceof OAuth2AuthorizationConsentAuthenticationToken consent) {
             rejectRetiredScopes(consent.getScopes());
             validateScope(asAuthentication(consent.getPrincipal()), consent.getClientId());
             captureAppRoleChoice(consent);
+            return authorizationConsentProvider.authenticate(authentication);
+        }
+        if (!(authentication instanceof OAuth2AuthorizationCodeRequestAuthenticationToken)) {
+            return null;
+        }
+
+        Authentication result = authorizationRequestProvider.authenticate(authentication);
+        if (result instanceof OAuth2AuthorizationConsentAuthenticationToken consent) {
+            rejectRetiredScopes(consent.getScopes());
+            validateScope(asAuthentication(consent.getPrincipal()), consent.getClientId());
             return consent;
         }
         if (result instanceof OAuth2AuthorizationCodeRequestAuthenticationToken codeRequest) {
@@ -107,9 +120,8 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
         if (principal == null || !principal.isAuthenticated()) {
             return;
         }
-        String choice = currentRequest() == null ? null
-                : currentRequest().getParameter("app_role");
-        if (choice == null || choice.isBlank()) {
+        Object value = consent.getAdditionalParameters().get(APP_ROLE_PARAMETER);
+        if (!(value instanceof String choice) || choice.isBlank()) {
             return;
         }
         choice = choice.trim();
@@ -122,7 +134,7 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
             return;
         }
         OAuth2Authorization authorization = authorizationService.findByToken(
-                consent.getState(), new org.springframework.security.oauth2.server.authorization.OAuth2TokenType(org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames.STATE));
+                consent.getState(), STATE_TOKEN_TYPE);
         if (authorization == null) {
             return;
         }
@@ -136,14 +148,6 @@ public class IdentityScopeAuthorizationValidator implements AuthenticationProvid
         AppClient mapping = appClientMapper.findByClientId(clientId);
         App app = mapping == null ? null : appMapper.selectById(mapping.appId);
         return app != null && identityScopeService.canChooseRole(app, userId);
-    }
-
-    private static HttpServletRequest currentRequest() {
-        if (RequestContextHolder.getRequestAttributes()
-                instanceof ServletRequestAttributes attributes) {
-            return attributes.getRequest();
-        }
-        return null;
     }
 }
 
