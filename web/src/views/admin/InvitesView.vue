@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import { adminApi } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import type { AdminInvite } from '@/api/types'
@@ -71,10 +72,9 @@ onMounted(load)
 
 <template>
   <section>
-    <h1 class="admin-page-title">邀请码</h1>
-    <p class="form-sub">明文只在创建时显示一次；库里只存哈希。</p>
+    <PageHeader title="邀请码" description="明文只在创建时显示一次；库里只存哈希。" />
 
-    <el-form inline class="admin-toolbar" @submit.prevent="create">
+    <el-form inline class="workspace-toolbar" @submit.prevent="create">
       <el-form-item label="可用次数">
         <el-input-number v-model="maxUses" :min="1" :max="1000" />
       </el-form-item>
@@ -83,37 +83,39 @@ onMounted(load)
       </el-form-item>
     </el-form>
 
-    <el-table
-      v-loading="loading"
-      :data="invites"
-      empty-text="还没有邀请码。生成一个邀请第一个 Shy友。"
-    >
-      <el-table-column label="哈希前缀" min-width="140">
-        <template #default="{ row }">
-          <span class="mono">{{ row.codeHash.slice(0, 12) }}…</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="已用 / 上限" width="110">
-        <template #default="{ row }">{{ row.usedCount }} / {{ row.maxUses }}</template>
-      </el-table-column>
-      <el-table-column label="有效期" min-width="110">
-        <template #default="{ row }">{{ formatDate(row.expiresAt) }}</template>
-      </el-table-column>
-      <el-table-column label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.disabled ? 'danger' : 'success'">
-            {{ row.disabled ? '已停用' : '可用' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="150" fixed="right">
-        <template #default="{ row }">
-          <el-button size="small" @click="toggle(row as AdminInvite)">
-            {{ row.disabled ? '启用' : '停用' }}
-          </el-button>
-          <el-button size="small" type="danger" plain @click="remove(row as AdminInvite)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-wrap">
+      <el-table
+        v-loading="loading"
+        :data="invites"
+        empty-text="还没有邀请码。生成一个邀请第一个 Shy友。"
+      >
+        <el-table-column label="哈希前缀" min-width="140">
+          <template #default="{ row }">
+            <span class="mono">{{ row.codeHash.slice(0, 12) }}…</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="已用 / 上限" width="110">
+          <template #default="{ row }">{{ row.usedCount }} / {{ row.maxUses }}</template>
+        </el-table-column>
+        <el-table-column label="有效期" min-width="110">
+          <template #default="{ row }">{{ formatDate(row.expiresAt) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.disabled ? 'danger' : 'success'">
+              {{ row.disabled ? '已停用' : '可用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="150" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" @click="toggle(row as AdminInvite)">
+              {{ row.disabled ? '启用' : '停用' }}
+            </el-button>
+            <el-button size="small" type="danger" plain @click="remove(row as AdminInvite)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
   </section>
 </template>

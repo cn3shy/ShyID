@@ -39,7 +39,7 @@ test('demo BFF completes the ShyID login flow', async ({ page }) => {
   await expect(page.getByText('app_id')).toBeVisible()
 })
 
-test('owner signs in and opens the admin console', async ({ page }) => {
+test('owner signs in and uses the unified role navigation', async ({ page }) => {
   const password = process.env.SHYID_E2E_OWNER_PASSWORD ?? 'OwnerPass12345'
 
   await page.goto('/login')
@@ -50,11 +50,16 @@ test('owner signs in and opens the admin console', async ({ page }) => {
   await expect(page).toHaveURL(/\/me$/)
   await expect(page.getByRole('heading', { name: /^我的 ShyID ·/ })).toBeVisible()
 
-  await page.getByRole('link', { name: '管理台' }).click()
+  const navigation = page.getByRole('navigation', { name: '主导航' })
+  await expect(navigation).toBeVisible()
+  await expect(navigation.getByText('开发', { exact: true })).toHaveCount(0)
+  await expect(navigation.getByRole('link', { name: '管理台' })).toHaveCount(0)
+
+  await navigation.getByRole('link', { name: '概览', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/dashboard$/)
   await expect(page.getByRole('heading', { name: '概览' })).toBeVisible()
 
-  await page.getByRole('menuitem', { name: 'Shy友（用户）' }).click()
+  await navigation.getByRole('link', { name: '用户', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/users$/)
   await expect(page.getByRole('heading', { name: 'Shy友（用户）' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'owner' }).first()).toBeVisible()

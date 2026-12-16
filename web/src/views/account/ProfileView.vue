@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import AccountLayout from '@/layouts/AccountLayout.vue'
 import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -91,83 +90,97 @@ async function save() {
 </script>
 
 <template>
-  <AccountLayout>
-    <section v-if="user" class="identity-band">
-      <div class="identity-row">
-        <img v-if="user.avatarUrl" class="avatar" :src="user.avatarUrl" alt="" />
-        <div v-else class="avatar avatar-placeholder" aria-hidden="true">
-          {{ user.displayName.slice(0, 1) }}
-        </div>
-        <div>
-          <h1>我的 ShyID · {{ user.displayName }}</h1>
-          <div class="identity-meta">
-            <span>@{{ user.username }}</span>
-            <el-tag size="small" effect="plain">{{ roleLabel }}</el-tag>
-            <span class="mono">{{ user.id.slice(0, 8) }}</span>
-          </div>
+  <section v-if="user" class="page-card profile-band">
+    <div class="identity-row">
+      <img v-if="user.avatarUrl" class="avatar" :src="user.avatarUrl" alt="" />
+      <div v-else class="avatar avatar-placeholder" aria-hidden="true">
+        {{ user.displayName.slice(0, 1) }}
+      </div>
+      <div>
+        <h1 class="workspace-page-title">我的 ShyID · {{ user.displayName }}</h1>
+        <div class="identity-meta">
+          <span>@{{ user.username }}</span>
+          <el-tag size="small" effect="plain">{{ roleLabel }}</el-tag>
+          <span class="mono">{{ user.id.slice(0, 8) }}</span>
         </div>
       </div>
-      <p v-if="user.bio" class="bio">{{ user.bio }}</p>
-    </section>
+    </div>
+    <p v-if="user.bio" class="bio">{{ user.bio }}</p>
+  </section>
 
-    <section class="page-card profile-card">
-      <h2 class="section-title">编辑我的 ShyID 名片</h2>
-      <p class="muted small">头像在 ShyID 集中保存，应用按授权范围读取。</p>
+  <section class="page-card profile-card">
+    <h2 class="section-title">编辑我的 ShyID 名片</h2>
+    <p class="muted small">头像在 ShyID 集中保存，应用按授权范围读取。</p>
 
-      <div class="avatar-editor">
-        <img v-if="user?.avatarUrl" class="editor-avatar" :src="user.avatarUrl" alt="当前头像" />
-        <div v-else class="editor-avatar editor-avatar--empty" aria-hidden="true">
-          {{ user?.displayName.slice(0, 1) ?? 'S' }}
-        </div>
-        <div class="avatar-actions">
-          <button class="upload-btn" type="button" :disabled="uploading" @click="chooseAvatar">
-            {{ uploading ? '上传中…' : '上传头像' }}
-          </button>
-          <p class="upload-hint">JPG / PNG / WebP，最大 2MB。</p>
-        </div>
-        <input
-          ref="fileInput"
-          class="hidden-file"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          @change="onAvatarChange"
+    <div class="avatar-editor">
+      <img v-if="user?.avatarUrl" class="editor-avatar" :src="user.avatarUrl" alt="当前头像" />
+      <div v-else class="editor-avatar editor-avatar--empty" aria-hidden="true">
+        {{ user?.displayName.slice(0, 1) ?? 'S' }}
+      </div>
+      <div class="avatar-actions">
+        <button class="upload-btn" type="button" :disabled="uploading" @click="chooseAvatar">
+          {{ uploading ? '上传中…' : '上传头像' }}
+        </button>
+        <p class="upload-hint">JPG / PNG / WebP，最大 2MB。</p>
+      </div>
+      <input
+        ref="fileInput"
+        class="hidden-file"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        @change="onAvatarChange"
+      />
+    </div>
+
+    <el-form
+      ref="formRef"
+      class="profile-form"
+      :model="form"
+      :rules="rules"
+      label-position="top"
+      @submit.prevent="save"
+    >
+      <el-form-item label="显示名" for="displayName" prop="displayName">
+        <el-input id="displayName" v-model="form.displayName" maxlength="32" />
+      </el-form-item>
+
+      <el-form-item label="简介" for="bio" prop="bio">
+        <el-input
+          id="bio"
+          v-model="form.bio"
+          type="textarea"
+          :rows="3"
+          maxlength="280"
+          show-word-limit
         />
-      </div>
+      </el-form-item>
 
-      <el-form
-        ref="formRef"
-        class="profile-form"
-        :model="form"
-        :rules="rules"
-        label-position="top"
-        @submit.prevent="save"
-      >
-        <el-form-item label="显示名" for="displayName" prop="displayName">
-          <el-input id="displayName" v-model="form.displayName" maxlength="32" />
-        </el-form-item>
-
-        <el-form-item label="简介" for="bio" prop="bio">
-          <el-input
-            id="bio"
-            v-model="form.bio"
-            type="textarea"
-            :rows="3"
-            maxlength="280"
-            show-word-limit
-          />
-        </el-form-item>
-
-        <el-button type="primary" native-type="submit" :loading="saving">保存名片</el-button>
-      </el-form>
-    </section>
-  </AccountLayout>
+      <el-button type="primary" native-type="submit" :loading="saving">保存名片</el-button>
+    </el-form>
+  </section>
 </template>
 
 <style scoped>
+.profile-band {
+  background:
+    radial-gradient(28rem 18rem at 88% -20%, rgba(227, 93, 118, 0.11), transparent 68%),
+    var(--color-surface);
+}
+
 .identity-row {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+}
+
+.identity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-top: var(--space-2);
+  color: var(--color-silt);
+  font-size: 14px;
 }
 
 .avatar,
@@ -233,4 +246,10 @@ async function save() {
 .upload-btn:disabled { opacity: .6; cursor: not-allowed; }
 .upload-hint { margin: 0; color: var(--color-silt); font-size: 12px; }
 .hidden-file { display: none; }
+
+@media (max-width: 560px) {
+  .identity-row {
+    align-items: flex-start;
+  }
+}
 </style>

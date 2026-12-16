@@ -4,7 +4,6 @@ import { useAuthStore } from '@/stores/auth'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/me' },
     {
       path: '/login',
       name: 'login',
@@ -23,52 +22,57 @@ const router = createRouter({
       component: () => import('@/views/auth/ChangePasswordView.vue'),
     },
     {
-      path: '/me',
-      name: 'profile',
-      component: () => import('@/views/account/ProfileView.vue'),
-    },
-    {
-      path: '/security',
-      name: 'security',
-      component: () => import('@/views/account/SecurityView.vue'),
-    },
-    {
-      path: '/sessions',
-      name: 'sessions',
-      component: () => import('@/views/account/SessionsView.vue'),
-    },
-    {
-      path: '/apps',
-      name: 'stopped-apps',
-      component: () => import('@/views/account/StoppedAppsView.vue'),
-    },
-    {
-      path: '/developer',
-      component: () => import('@/layouts/DeveloperLayout.vue'),
-      meta: { developer: true },
+      path: '/',
+      component: () => import('@/layouts/WorkspaceLayout.vue'),
       children: [
-        { path: '', redirect: '/developer/apps' },
+        { path: '', redirect: '/me' },
+        {
+          path: 'me',
+          name: 'profile',
+          component: () => import('@/views/account/ProfileView.vue'),
+        },
+        {
+          path: 'security',
+          name: 'security',
+          component: () => import('@/views/account/SecurityView.vue'),
+        },
+        {
+          path: 'sessions',
+          name: 'sessions',
+          component: () => import('@/views/account/SessionsView.vue'),
+        },
         {
           path: 'apps',
-          name: 'developer-apps',
-          component: () => import('@/views/developer/DeveloperConsoleView.vue'),
+          name: 'stopped-apps',
+          component: () => import('@/views/account/StoppedAppsView.vue'),
         },
-      ],
-    },
-    {
-      path: '/admin',
-      component: () => import('@/views/admin/AdminLayout.vue'),
-      meta: { admin: true },
-      children: [
-        { path: '', redirect: '/admin/dashboard' },
-        { path: 'dashboard', name: 'admin-dashboard', component: () => import('@/views/admin/DashboardView.vue') },
-        { path: 'users', name: 'admin-users', component: () => import('@/views/admin/UsersView.vue') },
-        { path: 'apps', name: 'admin-apps', component: () => import('@/views/admin/AppsView.vue') },
-        { path: 'members', name: 'admin-members', component: () => import('@/views/admin/MembersView.vue') },
-        { path: 'clients', name: 'admin-clients', component: () => import('@/views/admin/AppClientsView.vue') },
-        { path: 'invites', name: 'admin-invites', component: () => import('@/views/admin/InvitesView.vue') },
-        { path: 'audit', name: 'admin-audit', component: () => import('@/views/admin/AuditView.vue') },
-        { path: 'settings', name: 'admin-settings', component: () => import('@/views/admin/SettingsView.vue') },
+        {
+          path: 'developer',
+          meta: { developer: true },
+          children: [
+            { path: '', redirect: '/developer/apps' },
+            {
+              path: 'apps',
+              name: 'developer-apps',
+              component: () => import('@/views/developer/DeveloperConsoleView.vue'),
+            },
+          ],
+        },
+        {
+          path: 'admin',
+          meta: { admin: true },
+          children: [
+            { path: '', redirect: '/admin/dashboard' },
+            { path: 'dashboard', name: 'admin-dashboard', component: () => import('@/views/admin/DashboardView.vue') },
+            { path: 'users', name: 'admin-users', component: () => import('@/views/admin/UsersView.vue') },
+            { path: 'apps', name: 'admin-apps', component: () => import('@/views/admin/AppsView.vue') },
+            { path: 'members', name: 'admin-members', component: () => import('@/views/admin/MembersView.vue') },
+            { path: 'clients', name: 'admin-clients', component: () => import('@/views/admin/AppClientsView.vue') },
+            { path: 'invites', name: 'admin-invites', component: () => import('@/views/admin/InvitesView.vue') },
+            { path: 'audit', name: 'admin-audit', component: () => import('@/views/admin/AuditView.vue') },
+            { path: 'settings', name: 'admin-settings', component: () => import('@/views/admin/SettingsView.vue') },
+          ],
+        },
       ],
     },
     {
@@ -116,8 +120,13 @@ router.beforeEach(async (to) => {
     return { name: 'profile' }
   }
 
-  if (to.meta.developer && !auth.isDeveloper) {
-    return { name: 'profile' }
+  if (to.meta.developer) {
+    if (auth.isAdmin) {
+      return { name: 'admin-apps' }
+    }
+    if (auth.user.role !== 'DEVELOPER') {
+      return { name: 'profile' }
+    }
   }
 
   return true

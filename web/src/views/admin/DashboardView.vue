@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import { adminApi } from '@/api/admin'
 import type { DashboardStats } from '@/api/types'
 
@@ -20,12 +21,7 @@ onMounted(async () => {
 
 <template>
   <section v-loading="loading">
-    <div class="page-head">
-      <div>
-        <h1 class="admin-page-title">概览</h1>
-        <p class="form-sub">ShyID 当前的身份与接入规模。</p>
-      </div>
-    </div>
+    <PageHeader title="概览" description="ShyID 当前的身份与接入规模。" />
 
     <div v-if="stats" class="stat-row">
       <div class="stat">

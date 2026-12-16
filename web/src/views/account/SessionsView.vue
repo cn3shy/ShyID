@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import AccountLayout from '@/layouts/AccountLayout.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { sessionsApi } from '@/api/sessions'
 import { ApiError } from '@/api/http'
 import type { SessionInfo } from '@/api/types'
@@ -90,68 +90,53 @@ onMounted(load)
 </script>
 
 <template>
-  <AccountLayout>
-    <section class="identity-band sessions-head">
-      <div>
-        <h1>登录设备</h1>
-        <p class="form-sub">这些设备正在使用你的 ShyID。</p>
-      </div>
+  <PageHeader title="登录设备" description="这些设备正在使用你的 ShyID。">
+    <template #actions>
       <el-button @click="revokeOthers">撤销其他设备</el-button>
-    </section>
+    </template>
+  </PageHeader>
 
-    <div v-loading="loading" class="page-card session-area">
-      <template v-if="sessions.length">
-        <ul class="session-list">
-          <li v-for="session in sessions" :key="session.id" class="session-row">
-            <div>
-              <p class="session-agent">
-                {{ shortAgent(session.userAgent) }}
-                <el-tag v-if="session.current" type="success" size="small" effect="plain">
-                  当前设备
-                </el-tag>
-              </p>
-              <p class="muted small">
-                登录于 {{ formatTime(session.createdAt) }} · 最近活动
-                {{ formatTime(session.lastAccessedAt) }}
-              </p>
-            </div>
-            <el-button
-              v-if="!session.current"
-              type="danger"
-              plain
-              size="small"
-              @click="revoke(session)"
-            >
-              撤销
-            </el-button>
-            <el-tag v-else type="success" size="small" effect="plain">在岸</el-tag>
-          </li>
-        </ul>
-      </template>
+  <div v-loading="loading" class="page-card session-area">
+    <template v-if="sessions.length">
+      <ul class="session-list">
+        <li v-for="session in sessions" :key="session.id" class="session-row">
+          <div>
+            <p class="session-agent">
+              {{ shortAgent(session.userAgent) }}
+              <el-tag v-if="session.current" type="success" size="small" effect="plain">
+                当前设备
+              </el-tag>
+            </p>
+            <p class="muted small">
+              登录于 {{ formatTime(session.createdAt) }} · 最近活动
+              {{ formatTime(session.lastAccessedAt) }}
+            </p>
+          </div>
+          <el-button
+            v-if="!session.current"
+            type="danger"
+            plain
+            size="small"
+            @click="revoke(session)"
+          >
+            撤销
+          </el-button>
+          <el-tag v-else type="success" size="small" effect="plain">在岸</el-tag>
+        </li>
+      </ul>
+    </template>
 
-      <el-empty v-else-if="!loading" description="还没有其他设备登录你的 ShyID。" />
-    </div>
-  </AccountLayout>
+    <el-empty v-else-if="!loading" description="还没有其他设备登录你的 ShyID。" />
+  </div>
 </template>
 
 <style scoped>
-.sessions-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.session-area {
-  margin-top: var(--space-4);
-}
-
 .session-area {
   min-height: 96px;
 }
 
 .session-list {
-  margin: var(--space-4) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -174,7 +159,6 @@ onMounted(load)
 }
 
 @media (max-width: 720px) {
-  .sessions-head,
   .session-row {
     flex-direction: column;
     align-items: stretch;

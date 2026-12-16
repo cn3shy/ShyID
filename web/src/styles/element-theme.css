@@ -1,6 +1,6 @@
 /* Element Plus 品牌桥接：把 ShyID 粉色 token 映射到 EP CSS 变量。
    品牌色唯一来源仍是 tokens.css；此处只做映射与派生。 */
-:root {
+:root:root {
   /* 主色 = --color-beacon #d9557e；light-N = N0% 白混合，dark-2 = 20% 黑混合 */
   --el-color-primary: #e35d76;
   --el-color-primary-light-3: #ea879a;

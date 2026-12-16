@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import { adminApi } from '@/api/admin'
 import { scopesApi } from '@/api/scopes'
 import { ApiError } from '@/api/http'
@@ -142,10 +143,12 @@ onMounted(async () => {
 
 <template>
   <section>
-    <h1 class="admin-page-title">OAuth 客户端</h1>
-    <p class="form-sub">Scopes 使用受控多选；可选项由后端权限目录提供，不允许自由输入。</p>
+    <PageHeader
+      title="OAuth 客户端"
+      description="Scopes 使用受控多选；可选项由后端权限目录提供，不允许自由输入。"
+    />
 
-    <el-form inline class="admin-toolbar">
+    <el-form inline class="workspace-toolbar">
       <el-form-item label="应用">
         <el-select v-model="selectedAppId" filterable style="width: 300px">
           <el-option
@@ -161,7 +164,7 @@ onMounted(async () => {
       </el-form-item>
     </el-form>
 
-    <el-form inline class="admin-toolbar" @submit.prevent="create">
+    <el-form inline class="workspace-toolbar" @submit.prevent="create">
       <el-form-item label="名称" required>
         <el-input v-model="form.clientName" maxlength="200" style="width: 170px" />
       </el-form-item>
@@ -207,41 +210,43 @@ onMounted(async () => {
       </el-form-item>
     </el-form>
 
-    <el-table v-loading="loading" :data="clients" empty-text="这个应用还没有客户端。">
-      <el-table-column label="client_id" min-width="180">
-        <template #default="{ row }"><span class="mono">{{ row.clientId }}</span></template>
-      </el-table-column>
-      <el-table-column prop="clientName" label="名称" min-width="130" />
-      <el-table-column prop="kind" label="类型" width="90" />
-      <el-table-column label="已授予权限" min-width="210">
-        <template #default="{ row }">
-          <el-tag
-            v-for="scope in row.scopes"
-            :key="scope"
-            size="small"
-            effect="plain"
-            style="margin: 2px"
-          >
-            {{ scope }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.enabled ? 'success' : 'danger'">
-            {{ row.enabled ? '已启用' : '已停用' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="170" fixed="right">
-        <template #default="{ row }">
-          <el-button size="small" @click="openScopes(row as AdminClient)">编辑权限</el-button>
-          <el-button size="small" @click="toggle(row as AdminClient)">
-            {{ row.enabled ? '停用' : '启用' }}
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-wrap">
+      <el-table v-loading="loading" :data="clients" empty-text="这个应用还没有客户端。">
+        <el-table-column label="client_id" min-width="180">
+          <template #default="{ row }"><span class="mono">{{ row.clientId }}</span></template>
+        </el-table-column>
+        <el-table-column prop="clientName" label="名称" min-width="130" />
+        <el-table-column prop="kind" label="类型" width="90" />
+        <el-table-column label="已授予权限" min-width="210">
+          <template #default="{ row }">
+            <el-tag
+              v-for="scope in row.scopes"
+              :key="scope"
+              size="small"
+              effect="plain"
+              style="margin: 2px"
+            >
+              {{ scope }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.enabled ? 'success' : 'danger'">
+              {{ row.enabled ? '已启用' : '已停用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="170" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" @click="openScopes(row as AdminClient)">编辑权限</el-button>
+            <el-button size="small" @click="toggle(row as AdminClient)">
+              {{ row.enabled ? '停用' : '启用' }}
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <el-dialog
       :model-value="!!editing"

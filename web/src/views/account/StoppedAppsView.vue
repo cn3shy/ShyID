@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import AccountLayout from '@/layouts/AccountLayout.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { appsApi } from '@/api/apps'
 import { ApiError } from '@/api/http'
 import type { MyApp } from '@/api/types'
@@ -40,44 +40,39 @@ onMounted(load)
 </script>
 
 <template>
-  <AccountLayout>
-    <section class="identity-band">
-      <h1>已授权应用</h1>
-      <p class="form-sub">这些应用可以读取你授权的 ShyID 信息。</p>
-    </section>
+  <PageHeader title="已授权应用" description="这些应用可以读取你授权的 ShyID 信息。" />
 
-    <div v-loading="loading" class="app-area">
-      <template v-if="apps.length">
-        <ul class="app-list">
-          <li v-for="app in apps" :key="app.appId" class="app-row">
-            <img v-if="app.logoUrl" class="app-logo" :src="app.logoUrl" alt="" />
-            <div v-else class="app-logo app-logo-placeholder" aria-hidden="true">
-              {{ app.name.slice(0, 1) }}
-            </div>
-            <div class="app-body">
-              <p class="app-name">{{ app.name }}</p>
-              <a
-                v-if="app.homepageUrl"
-                class="small"
-                :href="app.homepageUrl"
-                target="_blank"
-                rel="noopener"
-              >
-                {{ app.homepageUrl }}
-              </a>
-              <span v-else class="muted small">没有填写主页</span>
-            </div>
-            <el-button type="danger" plain size="small" @click="revoke(app)">撤销授权</el-button>
-          </li>
-        </ul>
-      </template>
+  <div v-loading="loading" class="page-card app-area">
+    <template v-if="apps.length">
+      <ul class="app-list">
+        <li v-for="app in apps" :key="app.appId" class="app-row">
+          <img v-if="app.logoUrl" class="app-logo" :src="app.logoUrl" alt="" />
+          <div v-else class="app-logo app-logo-placeholder" aria-hidden="true">
+            {{ app.name.slice(0, 1) }}
+          </div>
+          <div class="app-body">
+            <p class="app-name">{{ app.name }}</p>
+            <a
+              v-if="app.homepageUrl"
+              class="small"
+              :href="app.homepageUrl"
+              target="_blank"
+              rel="noopener"
+            >
+              {{ app.homepageUrl }}
+            </a>
+            <span v-else class="muted small">没有填写主页</span>
+          </div>
+          <el-button type="danger" plain size="small" @click="revoke(app)">撤销授权</el-button>
+        </li>
+      </ul>
+    </template>
 
-      <el-empty
-        v-else-if="!loading"
-        description="还没有应用获得你的授权。用 ShyID 登录一个应用后，它会出现在这里。"
-      />
-    </div>
-  </AccountLayout>
+    <el-empty
+      v-else-if="!loading"
+      description="还没有应用获得你的授权。用 ShyID 登录一个应用后，它会出现在这里。"
+    />
+  </div>
 </template>
 
 <style scoped>
@@ -86,7 +81,7 @@ onMounted(load)
 }
 
 .app-list {
-  margin: var(--space-4) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -97,6 +92,10 @@ onMounted(load)
   gap: var(--space-4);
   padding: var(--space-4) 0;
   border-bottom: 1px solid var(--color-line);
+}
+
+.app-row:last-child {
+  border-bottom: none;
 }
 
 .app-logo {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import { adminApi } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import type { AdminApp } from '@/api/types'
@@ -107,50 +108,50 @@ onMounted(load)
 
 <template>
   <section>
-    <div class="page-head">
-      <div>
-        <h1 class="admin-page-title">应用</h1>
-        <p class="form-sub">注册业务应用、管理 OAuth 客户端与应用成员。</p>
-      </div>
-      <el-button type="primary" @click="openCreate">新建应用</el-button>
-    </div>
+    <PageHeader title="应用" description="注册业务应用、管理 OAuth 客户端与应用成员。">
+      <template #actions>
+        <el-button type="primary" @click="openCreate">新建应用</el-button>
+      </template>
+    </PageHeader>
 
-    <el-table v-loading="loading" :data="apps" empty-text="还没有应用。">
-      <el-table-column label="应用" min-width="210">
-        <template #default="{ row }">
-          <strong>{{ row.name }}</strong>
-          <span class="mono muted" style="margin-left: 8px">{{ row.id }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="ownerDisplayName" label="所属用户" width="160">
-        <template #default="{ row }">
-          <span :title="row.ownerUserId || ''">
-            {{ row.ownerDisplayName || row.ownerUsername || '系统' }}
-          </span>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
-            {{ row.status }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="280" fixed="right">
-        <template #default="{ row }">
-          <el-button size="small" @click="openEdit(row as AdminApp)">编辑</el-button>
-          <RouterLink :to="{ name: 'admin-clients', query: { appId: row.id } }">
-            <el-button size="small">客户端</el-button>
-          </RouterLink>
-          <RouterLink :to="{ name: 'admin-members', query: { appId: row.id } }">
-            <el-button size="small">成员</el-button>
-          </RouterLink>
-          <el-button size="small" @click="toggle(row as AdminApp)">
-            {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-wrap">
+      <el-table v-loading="loading" :data="apps" empty-text="还没有应用。">
+        <el-table-column label="应用" min-width="210">
+          <template #default="{ row }">
+            <strong>{{ row.name }}</strong>
+            <span class="mono muted" style="margin-left: 8px">{{ row.id }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="ownerDisplayName" label="所属用户" width="160">
+          <template #default="{ row }">
+            <span :title="row.ownerUserId || ''">
+              {{ row.ownerDisplayName || row.ownerUsername || '系统' }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
+              {{ row.status }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="280" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" @click="openEdit(row as AdminApp)">编辑</el-button>
+            <RouterLink :to="{ name: 'admin-clients', query: { appId: row.id } }">
+              <el-button size="small">客户端</el-button>
+            </RouterLink>
+            <RouterLink :to="{ name: 'admin-members', query: { appId: row.id } }">
+              <el-button size="small">成员</el-button>
+            </RouterLink>
+            <el-button size="small" @click="toggle(row as AdminApp)">
+              {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <el-dialog v-model="dialogOpen" :title="editingId ? '编辑应用' : '新建应用'" width="560px">
       <el-form label-width="130px">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import { adminApi } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import type { AdminUser, Role } from '@/api/types'
@@ -153,14 +154,9 @@ onMounted(load)
 
 <template>
   <section>
-    <div class="page-head">
-      <div>
-        <h1 class="admin-page-title">Shy友（用户）</h1>
-        <p class="form-sub">维护 ShyID 身份资料、状态和全局角色。</p>
-      </div>
-    </div>
+    <PageHeader title="Shy友（用户）" description="维护 ShyID 身份资料、状态和全局角色。" />
 
-    <el-form class="admin-toolbar search-form" @submit.prevent="search">
+    <el-form class="workspace-toolbar search-form" @submit.prevent="search">
       <el-form-item label="搜索">
         <el-input
           v-model="query"

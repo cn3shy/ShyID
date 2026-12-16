@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import QRCode from 'qrcode'
-import AccountLayout from '@/layouts/AccountLayout.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { authApi } from '@/api/auth'
 import { identityApi, type BoundIdentity } from '@/api/identity'
 import { apiUrl } from '@/config'
@@ -176,12 +176,9 @@ function downloadRecoveryCodes() {
 </script>
 
 <template>
-  <AccountLayout>
-    <section class="identity-band">
-      <h1>安全</h1>
-      <p class="form-sub">管理密码、两步验证和登录设备。</p>
-    </section>
+  <PageHeader title="安全" description="管理密码、两步验证和登录设备。" />
 
+  <div class="page-card security-card">
     <section class="security-row">
       <div>
         <h2>密码</h2>
@@ -353,10 +350,23 @@ function downloadRecoveryCodes() {
         <el-button>查看设备</el-button>
       </RouterLink>
     </section>
-  </AccountLayout>
+  </div>
 </template>
 
 <style scoped>
+.security-card {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.security-card > .security-row:first-child {
+  padding-top: var(--space-4);
+}
+
+.security-card > .security-row:last-child {
+  border-bottom: none;
+}
+
 .security-row {
   display: flex;
   align-items: center;

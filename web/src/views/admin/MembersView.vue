@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import { adminApi } from '@/api/admin'
 import { membersApi } from '@/api/members'
 import { ApiError } from '@/api/http'
@@ -119,13 +120,12 @@ onMounted(async () => {
 
 <template>
   <section>
-    <h1 class="admin-page-title">应用成员</h1>
-    <p class="form-sub">
-      成员加入即可登录应用（公开应用无需添加，所有用户都能登录）；返回给应用的身份由 ShyID
-      全局身份决定：Owner/Admin 为 Admin，归属应用的 Developer 登录时可选，其余为 User。
-    </p>
+    <PageHeader
+      title="应用成员"
+      description="成员加入即可登录应用（公开应用无需添加，所有用户都能登录）；返回给应用的身份由 ShyID 全局身份决定：Owner/Admin 为 Admin，归属应用的 Developer 登录时可选，其余为 User。"
+    />
 
-    <el-form inline class="admin-toolbar">
+    <el-form inline class="workspace-toolbar">
       <el-form-item label="应用">
         <el-select v-model="selectedAppId" style="width: 260px">
           <el-option
@@ -138,7 +138,7 @@ onMounted(async () => {
       </el-form-item>
     </el-form>
 
-    <el-form inline class="admin-toolbar" @submit.prevent="add">
+    <el-form inline class="workspace-toolbar" @submit.prevent="add">
       <el-form-item label="搜索 Shy友">
         <el-input
           v-model="userQuery"
@@ -170,34 +170,36 @@ onMounted(async () => {
       </el-form-item>
     </el-form>
 
-    <el-table v-loading="loading" :data="members" empty-text="当前应用还没有成员。">
-      <el-table-column label="成员" min-width="170">
-        <template #default="{ row }">
-          <span class="mono">{{ row.username }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="ShyID ID" min-width="220">
-        <template #default="{ row }">
-          <span class="mono muted">{{ row.userId }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="105">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
-            {{ row.status === 'ACTIVE' ? '允许登录' : '已禁用' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="180" fixed="right">
-        <template #default="{ row }">
-          <el-button size="small" @click="toggle(row as AdminMember)">
-            {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
-          </el-button>
-          <el-button size="small" type="danger" plain @click="remove(row as AdminMember)">
-            移除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-wrap">
+      <el-table v-loading="loading" :data="members" empty-text="当前应用还没有成员。">
+        <el-table-column label="成员" min-width="170">
+          <template #default="{ row }">
+            <span class="mono">{{ row.username }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="ShyID ID" min-width="220">
+          <template #default="{ row }">
+            <span class="mono muted">{{ row.userId }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="105">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
+              {{ row.status === 'ACTIVE' ? '允许登录' : '已禁用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="180" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" @click="toggle(row as AdminMember)">
+              {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
+            </el-button>
+            <el-button size="small" type="danger" plain @click="remove(row as AdminMember)">
+              移除
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
   </section>
 </template>

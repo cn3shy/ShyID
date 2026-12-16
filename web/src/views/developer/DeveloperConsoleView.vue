@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import { developerApi } from '@/api/developer'
 import { scopesApi } from '@/api/scopes'
 import { ApiError } from '@/api/http'
@@ -239,20 +240,21 @@ onMounted(async () => {
     await loadApps()
     await loadDetail()
   } catch (err) {
-    ElMessage.error(err instanceof ApiError ? err.message : '开发者工作台加载失败。')
+    ElMessage.error(err instanceof ApiError ? err.message : '我的应用加载失败。')
   }
 })
 </script>
 
 <template>
   <section>
-    <div class="page-head">
-      <div>
-        <h1 class="admin-page-title">我的应用</h1>
-        <p class="form-sub">自助添加业务系统，管理 OAuth 客户端和应用成员。</p>
-      </div>
-      <el-button type="primary" @click="openCreateApp">添加业务应用</el-button>
-    </div>
+    <PageHeader
+      title="我的应用"
+      description="自助添加业务系统，管理 OAuth 客户端和应用成员。"
+    >
+      <template #actions>
+        <el-button type="primary" @click="openCreateApp">添加业务应用</el-button>
+      </template>
+    </PageHeader>
 
     <div class="developer-layout">
       <aside class="page-card developer-apps">
@@ -284,7 +286,7 @@ onMounted(async () => {
 
         <el-tabs>
           <el-tab-pane label="OAuth 客户端">
-            <el-form inline class="admin-toolbar" @submit.prevent="createClient">
+            <el-form inline class="workspace-toolbar" @submit.prevent="createClient">
               <el-form-item label="名称" required>
                 <el-input v-model="clientForm.clientName" style="width: 150px" />
               </el-form-item>
@@ -348,7 +350,7 @@ onMounted(async () => {
           </el-tab-pane>
 
           <el-tab-pane label="应用成员">
-            <el-form inline class="admin-toolbar" @submit.prevent="addMember">
+            <el-form inline class="workspace-toolbar" @submit.prevent="addMember">
               <el-form-item label="用户 ID" required>
                 <el-input v-model="memberForm.userId" placeholder="精确 ShyID 用户 ID" style="width: 240px" />
               </el-form-item>

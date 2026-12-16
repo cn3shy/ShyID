@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import { adminApi } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import type { SettingItem } from '@/api/types'
@@ -59,8 +60,7 @@ onMounted(load)
 
 <template>
   <section v-loading="loading">
-    <h1 class="admin-page-title">设置</h1>
-    <p class="form-sub">值必须是合法 JSON；只有白名单内的键可以写入。</p>
+    <PageHeader title="设置" description="值必须是合法 JSON；只有白名单内的键可以写入。" />
 
     <el-form class="settings-grid" label-position="top" @submit.prevent="save">
       <el-form-item v-for="entry in knownKeys" :key="entry.key" :label="entry.label">
