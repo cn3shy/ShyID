@@ -1,0 +1,23 @@
+web/public/manifest.webmanifest
+  s_92102f9838ea82::t_7af016320f87c5 1-29
+web/public/favicon.svg
+  s_92102f9838ea82::t_7af016320f87c5 1-24
+web/index.html
+  s_92102f9838ea82::t_7af016320f87c5 9-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "349c626b5b3c7e441de49941feed211a4a41132f",
+  "prompts": {},
+  "sessions": {
+    "s_92102f9838ea82": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27d00-efed-7ff1-b5bc-b256c31d8170",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
