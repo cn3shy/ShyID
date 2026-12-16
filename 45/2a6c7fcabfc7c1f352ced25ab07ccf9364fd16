@@ -1,0 +1,48 @@
+server-java/src/main/java/com/shyid/auth/oidc/ShyIdTokenCustomizers.java
+  s_52c9735f4c51b6::t_7302b979c19a5a 1-109,112-129
+  s_52c9735f4c51b6::t_6fee28e30896a3 110-111
+server-java/src/test/java/com/shyid/auth/oidc/ShyIdTokenCustomizersTest.java
+  s_52c9735f4c51b6::t_30f5d60e7bb50b 1-105
+migrations/v6-public-client-refresh.sql
+  s_52c9735f4c51b6::t_3c6152031a440e 1-10
+server-java/src/main/java/com/shyid/auth/oidc/PublicClientRefreshAuthenticationConverter.java
+  s_52c9735f4c51b6::t_7302b979c19a5a 1-118
+server-java/src/main/java/com/shyid/auth/oidc/AuthorizationServerConfig.java
+  s_52c9735f4c51b6::t_7302b979c19a5a 36-37,39-45,71-78,83-109,145,149-160
+server-java/src/main/java/com/shyid/auth/oidc/PublicClientRefreshAuthenticationProvider.java
+  s_52c9735f4c51b6::t_7302b979c19a5a 1-69
+server-java/src/test/java/com/shyid/auth/oidc/PublicClientRefreshAuthenticationConverterTest.java
+  s_52c9735f4c51b6::t_30f5d60e7bb50b 1-170
+server-java/src/test/java/com/shyid/auth/oidc/PublicClientOAuthIntegrationTest.java
+  s_52c9735f4c51b6::t_361118cb525977 19-20,41,270-280
+  s_52c9735f4c51b6::t_19eb8a65e44062 339
+  s_52c9735f4c51b6::t_d6b77a8f6e5afd 13,27,31,34,63-64,76-82
+  s_52c9735f4c51b6::t_a3799905e65a7a 196
+  s_52c9735f4c51b6::t_e912063228bf0c 1-12,14-18,21-26,28-30,32-33,35-40,42-62,65-75,83-195,197-269,281-282,291,295-338,340-353
+  s_52c9735f4c51b6::t_8fc55a907980aa 292-294
+  s_52c9735f4c51b6::t_154c16cc087695 283-290
+README.md
+  s_52c9735f4c51b6::t_3c6152031a440e 15,80
+server-java/src/test/java/com/shyid/auth/oidc/PublicClientRefreshTokenGeneratorTest.java
+  s_52c9735f4c51b6::t_30f5d60e7bb50b 1-77
+server-java/src/test/java/com/shyid/auth/oidc/PublicClientRefreshAuthenticationProviderTest.java
+  s_52c9735f4c51b6::t_30f5d60e7bb50b 1-139
+server-java/src/main/java/com/shyid/auth/oidc/PublicClientRefreshTokenGenerator.java
+  s_52c9735f4c51b6::t_7302b979c19a5a 1-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "452a6c7fcabfc7c1f352ced25ab07ccf9364fd16",
+  "prompts": {},
+  "sessions": {
+    "s_52c9735f4c51b6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27e23-d42c-7ba2-977f-c027ff623f72",
+        "model": "group/self-dsf"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
