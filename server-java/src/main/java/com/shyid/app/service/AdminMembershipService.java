@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 
@@ -90,6 +91,8 @@ public class AdminMembershipService {
         membership.setUpdatedAt(Instant.now());
         membershipMapper.updateById(membership);
         if ("DISABLED".equals(membership.getStatus())) {
+            consentMapper.revokeRefreshTokensForUserApp(
+                    userId, appId, Timestamp.from(Instant.now()));
             consentMapper.deleteAuthorizations(userId, appId);
         }
         auditService.record(actorId, "app.member_updated", "APP_MEMBERSHIP",
@@ -102,6 +105,8 @@ public class AdminMembershipService {
     public void removeMember(String appId, String userId, String actorId) {
         requireApp(appId);
         AppMembership membership = requireMembership(appId, userId);
+        consentMapper.revokeRefreshTokensForUserApp(
+                userId, appId, Timestamp.from(Instant.now()));
         consentMapper.deleteAuthorizations(userId, appId);
         consentMapper.deleteConsents(userId, appId);
         membershipMapper.deleteById(membership.getId());

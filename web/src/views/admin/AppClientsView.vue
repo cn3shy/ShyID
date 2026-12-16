@@ -169,16 +169,16 @@ onMounted(async () => {
         <el-input v-model="form.clientName" maxlength="200" style="width: 170px" />
       </el-form-item>
       <el-form-item label="类型">
-        <el-select v-model="form.kind" style="width: 150px">
+        <el-select v-model="form.kind" style="width: 180px">
           <el-option label="WEB（BFF）" value="WEB" />
-          <el-option label="PUBLIC（SPA）" value="PUBLIC" />
+          <el-option label="PUBLIC（公开客户端）" value="PUBLIC" />
         </el-select>
       </el-form-item>
       <el-form-item label="回调地址">
         <el-input
           v-model="form.redirectUris"
-          placeholder="多个地址用逗号或换行分隔"
-          style="width: 240px"
+          placeholder="WEB 填完整 URL；本机可填 http://127.0.0.1/callback；多个用逗号分隔"
+          style="width: 360px"
         />
       </el-form-item>
       <el-form-item label="应用权限">

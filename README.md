@@ -12,6 +12,7 @@ ShyID 是一个独立部署的统一用户身份与 OIDC 登录系统。它只�
 - 应用身份范围：全部 ShyID 用户，或指定目标应用的活跃成员
 - 应用成员：只作为登录白名单，不再配置应用级身份
 - OAuth2 / OIDC 授权码 + PKCE、同意页、Refresh Token 轮换与重放检测
+- `PUBLIC` 公开客户端可用于桌面/本机客户端，支持系统浏览器回环登录和 Refresh Token
 - 受控 Scope 目录：`openid`、`profile:nickname`、`profile:avatar`、`email`
 - GitHub / 通用 OIDC 入站登录
 - 安全基线：HttpOnly 会话 Cookie、CSRF、CORS 白名单、CSP、HSTS、登录限流与审计
@@ -50,6 +51,9 @@ export SHYID_WEB_BASE_URL=https://app.example.com
 export SHYID_CORS_ALLOWED_ORIGINS=https://app.example.com
 export SHYID_COOKIE_SECURE=true
 export SHYID_ENCRYPTION_KEY=...
+# 生产环境应挂载至少 2048 位的 PKCS#8 RSA 私钥并保持稳定
+export SHYID_JWT_PRIVATE_KEY_PATH=/etc/shyid/jwt-private.pem
+export SHYID_JWT_KEY_ID=shyid-2026-01
 java -jar server-java/target/shyid-server-0.1.0-SNAPSHOT.jar
 ```
 
@@ -71,6 +75,9 @@ corepack pnpm --dir web build
 | Token | `/oauth2/token` |
 | JWKS | `/oauth2/jwks` |
 | UserInfo | `/userinfo` |
+| Revocation | `/oauth2/revoke` |
+
+`WEB` 客户端使用 `client_secret_basic`。`PUBLIC` 客户端不持有 secret，必须使用 `S256` PKCE，可通过 `http://127.0.0.1/callback` 这类回环地址让系统浏览器回调本机；请求时可以使用随机端口。
 
 Token/UserInfo 的通用身份信息：
 

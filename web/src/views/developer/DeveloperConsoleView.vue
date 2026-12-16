@@ -291,13 +291,17 @@ onMounted(async () => {
                 <el-input v-model="clientForm.clientName" style="width: 150px" />
               </el-form-item>
               <el-form-item label="类型">
-                <el-select v-model="clientForm.kind" style="width: 140px">
+                <el-select v-model="clientForm.kind" style="width: 180px">
                   <el-option label="WEB（BFF）" value="WEB" />
-                  <el-option label="PUBLIC（SPA）" value="PUBLIC" />
+                  <el-option label="PUBLIC（公开客户端）" value="PUBLIC" />
                 </el-select>
               </el-form-item>
               <el-form-item label="回调地址">
-                <el-input v-model="clientForm.redirectUris" style="width: 210px" placeholder="https://example.com/callback" />
+                <el-input
+                  v-model="clientForm.redirectUris"
+                  style="width: 260px"
+                  placeholder="https://... 或 http://127.0.0.1/callback"
+                />
               </el-form-item>
               <el-form-item label="应用权限">
                 <el-select

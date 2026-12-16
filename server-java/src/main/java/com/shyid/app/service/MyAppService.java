@@ -7,6 +7,8 @@ import com.shyid.common.audit.AuditService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,9 +35,11 @@ public class MyAppService {
 
     @Transactional
     public void revoke(String userId, String appId) {
+        int refreshTokens = userConsentMapper.revokeRefreshTokensForUserApp(
+                userId, appId, Timestamp.from(Instant.now()));
         int authorizations = userConsentMapper.deleteAuthorizations(userId, appId);
         int consents = userConsentMapper.deleteConsents(userId, appId);
-        if (authorizations > 0 || consents > 0) {
+        if (refreshTokens > 0 || authorizations > 0 || consents > 0) {
             auditService.record(userId, "app.consent_revoked", "APP", appId, null, null);
         }
     }

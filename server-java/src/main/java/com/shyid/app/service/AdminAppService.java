@@ -29,7 +29,10 @@ import org.springframework.security.oauth2.server.authorization.settings.TokenSe
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.security.SecureRandom;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -151,6 +154,7 @@ public class AdminAppService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "redirect_uri_required",
                     "WEB / PUBLIC 客户端至少需要一个回调地址");
         }
+        validateRedirectUris(kind, redirectUris);
         List<String> scopes = OAuthScopeCatalog.normalize(request.scopes());
 
         String clientId = nextClientId();
@@ -170,7 +174,8 @@ public class AdminAppService {
 
         if ("PUBLIC".equals(kind)) {
             builder.clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
-                    .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE);
+                    .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                    .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN);
         } else {
             builder.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                     .clientSecret(CLIENT_SECRET_ENCODER.encode(secret))
@@ -247,8 +252,68 @@ public class AdminAppService {
     }
 
     private void revokeClientAuthorizations(String clientId) {
+        userConsentMapper.revokeRefreshTokensByClientId(clientId, Timestamp.from(Instant.now()));
         userConsentMapper.deleteAuthorizationsByClientId(clientId);
         userConsentMapper.deleteConsentsByClientId(clientId);
+    }
+
+    private void validateRedirectUris(String kind, List<String> redirectUris) {
+        if (!"PUBLIC".equals(kind)) {
+            return;
+        }
+        for (String redirectUri : redirectUris) {
+            URI uri;
+            try {
+                uri = new URI(redirectUri);
+            } catch (URISyntaxException exception) {
+                throw invalidRedirectUri();
+            }
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            int port = uri.getPort();
+            if (uri.getRawFragment() != null || uri.getRawUserInfo() != null || host == null
+                    || port == 0 || port > 65535) {
+                throw invalidRedirectUri();
+            }
+            if ("https".equalsIgnoreCase(scheme)) {
+                continue;
+            }
+            if ("http".equalsIgnoreCase(scheme) && isLoopbackHost(host)) {
+                continue;
+            }
+            throw invalidRedirectUri();
+        }
+    }
+
+    private ApiException invalidRedirectUri() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "invalid_redirect_uri",
+                "PUBLIC 客户端只允许 HTTPS 或本机回环 HTTP 回调地址");
+    }
+
+    private boolean isLoopbackHost(String host) {
+        if ("localhost".equalsIgnoreCase(host)
+                || "::1".equals(host)
+                || "[::1]".equals(host)
+                || "0:0:0:0:0:0:0:1".equals(host)
+                || "[0:0:0:0:0:0:0:1]".equals(host)) {
+            return true;
+        }
+        String[] octets = host.split("\\.");
+        if (octets.length != 4) {
+            return false;
+        }
+        try {
+            for (int index = 0; index < octets.length; index++) {
+                int value = Integer.parseInt(octets[index]);
+                if (value < 0 || value > 255 || (index == 0 && value != 127)
+                        || (index == 3 && value == 0)) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (NumberFormatException exception) {
+            return false;
+        }
     }
 
     private RegisteredClient copyClientWithScopes(RegisteredClient client, List<String> scopes) {

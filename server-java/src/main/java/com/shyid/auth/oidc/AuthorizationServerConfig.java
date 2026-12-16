@@ -11,6 +11,8 @@ import com.shyid.auth.oidc.OidcClaimsService;
 import com.shyid.auth.oidc.IdentityScopeAuthorizationValidator;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.config.ShyIdProperties;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -37,13 +39,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
 import javax.sql.DataSource;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.interfaces.RSAPrivateKey;
-import java.security.interfaces.RSAPublicKey;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 
 /**
  * Minimal OAuth2 Authorization Server wiring for S1-M1-03. The register-client
@@ -53,6 +50,8 @@ import java.util.UUID;
 @Configuration
 @EnableWebSecurity
 public class AuthorizationServerConfig {
+
+    private static final Log LOGGER = LogFactory.getLog(AuthorizationServerConfig.class);
 
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -155,14 +154,14 @@ public class AuthorizationServerConfig {
     }
 
     @Bean
-    JWKSource<SecurityContext> jwkSource() throws Exception {
-        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-        generator.initialize(2048);
-        KeyPair keyPair = generator.generateKeyPair();
-        RSAKey rsaKey = new RSAKey.Builder((RSAPublicKey) keyPair.getPublic())
-                .privateKey((RSAPrivateKey) keyPair.getPrivate())
-                .keyID(UUID.randomUUID().toString())
-                .build();
+    JWKSource<SecurityContext> jwkSource(ShyIdProperties properties) throws Exception {
+        SigningKeyLoader.LoadedKey loaded = SigningKeyLoader.load(
+                properties.jwtPrivateKey(), properties.jwtPrivateKeyPath(), properties.jwtKeyId());
+        if (!loaded.persistent()) {
+            LOGGER.warn("未配置持久化 JWT 签名密钥，本次启动使用临时 RSA 密钥；"
+                    + "重启后旧 Token 将无法验签。请配置 SHYID_JWT_PRIVATE_KEY_PATH。");
+        }
+        RSAKey rsaKey = loaded.key();
         JWKSet jwkSet = new JWKSet(rsaKey);
         return (jwkSelector, context) -> jwkSelector.select(jwkSet);
     }
