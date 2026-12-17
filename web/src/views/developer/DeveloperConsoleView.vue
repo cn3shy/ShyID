@@ -24,12 +24,13 @@ const pendingCount = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 
-const appDialog = ref(false)
+const appDrawer = ref(false)
 const editingAppId = ref('')
 const appForm = reactive({
   id: '',
   name: '',
   description: '',
+  logoUrl: '',
   homepageUrl: '',
   openLogin: true,
 })
@@ -65,10 +66,11 @@ function openCreateApp() {
     id: '',
     name: '',
     description: '',
+    logoUrl: '',
     homepageUrl: '',
     openLogin: true,
   })
-  appDialog.value = true
+  appDrawer.value = true
 }
 
 function openEditApp(app: AdminApp) {
@@ -77,10 +79,11 @@ function openEditApp(app: AdminApp) {
     id: app.id,
     name: app.name,
     description: app.description ?? '',
+    logoUrl: app.logoUrl ?? '',
     homepageUrl: app.homepageUrl ?? '',
     openLogin: app.openLogin,
   })
-  appDialog.value = true
+  appDrawer.value = true
 }
 
 function openCreateClient() {
@@ -137,6 +140,7 @@ async function saveApp() {
   const payload = {
     name: appForm.name.trim(),
     description: appForm.description.trim() || null,
+    logoUrl: appForm.logoUrl.trim(),
     homepageUrl: appForm.homepageUrl.trim() || null,
     openLogin: appForm.openLogin,
   }
@@ -145,7 +149,7 @@ async function saveApp() {
       ? await developerApi.updateApp(editingAppId.value, payload)
       : await developerApi.createApp({ id: appForm.id.trim() || undefined, ...payload })
     selectedAppId.value = saved.id
-    appDialog.value = false
+    appDrawer.value = false
     ElMessage.success(editingAppId.value ? '应用已更新。' : '应用已创建。')
     await loadApps()
     await loadDetail()
@@ -253,6 +257,17 @@ watch(selectedAppId, () => {
   void loadDetail()
 })
 
+watch(
+  () => selectedApp.value?.openLogin,
+  (openLogin) => {
+    if (openLogin) {
+      activeTab.value = 'clients'
+      pendingCount.value = 0
+    }
+  },
+  { immediate: true },
+)
+
 onMounted(async () => {
   try {
     scopeCatalog.value = await scopesApi.list()
@@ -305,7 +320,7 @@ onMounted(async () => {
                 type="success"
                 :closable="false"
                 show-icon
-                title="所有状态正常的 ShyID 用户都可登录；被成员列表显式禁用的用户仍会被拦截。"
+                title="所有状态正常的 ShyID 用户都可直接登录。"
                 class="tab-alert"
               />
               <el-alert
@@ -363,7 +378,7 @@ onMounted(async () => {
               </el-table>
             </el-tab-pane>
 
-            <el-tab-pane label="应用成员" name="members">
+            <el-tab-pane v-if="!selectedApp.openLogin" label="应用成员" name="members">
               <p class="tab-description">
                 成员由用户主动申请、你审批后加入。你可以停用或移除已有成员，但不能搜索全部 ShyID 用户。
               </p>
@@ -403,7 +418,11 @@ onMounted(async () => {
               </el-table>
             </el-tab-pane>
 
-            <el-tab-pane :label="`待审批${pendingCount ? ` (${pendingCount})` : ''}`" name="requests">
+            <el-tab-pane
+              v-if="!selectedApp.openLogin"
+              :label="`待审批${pendingCount ? ` (${pendingCount})` : ''}`"
+              name="requests"
+            >
               <JoinRequestsPanel
                 ref="joinPanel"
                 mode="developer"
@@ -417,10 +436,10 @@ onMounted(async () => {
       </template>
     </AppWorkspaceShell>
 
-    <el-dialog
-      v-model="appDialog"
+    <el-drawer
+      v-model="appDrawer"
       :title="editingAppId ? '编辑应用' : '添加业务应用'"
-      width="560px"
+      size="600px"
     >
       <el-form label-width="130px">
         <el-form-item label="应用 ID">
@@ -431,6 +450,9 @@ onMounted(async () => {
         </el-form-item>
         <el-form-item label="简介">
           <el-input v-model="appForm.description" type="textarea" maxlength="512" />
+        </el-form-item>
+        <el-form-item label="应用 Logo URL">
+          <el-input v-model="appForm.logoUrl" placeholder="https://" maxlength="512" />
         </el-form-item>
         <el-form-item label="主页">
           <el-input v-model="appForm.homepageUrl" placeholder="https://" maxlength="512" />
@@ -443,17 +465,17 @@ onMounted(async () => {
           <p class="field-hint">
             {{
               appForm.openLogin
-                ? '所有状态正常的 ShyID 用户均可登录，成员被显式禁用时除外。'
+                ? '所有状态正常的 ShyID 用户均可登录。'
                 : '仅应用成员可登录；非成员会被引导主动申请加入。'
             }}
           </p>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="appDialog = false">取消</el-button>
+        <el-button @click="appDrawer = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="saveApp">保存</el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
 
     <el-dialog v-model="clientDialog" title="创建 OAuth 客户端" width="580px">
       <el-form label-width="110px">

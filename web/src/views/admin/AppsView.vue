@@ -34,12 +34,13 @@ const loading = ref(false)
 const ready = ref(false)
 let syncingQuery = false
 
-const appDialog = ref(false)
+const appDrawer = ref(false)
 const editingAppId = ref('')
 const appForm = reactive({
   id: '',
   name: '',
   description: '',
+  logoUrl: '',
   homepageUrl: '',
   status: 'ACTIVE' as 'ACTIVE' | 'DISABLED',
   openLogin: true,
@@ -57,7 +58,6 @@ const editScopes = ref<string[]>([])
 const saving = ref(false)
 
 const memberDialog = ref(false)
-const memberQuery = ref('')
 const memberResults = ref<AdminUser[]>([])
 const memberSearching = ref(false)
 const memberSaving = ref(false)
@@ -76,6 +76,14 @@ const selectedApp = computed(() => apps.value.find((app) => app.id === selectedA
 function readRouteTab(): AdminTab {
   const value = typeof route.query.tab === 'string' ? route.query.tab : ''
   return value === 'members' || value === 'requests' ? value : 'clients'
+}
+
+function visibleTab(tab: AdminTab): AdminTab {
+  return selectedApp.value?.openLogin && tab !== 'clients' ? 'clients' : tab
+}
+
+function normalizeActiveTab(): void {
+  activeTab.value = visibleTab(activeTab.value)
 }
 
 function splitValues(value: string): string[] {
@@ -101,6 +109,7 @@ function canOwnApp(user: AdminUser): boolean {
 }
 
 function syncQuery() {
+  normalizeActiveTab()
   if (!ready.value || !selectedAppId.value) return
   const routeAppId = typeof route.query.appId === 'string' ? route.query.appId : ''
   if (routeAppId === selectedAppId.value && route.query.tab === activeTab.value) return
@@ -122,11 +131,12 @@ function openCreateApp() {
     id: '',
     name: '',
     description: '',
+    logoUrl: '',
     homepageUrl: '',
     status: 'ACTIVE',
     openLogin: true,
   })
-  appDialog.value = true
+  appDrawer.value = true
 }
 
 function openEditApp(app: AdminApp) {
@@ -135,11 +145,12 @@ function openEditApp(app: AdminApp) {
     id: app.id,
     name: app.name,
     description: app.description ?? '',
+    logoUrl: app.logoUrl ?? '',
     homepageUrl: app.homepageUrl ?? '',
     status: app.status,
     openLogin: app.openLogin,
   })
-  appDialog.value = true
+  appDrawer.value = true
 }
 
 async function loadApps() {
@@ -186,6 +197,7 @@ async function saveApp() {
   const common = {
     name: appForm.name.trim(),
     description: appForm.description.trim() || null,
+    logoUrl: appForm.logoUrl.trim(),
     homepageUrl: appForm.homepageUrl.trim() || null,
     openLogin: appForm.openLogin,
   }
@@ -194,7 +206,7 @@ async function saveApp() {
       ? await adminApi.updateApp(editingAppId.value, { ...common, status: appForm.status })
       : await adminApi.createApp({ id: appForm.id.trim() || undefined, ...common })
     selectedAppId.value = saved.id
-    appDialog.value = false
+    appDrawer.value = false
     ElMessage.success(editingAppId.value ? '应用已更新。' : '应用已创建。')
     await loadApps()
     await loadDetail()
@@ -293,7 +305,7 @@ async function toggleClient(client: AdminClient) {
   }
 }
 
-async function searchMemberUsers(query = memberQuery.value) {
+async function searchMemberUsers(query = '') {
   memberSearching.value = true
   try {
     const result = await adminApi.users(query.trim(), 1, 30)
@@ -307,7 +319,6 @@ async function searchMemberUsers(query = memberQuery.value) {
 
 function openMemberDialog() {
   memberForm.userId = ''
-  memberQuery.value = ''
   memberResults.value = []
   memberDialog.value = true
   void searchMemberUsers('')
@@ -425,6 +436,16 @@ watch(selectedAppId, () => {
   void loadDetail()
 })
 
+watch(
+  () => selectedApp.value?.openLogin,
+  (openLogin) => {
+    if (!openLogin) return
+    pendingCount.value = 0
+    normalizeActiveTab()
+    syncQuery()
+  },
+)
+
 watch(activeTab, syncQuery)
 
 watch(
@@ -435,9 +456,13 @@ watch(
     if (appId && apps.value.some((app) => app.id === appId) && appId !== selectedAppId.value) {
       selectedAppId.value = appId
     }
-    const tab = tabValue === 'members' || tabValue === 'requests' ? tabValue : 'clients'
+    const requestedTab = tabValue === 'members' || tabValue === 'requests' ? tabValue : 'clients'
+    const tab = visibleTab(requestedTab)
     if (tab !== activeTab.value) {
       activeTab.value = tab
+    }
+    if (tab !== requestedTab) {
+      syncQuery()
     }
   },
 )
@@ -450,6 +475,7 @@ onMounted(async () => {
     selectedAppId.value = apps.value.find((app) => app.id === requestedAppId)?.id
       ?? apps.value[0]?.id
       ?? ''
+    normalizeActiveTab()
     ready.value = true
     syncQuery()
     await loadDetail()
@@ -559,14 +585,10 @@ onMounted(async () => {
               </el-table>
             </el-tab-pane>
 
-            <el-tab-pane label="应用成员" name="members">
+            <el-tab-pane v-if="!selectedApp.openLogin" label="应用成员" name="members">
               <div class="tab-toolbar">
                 <p class="tab-description">
-                  {{
-                    selectedApp.openLogin
-                      ? '所有 ShyID 用户都可登录；成员列表用于显式禁封或保留记录。'
-                      : '仅允许状态正常的成员登录；也可以由用户主动申请后审批加入。'
-                  }}
+                  仅允许状态正常的成员登录；也可以由用户主动申请后审批加入。
                 </p>
                 <el-button type="primary" size="small" @click="openMemberDialog">
                   添加成员
@@ -608,7 +630,11 @@ onMounted(async () => {
               </el-table>
             </el-tab-pane>
 
-            <el-tab-pane :label="`待审批${pendingCount ? ` (${pendingCount})` : ''}`" name="requests">
+            <el-tab-pane
+              v-if="!selectedApp.openLogin"
+              :label="`待审批${pendingCount ? ` (${pendingCount})` : ''}`"
+              name="requests"
+            >
               <JoinRequestsPanel
                 ref="joinPanel"
                 mode="admin"
@@ -622,10 +648,10 @@ onMounted(async () => {
       </template>
     </AppWorkspaceShell>
 
-    <el-dialog
-      v-model="appDialog"
+    <el-drawer
+      v-model="appDrawer"
       :title="editingAppId ? '编辑应用' : '新建应用'"
-      width="560px"
+      size="600px"
     >
       <el-form label-width="130px">
         <el-form-item label="应用 ID">
@@ -633,6 +659,13 @@ onMounted(async () => {
         </el-form-item>
         <el-form-item label="名称" required>
           <el-input v-model="appForm.name" maxlength="64" />
+        </el-form-item>
+        <el-form-item label="应用 Logo URL">
+          <el-input
+            v-model="appForm.logoUrl"
+            placeholder="https://"
+            maxlength="512"
+          />
         </el-form-item>
         <el-form-item label="简介">
           <el-input v-model="appForm.description" type="textarea" maxlength="512" />
@@ -661,10 +694,10 @@ onMounted(async () => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="appDialog = false">取消</el-button>
+        <el-button @click="appDrawer = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="saveApp">保存</el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
 
     <el-dialog v-model="clientDialog" title="创建 OAuth 客户端" width="580px">
       <el-form label-width="110px">
@@ -739,22 +772,16 @@ onMounted(async () => {
 
     <el-dialog v-model="memberDialog" title="添加应用成员" width="520px">
       <el-form label-position="top">
-        <el-form-item label="搜索 Shy友">
-          <el-input
-            v-model="memberQuery"
-            clearable
-            placeholder="用户名 / 显示名 / 邮箱"
-            @keydown.enter.prevent="searchMemberUsers()"
-          />
-        </el-form-item>
         <el-form-item label="用户">
           <el-select
             v-model="memberForm.userId"
             filterable
+            remote
             remote-show-suffix
             :remote-method="searchMemberUsers"
             :loading="memberSearching"
-            placeholder="搜索后选择"
+            clearable
+            placeholder="输入用户名 / 显示名 / 邮箱搜索"
             style="width: 100%"
           >
             <el-option

@@ -24,12 +24,25 @@ const editForm = reactive({
   displayName: '',
   email: '',
   bio: '',
+  role: 'USER' as Role,
 })
 
 const roleOptions = computed<Role[]>(() =>
   auth.user?.role === 'OWNER'
     ? ['USER', 'DEVELOPER', 'ADMIN']
     : ['USER', 'DEVELOPER'],
+)
+const editRoleOptions = computed<Role[]>(() => {
+  const currentRole = editing.value?.role
+  if (currentRole && !roleOptions.value.includes(currentRole)) {
+    return [currentRole, ...roleOptions.value]
+  }
+  return roleOptions.value
+})
+const roleEditable = computed(() =>
+  !!editing.value
+  && editing.value.role !== 'OWNER'
+  && !(editing.value.role === 'ADMIN' && auth.user?.role !== 'OWNER'),
 )
 
 function formatDate(value: string | null): string {
@@ -58,6 +71,7 @@ function openEdit(user: AdminUser): void {
   editForm.displayName = user.displayName
   editForm.email = user.email ?? ''
   editForm.bio = user.bio ?? ''
+  editForm.role = user.role
 }
 
 function closeEdit(): void {
@@ -83,6 +97,9 @@ async function saveEdit(): Promise<void> {
       displayName: editForm.displayName,
       email: editForm.email || null,
       bio: editForm.bio || null,
+      ...(roleEditable.value && editForm.role !== editing.value.role
+        ? { role: editForm.role }
+        : {}),
     })
     if (selectedFile.value) {
       await adminApi.uploadUserAvatar(userId, selectedFile.value)
@@ -133,17 +150,6 @@ async function resetPassword(user: AdminUser) {
   }
 }
 
-async function changeRole(user: AdminUser, role: Role) {
-  try {
-    await adminApi.updateUser(user.id, { role })
-    ElMessage.success(`「${user.username}」已调整为 ${role}`)
-    await load()
-  } catch (err) {
-    ElMessage.error(err instanceof ApiError ? err.message : '调整角色失败。')
-    await load()
-  }
-}
-
 function search() {
   page.value = 1
   void load()
@@ -189,18 +195,6 @@ onMounted(load)
         </el-table-column>
         <el-table-column prop="displayName" label="显示名" min-width="120" />
         <el-table-column prop="email" label="邮箱" min-width="180" />
-        <el-table-column label="全局角色" width="120">
-          <template #default="{ row }">
-            <el-select
-              :model-value="row.role"
-              size="small"
-              :disabled="row.role === 'OWNER' || (row.role === 'ADMIN' && auth.user?.role !== 'OWNER')"
-              @change="(role: Role) => changeRole(row as AdminUser, role)"
-            >
-              <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
-            </el-select>
-          </template>
-        </el-table-column>
         <el-table-column label="状态" width="95">
           <template #default="{ row }">
             <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
@@ -211,18 +205,20 @@ onMounted(load)
         <el-table-column label="最近登录" width="150">
           <template #default="{ row }">{{ formatDate(row.lastLoginAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="190" fixed="right">
+        <el-table-column label="操作" width="270" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" @click="openEdit(row as AdminUser)">编辑资料</el-button>
-            <el-button size="small" @click="resetPassword(row as AdminUser)">重置密码</el-button>
-            <el-button
-              size="small"
-              :type="row.status === 'ACTIVE' ? 'warning' : 'success'"
-              :disabled="row.role === 'OWNER'"
-              @click="toggleStatus(row as AdminUser)"
-            >
-              {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
-            </el-button>
+            <div class="row-actions">
+              <el-button size="small" @click="openEdit(row as AdminUser)">编辑资料</el-button>
+              <el-button size="small" @click="resetPassword(row as AdminUser)">重置密码</el-button>
+              <el-button
+                size="small"
+                :type="row.status === 'ACTIVE' ? 'warning' : 'success'"
+                :disabled="row.role === 'OWNER'"
+                @click="toggleStatus(row as AdminUser)"
+              >
+                {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -231,7 +227,7 @@ onMounted(load)
     <el-drawer
       :model-value="!!editing"
       :title="editing ? `编辑 ${editing.displayName}` : '编辑资料'"
-      size="440px"
+      size="600px"
       @update:model-value="closeEdit"
     >
       <el-form v-if="editing" label-position="top" @submit.prevent="saveEdit">
@@ -262,6 +258,17 @@ onMounted(load)
         <el-form-item label="简介">
           <el-input v-model="editForm.bio" type="textarea" :rows="3" maxlength="280" />
         </el-form-item>
+        <el-form-item label="全局角色">
+          <el-select v-model="editForm.role" :disabled="!roleEditable" style="width: 100%">
+            <el-option v-for="role in editRoleOptions" :key="role" :label="role" :value="role" />
+          </el-select>
+          <p v-if="editing.role === 'OWNER'" class="field-hint">
+            OWNER 身份受保护，不能在此调整。
+          </p>
+          <p v-else-if="!roleEditable" class="field-hint">
+            只有 OWNER 可以调整 ADMIN 身份。
+          </p>
+        </el-form-item>
 
         <div class="drawer-actions">
           <el-button @click="closeEdit">取消</el-button>
@@ -273,6 +280,14 @@ onMounted(load)
 </template>
 
 <style scoped>
+.row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+.row-actions :deep(.el-button + .el-button) { margin-left: 0; }
 .user-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cell-avatar,
 .edit-avatar {
@@ -296,6 +311,7 @@ onMounted(load)
   border: 1px solid var(--color-line); border-radius: 12px;
 }
 .file-name { margin: 5px 0 0; font-size: 12px; color: var(--color-silt); }
+.field-hint { width: 100%; margin: 6px 0 0; color: var(--color-silt); font-size: 12px; line-height: 1.5; }
 .hidden-file { display: none; }
 .drawer-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 </style>
