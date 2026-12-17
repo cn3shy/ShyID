@@ -1,0 +1,24 @@
+web/src/views/admin/UsersView.vue
+  s_9394b4c0f72a20::t_757bae9bd4483b 27,35-46,74,100-102,208,210-221,230,261-271,283-290,314
+web/src/views/admin/AppsView.vue
+  s_9394b4c0f72a20::t_f498872318b7b8 588,591,633-637,651-652,654,663-669,697,700,779,783-784
+  s_9394b4c0f72a20::t_0d45db30cb816b 37,43,81-88,112,134,139,148,153,200,209,308,439-448,459-460,464-466,478
+web/src/views/developer/DeveloperConsoleView.vue
+  s_9394b4c0f72a20::t_49abf2f96ff39a 27,33,69,73,82,86,143,152,260-270,323,381,421-425,439-440,442,454-456,468,475,478
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4ebe7aacc6d66809a6aeb4f9ff1d70d3e40dd305",
+  "prompts": {},
+  "sessions": {
+    "s_9394b4c0f72a20": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28306-f9ec-7862-ae93-f1a2e2d2a74a",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
