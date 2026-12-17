@@ -117,9 +117,11 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     ip_hash VARCHAR(64) NULL,
     created_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
+    KEY idx_audit_created (created_at, id),
     KEY idx_audit_actor_created (actor_user_id, created_at),
     KEY idx_audit_action_created (action, created_at),
-    KEY idx_audit_target (target_type, target_id)
+    KEY idx_audit_target (target_type, target_id),
+    KEY idx_audit_target_created (target_type, target_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS rate_limit_counters (
@@ -284,4 +286,24 @@ CREATE TABLE IF NOT EXISTS app_memberships (
     CONSTRAINT fk_memberships_app FOREIGN KEY (app_id) REFERENCES apps (id),
     CONSTRAINT fk_memberships_user FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT ck_memberships_status CHECK (status IN ('ACTIVE', 'DISABLED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS app_join_requests (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    app_id VARCHAR(32) NOT NULL,
+    user_id CHAR(36) NOT NULL,
+    note VARCHAR(280) NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+    reviewed_by CHAR(36) NULL,
+    reviewed_at DATETIME(6) NULL,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_join_requests_app_user (app_id, user_id),
+    KEY idx_join_requests_app_status_created (app_id, status, created_at),
+    KEY idx_join_requests_user_status (user_id, status),
+    CONSTRAINT fk_join_requests_app FOREIGN KEY (app_id) REFERENCES apps (id),
+    CONSTRAINT fk_join_requests_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_join_requests_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (id),
+    CONSTRAINT ck_join_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

@@ -1,11 +1,12 @@
 package com.shyid.app.controller;
 
 import com.shyid.app.dto.AppResponse;
+import com.shyid.app.dto.AppJoinRequestResponse;
 import com.shyid.app.dto.ClientResponse;
 import com.shyid.app.dto.CreateAppRequest;
 import com.shyid.app.dto.CreateClientRequest;
-import com.shyid.app.dto.CreateMembershipRequest;
 import com.shyid.app.dto.MembershipResponse;
+import com.shyid.app.dto.ReviewJoinRequestRequest;
 import com.shyid.app.dto.UpdateAppRequest;
 import com.shyid.app.dto.UpdateClientRequest;
 import com.shyid.app.dto.UpdateMembershipRequest;
@@ -91,15 +92,6 @@ public class DeveloperAppController {
         return service.listMembers(appId, principal.getUsername());
     }
 
-    @PostMapping("/{appId}/members")
-    public ResponseEntity<MembershipResponse> addMember(
-            @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
-            @PathVariable String appId,
-            @Valid @RequestBody CreateMembershipRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.addMember(appId, request, principal.getUsername(), isOwner(principal)));
-    }
-
     @PatchMapping("/{appId}/members/{userId}")
     public MembershipResponse updateMember(
             @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
@@ -117,6 +109,24 @@ public class DeveloperAppController {
         service.removeMember(appId, userId, principal.getUsername());
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/{appId}/join-requests")
+    public List<AppJoinRequestResponse> joinRequests(
+            @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
+            @PathVariable String appId) {
+        return service.listJoinRequests(appId, principal.getUsername());
+    }
+
+    @PatchMapping("/{appId}/join-requests/{requestId}")
+    public AppJoinRequestResponse reviewJoinRequest(
+            @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
+            @PathVariable String appId,
+            @PathVariable long requestId,
+            @Valid @RequestBody ReviewJoinRequestRequest request) {
+        return service.reviewJoinRequest(appId, requestId, request.decision(),
+                principal.getUsername());
+    }
+
     private boolean isOwner(org.springframework.security.core.userdetails.User principal) {
         return principal.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_OWNER".equals(authority.getAuthority()));

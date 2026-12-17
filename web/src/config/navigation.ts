@@ -25,18 +25,18 @@ const identityGroup: WorkspaceNavGroup = {
 const developerGroup: WorkspaceNavGroup = {
   id: 'developer',
   label: '开发',
-  items: [{ path: '/developer/apps', label: '我的应用' }],
+  items: [
+    { path: '/developer/apps', label: '我的应用' },
+    { path: '/developer/guide', label: '接入指南' },
+  ],
 }
 
 const adminGroup: WorkspaceNavGroup = {
   id: 'admin',
   label: '管理',
   items: [
-    { path: '/admin/dashboard', label: '概览' },
     { path: '/admin/users', label: '用户' },
     { path: '/admin/apps', label: '应用' },
-    { path: '/admin/members', label: '成员' },
-    { path: '/admin/clients', label: '客户端' },
     { path: '/admin/invites', label: '邀请码' },
     { path: '/admin/audit', label: '审计' },
     { path: '/admin/settings', label: '设置' },
@@ -55,7 +55,7 @@ export function workspaceNavigation(isAdmin: boolean, role?: Role): WorkspaceNav
 
 export function workspaceHome(isAdmin: boolean, role?: Role): string {
   if (isAdmin) {
-    return '/admin/dashboard'
+    return '/admin/apps'
   }
   if (role === 'DEVELOPER') {
     return '/developer/apps'

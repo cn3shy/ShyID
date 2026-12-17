@@ -130,7 +130,7 @@ public class AuthorizationServerConfig {
                                                 .append("&state=").append(encode(request.getParameter("state")))
                                                 .append("&scope=").append(encode(scopes))
                                                 .append("&auth_error=").append(encode(
-                                                        authError.getError().getDescription()));
+                                                        authError.getError().getErrorCode()));
                                         response.sendRedirect(target.toString());
                                         return;
                                     }

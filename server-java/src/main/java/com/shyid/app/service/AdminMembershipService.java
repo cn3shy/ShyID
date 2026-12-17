@@ -31,17 +31,20 @@ public class AdminMembershipService {
     private final UserMapper userMapper;
     private final UserConsentMapper consentMapper;
     private final AuditService auditService;
+    private final AppJoinRequestService joinRequestService;
 
     public AdminMembershipService(AppMembershipMapper membershipMapper,
                                   AppMapper appMapper,
                                   UserMapper userMapper,
                                   UserConsentMapper consentMapper,
-                                  AuditService auditService) {
+                                  AuditService auditService,
+                                  AppJoinRequestService joinRequestService) {
         this.membershipMapper = membershipMapper;
         this.appMapper = appMapper;
         this.userMapper = userMapper;
         this.consentMapper = consentMapper;
         this.auditService = auditService;
+        this.joinRequestService = joinRequestService;
     }
 
     public List<MembershipResponse> listMembers(String appId) {
@@ -75,6 +78,7 @@ public class AdminMembershipService {
         auditService.record(actorId, "app.member_added", "APP_MEMBERSHIP",
                 appId + ":" + user.getId(),
                 new MemberAuditDetail(membership.getStatus()), null);
+        joinRequestService.resolveOnManualMembership(appId, user.getId(), actorId);
         return new MembershipResponse(membership.getId(), appId, user.getId(),
                 user.getUsername(), membership.getStatus(), membership.getCreatedAt());
     }
@@ -94,6 +98,9 @@ public class AdminMembershipService {
             consentMapper.revokeRefreshTokensForUserApp(
                     userId, appId, Timestamp.from(Instant.now()));
             consentMapper.deleteAuthorizations(userId, appId);
+            joinRequestService.cancelForDisabledMembership(appId, userId, actorId);
+        } else {
+            joinRequestService.resolveOnManualMembership(appId, userId, actorId);
         }
         auditService.record(actorId, "app.member_updated", "APP_MEMBERSHIP",
                 appId + ":" + userId,

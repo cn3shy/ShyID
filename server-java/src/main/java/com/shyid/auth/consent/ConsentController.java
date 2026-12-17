@@ -1,26 +1,27 @@
 package com.shyid.auth.consent;
 
-import com.shyid.app.mapper.AppClientMapper;
-import com.shyid.app.mapper.AppMapper;
-import com.shyid.app.model.App;
-import com.shyid.app.service.IdentityScopeService;
+import com.shyid.app.service.AppJoinRequestService;
+import com.shyid.common.error.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import com.shyid.common.config.SecurityConfig;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,6 +35,8 @@ public class ConsentController {
 
     private static final String CONSENT_SCRIPT_HASH =
             "'sha256-zByWMa03mldexODQHWoRbPuv7w7Y6Yj9w6201-vu41g'";
+    private static final DateTimeFormatter JOIN_REQUEST_TIME =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
     private static final Map<String, String> SCOPE_LABELS = Map.ofEntries(
             Map.entry("openid", "使用 ShyID 登录"),
@@ -43,20 +46,14 @@ public class ConsentController {
     );
 
     private final RegisteredClientRepository registeredClientRepository;
-    private final AppClientMapper appClientMapper;
-    private final AppMapper appMapper;
-    private final IdentityScopeService identityScopeService;
+    private final ConsentPageService consentPageService;
     private final CsrfTokenRepository csrfTokenRepository;
 
     public ConsentController(RegisteredClientRepository registeredClientRepository,
-                             AppClientMapper appClientMapper,
-                             AppMapper appMapper,
-                             IdentityScopeService identityScopeService,
+                             ConsentPageService consentPageService,
                              CsrfTokenRepository csrfTokenRepository) {
         this.registeredClientRepository = registeredClientRepository;
-        this.appClientMapper = appClientMapper;
-        this.appMapper = appMapper;
-        this.identityScopeService = identityScopeService;
+        this.consentPageService = consentPageService;
         this.csrfTokenRepository = csrfTokenRepository;
     }
 
@@ -65,9 +62,11 @@ public class ConsentController {
                           @RequestParam(value = "state", required = false) String state,
                           @RequestParam(value = "scope", required = false) String scope,
                           @RequestParam(value = "auth_error", required = false) String authError,
+                          @RequestParam(value = "join_error", required = false) String joinError,
                           HttpServletRequest request,
                           HttpServletResponse response,
-                          Model model) {
+                          Model model,
+                          Authentication authentication) {
         RegisteredClient client = registeredClientRepository.findByClientId(clientId);
         if (client == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown client");
@@ -81,13 +80,22 @@ public class ConsentController {
                         "openid".equals(code)))
                 .toList();
 
-        App app = appClientMapper.findByClientId(clientId) == null
-                ? null : appMapper.selectById(appClientMapper.findByClientId(clientId).appId);
+        ConsentPageService.AppInfo app = consentPageService.findApp(clientId);
+        AppJoinRequestService.JoinState joinState = null;
+        boolean accessDenied = false;
+        if ("identity_not_in_scope".equals(authError)
+                && app != null
+                && authentication != null
+                && authentication.isAuthenticated()) {
+            joinState = consentPageService.joinState(clientId, authentication.getName());
+            accessDenied = joinState.kind() != AppJoinRequestService.JoinAccessKind.ALREADY_MEMBER
+                    && joinState.kind() != AppJoinRequestService.JoinAccessKind.OPEN_LOGIN;
+        }
 
         CsrfToken csrfToken = csrfToken(request, response);
-        model.addAttribute("appName", app == null ? client.getClientName() : app.name);
-        model.addAttribute("appLogoUrl", app == null ? null : app.logoUrl);
-        model.addAttribute("appDescription", app == null ? null : app.description);
+        model.addAttribute("appName", app == null ? client.getClientName() : app.name());
+        model.addAttribute("appLogoUrl", app == null ? null : app.logoUrl());
+        model.addAttribute("appDescription", app == null ? null : app.description());
         model.addAttribute("scopes", scopeViews);
         model.addAttribute("hasProfile", requested.contains("profile:nickname")
                 || requested.contains("profile:avatar"));
@@ -96,11 +104,43 @@ public class ConsentController {
         model.addAttribute("state", state == null ? "" : state);
         model.addAttribute("scopes", scopeViews);
         model.addAttribute("scopeValue", String.join(" ", requested));
-        model.addAttribute("devChoice", canChooseRole(app));
+        model.addAttribute("devChoice", !accessDenied && app != null
+                && authentication != null && authentication.isAuthenticated()
+                && consentPageService.canChooseRole(clientId, authentication.getName()));
         model.addAttribute("csrfToken", csrfToken.getToken());
         model.addAttribute("csrfParameterName", csrfToken.getParameterName());
-        model.addAttribute("authError", authError == null || authError.isBlank() ? null : authError);
+        model.addAttribute("accessDenied", accessDenied);
+        model.addAttribute("joinCanApply", joinState != null
+                && joinState.kind() == AppJoinRequestService.JoinAccessKind.AVAILABLE);
+        model.addAttribute("joinPending", joinState != null
+                && joinState.kind() == AppJoinRequestService.JoinAccessKind.PENDING);
+        model.addAttribute("joinCooldown", joinState != null
+                && joinState.kind() == AppJoinRequestService.JoinAccessKind.COOLDOWN);
+        model.addAttribute("joinDisabled", joinState != null
+                && joinState.kind() == AppJoinRequestService.JoinAccessKind.DISABLED_MEMBER);
+        model.addAttribute("joinRetryAt", joinState != null && joinState.retryAt() != null
+                ? JOIN_REQUEST_TIME.format(joinState.retryAt()) : null);
+        model.addAttribute("joinError", joinErrorMessage(joinError));
         return "oauth2/consent";
+    }
+
+    @PostMapping("/oauth2/consent/join-request")
+    public String submitJoinRequest(
+            @RequestParam("client_id") String clientId,
+            @RequestParam(value = "state", required = false) String state,
+            @RequestParam(value = "scope", required = false) String scope,
+            @RequestParam(value = "note", required = false) String note,
+            Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        try {
+            consentPageService.submitJoinRequest(clientId, authentication.getName(), note);
+        } catch (ApiException exception) {
+            return consentRedirect(clientId, state, scope,
+                    "join_error", safeJoinError(exception.getCode()));
+        }
+        return consentRedirect(clientId, state, scope, null, null);
     }
 
     private void applyConsentCsp(HttpServletResponse response, RegisteredClient client) {
@@ -205,16 +245,45 @@ public class ConsentController {
         }
     }
 
-    /** 归属应用的全局 Developer 可以在授权页选择本次登录身份。 */
-    private boolean canChooseRole(App app) {
-        if (app == null) {
-            return false;
+    private String consentRedirect(String clientId, String state, String scope,
+                                   String resultKey, String resultValue) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/oauth2/consent")
+                .queryParam("client_id", clientId)
+                .queryParam("state", state == null ? "" : state)
+                .queryParam("scope", scope == null ? "" : scope)
+                .queryParam("auth_error", "identity_not_in_scope");
+        if (resultKey != null) {
+            builder.queryParam(resultKey, resultValue);
         }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return false;
+        return "redirect:" + builder.encode().build().toUriString();
+    }
+
+    private static String safeJoinError(String code) {
+        return Set.of(
+                "join_not_required",
+                "membership_disabled",
+                "already_member",
+                "join_request_pending",
+                "join_request_cooldown",
+                "join_request_rate_limited",
+                "join_note_too_long"
+        ).contains(code) ? code : "join_request_failed";
+    }
+
+    private static String joinErrorMessage(String code) {
+        if (code == null || code.isBlank()) {
+            return null;
         }
-        return identityScopeService.canChooseRole(app, authentication.getName());
+        return switch (safeJoinError(code)) {
+            case "join_not_required" -> "该应用已允许所有 ShyID 用户登录，无需申请。";
+            case "membership_disabled" -> "该账号已被此应用禁用，请联系应用管理者重新启用。";
+            case "already_member" -> "你已经可以登录这个应用。";
+            case "join_request_pending" -> "申请正在等待审批，请勿重复提交。";
+            case "join_request_cooldown" -> "申请未通过，请等待冷却时间结束后再试。";
+            case "join_request_rate_limited" -> "提交次数过多，请稍后再试。";
+            case "join_note_too_long" -> "申请说明不能超过 280 字。";
+            default -> "申请提交失败，请稍后再试。";
+        };
     }
 
     private Set<String> resolveScopes(RegisteredClient client, String scope) {

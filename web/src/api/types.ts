@@ -1,4 +1,5 @@
 export type Role = 'OWNER' | 'ADMIN' | 'DEVELOPER' | 'USER'
+export type RegistrationMode = 'OPEN' | 'INVITE_ONLY' | 'CLOSED'
 
 export interface Me {
   id: string
@@ -70,12 +71,6 @@ export interface PageResponse<T> {
   pageSize: number
 }
 
-export interface DashboardStats {
-  users: number
-  apps: number
-  clients: number
-}
-
 export interface AdminUser {
   id: string
   username: string
@@ -130,6 +125,19 @@ export interface AdminMember {
   createdAt: string
 }
 
+export interface AppJoinRequest {
+  id: number
+  appId: string
+  userId: string
+  username: string
+  displayName: string
+  avatarUrl: string | null
+  note: string | null
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+  createdAt: string
+  reviewedAt: string | null
+}
+
 export interface AdminInvite {
   codeHash: string
   maxUses: number
@@ -149,11 +157,23 @@ export interface CreatedInvite {
 export interface AuditItem {
   id: number
   actorUserId: string | null
+  actorUsername: string | null
+  actorDisplayName: string | null
   action: string
   targetType: string | null
   targetId: string | null
+  detail: string | null
   ipHash: string | null
   createdAt: string
+}
+
+export interface AuditQuery {
+  query?: string
+  targetType?: string
+  from?: string
+  to?: string
+  page?: number
+  pageSize?: number
 }
 
 export interface SettingItem {

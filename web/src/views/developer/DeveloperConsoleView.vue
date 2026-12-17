@@ -2,6 +2,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '@/components/PageHeader.vue'
+import AppWorkspaceShell from '@/components/apps/AppWorkspaceShell.vue'
+import JoinRequestsPanel from '@/components/apps/JoinRequestsPanel.vue'
 import { developerApi } from '@/api/developer'
 import { scopesApi } from '@/api/scopes'
 import { ApiError } from '@/api/http'
@@ -11,13 +13,17 @@ import type {
   AdminMember,
   OAuthScopeDefinition,
 } from '@/api/types'
+
 const apps = ref<AdminApp[]>([])
 const clients = ref<AdminClient[]>([])
 const members = ref<AdminMember[]>([])
 const scopeCatalog = ref<OAuthScopeDefinition[]>([])
 const selectedAppId = ref('')
+const activeTab = ref<'clients' | 'members' | 'requests'>('clients')
+const pendingCount = ref(0)
 const loading = ref(false)
 const saving = ref(false)
+
 const appDialog = ref(false)
 const editingAppId = ref('')
 const appForm = reactive({
@@ -25,7 +31,10 @@ const appForm = reactive({
   name: '',
   description: '',
   homepageUrl: '',
+  openLogin: true,
 })
+
+const clientDialog = ref(false)
 const clientForm = reactive({
   clientName: '',
   kind: 'WEB' as 'WEB' | 'PUBLIC',
@@ -34,15 +43,20 @@ const clientForm = reactive({
 })
 const editingClient = ref<AdminClient | null>(null)
 const editScopes = ref<string[]>([])
-const memberForm = reactive({ userId: '' })
+const joinPanel = ref<InstanceType<typeof JoinRequestsPanel> | null>(null)
 
 const selectedApp = computed(() => apps.value.find((app) => app.id === selectedAppId.value))
+
 function splitValues(value: string): string[] {
   return value.split(/[\s,，\n]+/).map((item) => item.trim()).filter(Boolean)
 }
 
 function scopeDisabled(scope: OAuthScopeDefinition): boolean {
   return scope.required
+}
+
+function loginRuleLabel(openLogin: boolean): string {
+  return openLogin ? '所有 ShyID' : '成员授权制'
 }
 
 function openCreateApp() {
@@ -52,6 +66,7 @@ function openCreateApp() {
     name: '',
     description: '',
     homepageUrl: '',
+    openLogin: true,
   })
   appDialog.value = true
 }
@@ -63,8 +78,19 @@ function openEditApp(app: AdminApp) {
     name: app.name,
     description: app.description ?? '',
     homepageUrl: app.homepageUrl ?? '',
+    openLogin: app.openLogin,
   })
   appDialog.value = true
+}
+
+function openCreateClient() {
+  Object.assign(clientForm, {
+    clientName: '',
+    kind: 'WEB',
+    redirectUris: '',
+    scopes: ['openid', 'profile:nickname', 'profile:avatar'],
+  })
+  clientDialog.value = true
 }
 
 async function loadApps() {
@@ -74,10 +100,19 @@ async function loadApps() {
   }
 }
 
+async function loadMembers() {
+  if (!selectedAppId.value) {
+    members.value = []
+    return
+  }
+  members.value = await developerApi.members(selectedAppId.value)
+}
+
 async function loadDetail() {
   if (!selectedAppId.value) {
     clients.value = []
     members.value = []
+    pendingCount.value = 0
     return
   }
   loading.value = true
@@ -103,6 +138,7 @@ async function saveApp() {
     name: appForm.name.trim(),
     description: appForm.description.trim() || null,
     homepageUrl: appForm.homepageUrl.trim() || null,
+    openLogin: appForm.openLogin,
   }
   try {
     const saved = editingAppId.value
@@ -113,6 +149,7 @@ async function saveApp() {
     ElMessage.success(editingAppId.value ? '应用已更新。' : '应用已创建。')
     await loadApps()
     await loadDetail()
+    joinPanel.value?.reload()
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '保存应用失败。')
   } finally {
@@ -133,9 +170,7 @@ async function createClient() {
       redirectUris: splitValues(clientForm.redirectUris),
       scopes: clientForm.scopes,
     })
-    clientForm.clientName = ''
-    clientForm.redirectUris = ''
-    clientForm.scopes = ['openid', 'profile:nickname', 'profile:avatar']
+    clientDialog.value = false
     await loadDetail()
     if (result.clientSecret) {
       await ElMessageBox.alert(result.clientSecret, 'client secret 只显示一次', {
@@ -184,31 +219,12 @@ async function toggleClient(client: AdminClient) {
   }
 }
 
-async function addMember() {
-  if (!memberForm.userId.trim()) {
-    ElMessage.warning('请填写用户 ID。')
-    return
-  }
-  saving.value = true
-  try {
-    await developerApi.addMember(selectedAppId.value, {
-      userId: memberForm.userId.trim(),
-    })
-    memberForm.userId = ''
-    await loadDetail()
-  } catch (err) {
-    ElMessage.error(err instanceof ApiError ? err.message : '添加成员失败。')
-  } finally {
-    saving.value = false
-  }
-}
-
 async function toggleMember(member: AdminMember) {
   try {
     await developerApi.updateMember(selectedAppId.value, member.userId, {
       status: member.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE',
     })
-    await loadDetail()
+    await loadMembers()
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '操作失败。')
   }
@@ -216,21 +232,24 @@ async function toggleMember(member: AdminMember) {
 
 async function removeMember(member: AdminMember) {
   try {
-    await ElMessageBox.confirm(`移除成员 ${member.username}？`, '移除成员', {
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      `移除成员「${member.username}」？移除后将撤销该应用的登录授权。`,
+      '移除成员',
+      { type: 'warning' },
+    )
   } catch {
     return
   }
   try {
     await developerApi.removeMember(selectedAppId.value, member.userId)
-    await loadDetail()
+    await loadMembers()
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '移除失败。')
   }
 }
 
 watch(selectedAppId, () => {
+  pendingCount.value = 0
   void loadDetail()
 })
 
@@ -249,149 +268,160 @@ onMounted(async () => {
   <section>
     <PageHeader
       title="我的应用"
-      description="自助添加业务系统，管理 OAuth 客户端和应用成员。"
+      description="自助添加业务系统，管理登录范围、OAuth 客户端和申请审批。"
     >
       <template #actions>
         <el-button type="primary" @click="openCreateApp">添加业务应用</el-button>
       </template>
     </PageHeader>
 
-    <div class="developer-layout">
-      <aside class="page-card developer-apps">
-        <button
-          v-for="app in apps"
-          :key="app.id"
-          class="developer-app-item"
-          :class="{ active: app.id === selectedAppId }"
-          @click="selectedAppId = app.id"
-        >
-          <strong>{{ app.name }}</strong>
-          <span class="mono small muted">{{ app.id }}</span>
-          <span class="small">成员授权制</span>
-        </button>
-        <el-empty v-if="!apps.length" description="还没有应用" :image-size="60" />
-      </aside>
+    <AppWorkspaceShell v-model:selected-app-id="selectedAppId" :apps="apps">
+      <template #item-meta="{ app }">
+        <el-tag size="small" :type="app.openLogin ? 'success' : 'info'" effect="plain">
+          {{ loginRuleLabel(app.openLogin) }}
+        </el-tag>
+        <el-tag v-if="app.status === 'DISABLED'" size="small" type="danger">已停用</el-tag>
+      </template>
 
-      <div v-if="selectedApp" class="developer-detail">
+      <template v-if="selectedApp">
         <div class="page-card app-summary">
           <div>
             <h2>{{ selectedApp.name }}</h2>
             <p class="muted small">{{ selectedApp.description || '暂无简介' }}</p>
           </div>
           <div class="app-summary-actions">
-            <el-tag type="info">仅当前应用成员</el-tag>
+            <el-tag :type="selectedApp.openLogin ? 'success' : 'info'">
+              {{ loginRuleLabel(selectedApp.openLogin) }}
+            </el-tag>
             <el-button size="small" @click="openEditApp(selectedApp)">编辑应用</el-button>
           </div>
         </div>
 
-        <el-tabs>
-          <el-tab-pane label="OAuth 客户端">
-            <el-form inline class="workspace-toolbar" @submit.prevent="createClient">
-              <el-form-item label="名称" required>
-                <el-input v-model="clientForm.clientName" style="width: 150px" />
-              </el-form-item>
-              <el-form-item label="类型">
-                <el-select v-model="clientForm.kind" style="width: 180px">
-                  <el-option label="WEB（BFF）" value="WEB" />
-                  <el-option label="PUBLIC（公开客户端）" value="PUBLIC" />
-                </el-select>
-              </el-form-item>
-              <el-form-item label="回调地址">
-                <el-input
-                  v-model="clientForm.redirectUris"
-                  style="width: 260px"
-                  placeholder="https://... 或 http://127.0.0.1/callback"
-                />
-              </el-form-item>
-              <el-form-item label="应用权限">
-                <el-select
-                  v-model="clientForm.scopes"
-                  multiple
-                  filterable
-                  collapse-tags
-                  style="width: 220px"
-                >
-                  <el-option
-                    v-for="scope in scopeCatalog"
-                    :key="scope.code"
-                    :label="`${scope.label} · ${scope.code}`"
-                    :value="scope.code"
-                    :disabled="scopeDisabled(scope)"
-                  />
-                </el-select>
-              </el-form-item>
-              <el-form-item>
-                <el-button type="primary" native-type="submit" :loading="saving">创建客户端</el-button>
-              </el-form-item>
-            </el-form>
+        <div class="page-card app-tabs-card">
+          <el-tabs v-model="activeTab">
+            <el-tab-pane label="OAuth 客户端" name="clients">
+              <el-alert
+                v-if="selectedApp.openLogin"
+                type="success"
+                :closable="false"
+                show-icon
+                title="所有状态正常的 ShyID 用户都可登录；被成员列表显式禁用的用户仍会被拦截。"
+                class="tab-alert"
+              />
+              <el-alert
+                v-else
+                type="info"
+                :closable="false"
+                show-icon
+                title="仅应用成员可登录；非成员会看到“申请加入”，由你审批。"
+                class="tab-alert"
+              />
+              <div class="tab-toolbar">
+                <span class="muted small">Scopes 使用受控多选。</span>
+                <el-button type="primary" size="small" @click="openCreateClient">
+                  创建客户端
+                </el-button>
+              </div>
+              <el-table v-loading="loading" :data="clients" empty-text="还没有客户端。">
+                <el-table-column label="client_id" min-width="180">
+                  <template #default="{ row }">
+                    <span class="mono">{{ row.clientId }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="clientName" label="名称" min-width="120" />
+                <el-table-column prop="kind" label="类型" width="90" />
+                <el-table-column label="Scopes" min-width="220">
+                  <template #default="{ row }">
+                    <el-tag
+                      v-for="scope in row.scopes"
+                      :key="scope"
+                      size="small"
+                      effect="plain"
+                      style="margin: 2px"
+                    >
+                      {{ scope }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column label="状态" width="90">
+                  <template #default="{ row }">
+                    <el-tag size="small" :type="row.enabled ? 'success' : 'danger'">
+                      {{ row.enabled ? '已启用' : '已停用' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="170" fixed="right">
+                  <template #default="{ row }">
+                    <el-button size="small" @click="openScopes(row as AdminClient)">
+                      编辑权限
+                    </el-button>
+                    <el-button size="small" @click="toggleClient(row as AdminClient)">
+                      {{ row.enabled ? '停用' : '启用' }}
+                    </el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-tab-pane>
 
-            <el-table v-loading="loading" :data="clients" empty-text="还没有客户端。">
-              <el-table-column label="client_id" min-width="180">
-                <template #default="{ row }"><span class="mono">{{ row.clientId }}</span></template>
-              </el-table-column>
-              <el-table-column prop="clientName" label="名称" min-width="120" />
-              <el-table-column prop="kind" label="类型" width="90" />
-              <el-table-column label="Scopes" min-width="220">
-                <template #default="{ row }">
-                  <el-tag
-                    v-for="scope in row.scopes"
-                    :key="scope"
-                    size="small"
-                    effect="plain"
-                    style="margin: 2px"
-                  >{{ scope }}</el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="170">
-                <template #default="{ row }">
-                  <el-button size="small" @click="openScopes(row as AdminClient)">编辑权限</el-button>
-                  <el-button size="small" @click="toggleClient(row as AdminClient)">
-                    {{ row.enabled ? '停用' : '启用' }}
-                  </el-button>
-                </template>
-              </el-table-column>
-            </el-table>
-          </el-tab-pane>
+            <el-tab-pane label="应用成员" name="members">
+              <p class="tab-description">
+                成员由用户主动申请、你审批后加入。你可以停用或移除已有成员，但不能搜索全部 ShyID 用户。
+              </p>
+              <el-table v-loading="loading" :data="members" empty-text="还没有成员。">
+                <el-table-column label="用户" min-width="150">
+                  <template #default="{ row }">
+                    <span class="mono">@{{ row.username }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="ShyID ID" min-width="200">
+                  <template #default="{ row }">
+                    <span class="mono muted">{{ row.userId }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="状态" width="110">
+                  <template #default="{ row }">
+                    <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
+                      {{ row.status === 'ACTIVE' ? '允许登录' : '已禁用' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="180" fixed="right">
+                  <template #default="{ row }">
+                    <el-button size="small" @click="toggleMember(row as AdminMember)">
+                      {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
+                    </el-button>
+                    <el-button
+                      size="small"
+                      type="danger"
+                      plain
+                      @click="removeMember(row as AdminMember)"
+                    >
+                      移除
+                    </el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-tab-pane>
 
-          <el-tab-pane label="应用成员">
-            <el-form inline class="workspace-toolbar" @submit.prevent="addMember">
-              <el-form-item label="用户 ID" required>
-                <el-input v-model="memberForm.userId" placeholder="精确 ShyID 用户 ID" style="width: 240px" />
-              </el-form-item>
-              <el-form-item>
-                <el-button type="primary" native-type="submit" :loading="saving">添加成员</el-button>
-              </el-form-item>
-            </el-form>
-            <el-table :data="members" empty-text="还没有成员。">
-              <el-table-column label="用户" min-width="150">
-                <template #default="{ row }">
-                  <span class="mono">@{{ row.username }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="ShyID ID" min-width="200">
-                <template #default="{ row }">
-                  <span class="mono muted">{{ row.userId }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="状态" width="100">
-                <template #default="{ row }">{{ row.status }}</template>
-              </el-table-column>
-              <el-table-column label="操作" width="210">
-                <template #default="{ row }">
-                  <el-button size="small" @click="toggleMember(row as AdminMember)">
-                    {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
-                  </el-button>
-                  <el-button size="small" type="danger" plain @click="removeMember(row as AdminMember)">移除</el-button>
-                </template>
-              </el-table-column>
-            </el-table>
-          </el-tab-pane>
-        </el-tabs>
-      </div>
-    </div>
+            <el-tab-pane :label="`待审批${pendingCount ? ` (${pendingCount})` : ''}`" name="requests">
+              <JoinRequestsPanel
+                ref="joinPanel"
+                mode="developer"
+                :app-id="selectedAppId"
+                @count="pendingCount = $event"
+                @approved="loadMembers"
+              />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </template>
+    </AppWorkspaceShell>
 
-
-    <el-dialog v-model="appDialog" :title="editingAppId ? '编辑应用' : '添加业务应用'" width="540px">
+    <el-dialog
+      v-model="appDialog"
+      :title="editingAppId ? '编辑应用' : '添加业务应用'"
+      width="560px"
+    >
       <el-form label-width="130px">
         <el-form-item label="应用 ID">
           <el-input v-model="appForm.id" :disabled="!!editingAppId" placeholder="留空自动生成" />
@@ -400,15 +430,71 @@ onMounted(async () => {
           <el-input v-model="appForm.name" maxlength="64" />
         </el-form-item>
         <el-form-item label="简介">
-          <el-input v-model="appForm.description" type="textarea" />
+          <el-input v-model="appForm.description" type="textarea" maxlength="512" />
         </el-form-item>
         <el-form-item label="主页">
-          <el-input v-model="appForm.homepageUrl" placeholder="https://" />
+          <el-input v-model="appForm.homepageUrl" placeholder="https://" maxlength="512" />
+        </el-form-item>
+        <el-form-item label="ShyID 登录权限">
+          <el-radio-group v-model="appForm.openLogin" class="login-rule-options">
+            <el-radio :value="true">所有 ShyID</el-radio>
+            <el-radio :value="false">不允许（成员授权制）</el-radio>
+          </el-radio-group>
+          <p class="field-hint">
+            {{
+              appForm.openLogin
+                ? '所有状态正常的 ShyID 用户均可登录，成员被显式禁用时除外。'
+                : '仅应用成员可登录；非成员会被引导主动申请加入。'
+            }}
+          </p>
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="appDialog = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="saveApp">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="clientDialog" title="创建 OAuth 客户端" width="580px">
+      <el-form label-width="110px">
+        <el-form-item label="名称" required>
+          <el-input v-model="clientForm.clientName" maxlength="200" />
+        </el-form-item>
+        <el-form-item label="类型">
+          <el-select v-model="clientForm.kind" style="width: 100%">
+            <el-option label="WEB（BFF）" value="WEB" />
+            <el-option label="PUBLIC（公开客户端）" value="PUBLIC" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="回调地址">
+          <el-input
+            v-model="clientForm.redirectUris"
+            type="textarea"
+            :rows="2"
+            placeholder="每行一个，也可用逗号分隔"
+          />
+        </el-form-item>
+        <el-form-item label="应用权限">
+          <el-select
+            v-model="clientForm.scopes"
+            multiple
+            filterable
+            collapse-tags
+            style="width: 100%"
+          >
+            <el-option
+              v-for="scope in scopeCatalog"
+              :key="scope.code"
+              :label="`${scope.label} · ${scope.code}`"
+              :value="scope.code"
+              :disabled="scopeDisabled(scope)"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="clientDialog = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="createClient">创建客户端</el-button>
       </template>
     </el-dialog>
 
@@ -418,6 +504,7 @@ onMounted(async () => {
       width="520px"
       @update:model-value="editingClient = null"
     >
+      <p class="form-sub">修改 scope 会撤销该客户端现有授权，用户下次访问时重新确认。</p>
       <el-select v-model="editScopes" multiple filterable style="width: 100%">
         <el-option
           v-for="scope in scopeCatalog"
@@ -436,43 +523,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.developer-layout {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.developer-apps {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-}
-
-.developer-app-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-}
-
-.developer-app-item.active {
-  border-color: var(--color-beacon);
-  background: rgba(227, 93, 118, 0.08);
-}
-
-.developer-detail {
-  min-width: 0;
-}
-
 .app-summary {
   display: flex;
   justify-content: space-between;
@@ -481,17 +531,57 @@ onMounted(async () => {
   margin-bottom: var(--space-4);
 }
 
+.app-summary h2 {
+  margin: 0 0 4px;
+}
+
+.app-summary p {
+  margin: 0;
+}
+
 .app-summary-actions {
   display: flex;
   gap: 10px;
   align-items: center;
 }
 
-@media (max-width: 900px) {
-  .developer-layout {
-    grid-template-columns: 1fr;
-  }
+.app-tabs-card {
+  padding-top: 8px;
+}
 
+.tab-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tab-description {
+  margin: 0 0 14px;
+  color: var(--color-silt);
+  font-size: 13px;
+}
+
+.tab-alert {
+  margin-bottom: 12px;
+}
+
+.login-rule-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.field-hint {
+  width: 100%;
+  margin: 6px 0 0;
+  color: var(--color-silt);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
   .app-summary {
     flex-direction: column;
     align-items: flex-start;

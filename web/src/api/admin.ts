@@ -4,18 +4,15 @@ import type {
   AdminClient,
   AdminInvite,
   AdminUser,
+  AppJoinRequest,
+  AuditQuery,
   AuditItem,
   CreatedInvite,
-  DashboardStats,
   PageResponse,
   SettingItem,
 } from './types'
 
 export const adminApi = {
-  dashboard() {
-    return get<DashboardStats>('/api/v1/admin/dashboard')
-  },
-
   users(query: string, page = 1, pageSize = 20) {
     const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
     if (query.trim()) {
@@ -72,6 +69,13 @@ export const adminApi = {
     return patch<AdminApp>(`/api/v1/admin/apps/${encodeURIComponent(id)}`, body)
   },
 
+  changeAppOwner(id: string, ownerUserId: string) {
+    return patch<AdminApp>(
+      `/api/v1/admin/apps/${encodeURIComponent(id)}/owner`,
+      { ownerUserId },
+    )
+  },
+
   clients(appId: string) {
     return get<AdminClient[]>(`/api/v1/admin/apps/${encodeURIComponent(appId)}/clients`)
   },
@@ -95,6 +99,23 @@ export const adminApi = {
     )
   },
 
+  joinRequests(appId: string) {
+    return get<AppJoinRequest[]>(
+      `/api/v1/admin/apps/${encodeURIComponent(appId)}/join-requests`,
+    )
+  },
+
+  reviewJoinRequest(
+    appId: string,
+    requestId: number,
+    decision: 'APPROVED' | 'REJECTED',
+  ) {
+    return patch<AppJoinRequest>(
+      `/api/v1/admin/apps/${encodeURIComponent(appId)}/join-requests/${requestId}`,
+      { decision },
+    )
+  },
+
   invites() {
     return get<AdminInvite[]>('/api/v1/admin/invites')
   },
@@ -113,10 +134,16 @@ export const adminApi = {
     return del<void>(`/api/v1/admin/invites/${encodeURIComponent(codeHash)}`)
   },
 
-  audit(page = 1, pageSize = 50) {
-    return get<PageResponse<AuditItem>>(
-      `/api/v1/admin/audit?page=${page}&pageSize=${pageSize}`,
-    )
+  audit(query: AuditQuery = {}) {
+    const params = new URLSearchParams({
+      page: String(query.page ?? 1),
+      pageSize: String(query.pageSize ?? 50),
+    })
+    if (query.query?.trim()) params.set('query', query.query.trim())
+    if (query.targetType) params.set('targetType', query.targetType)
+    if (query.from) params.set('from', query.from)
+    if (query.to) params.set('to', query.to)
+    return get<PageResponse<AuditItem>>(`/api/v1/admin/audit?${params}`)
   },
 
   settings() {

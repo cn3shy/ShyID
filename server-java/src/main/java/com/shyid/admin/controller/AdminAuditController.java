@@ -1,6 +1,7 @@
 package com.shyid.admin.controller;
 
 import com.shyid.admin.dto.AuditItem;
+import com.shyid.admin.dto.AuditQuery;
 import com.shyid.admin.service.AdminAuditService;
 import com.shyid.common.web.PageResponse;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,9 +21,14 @@ public class AdminAuditController {
 
     @GetMapping
     public PageResponse<AuditItem> list(
+            @RequestParam(required = false) String query,
             @RequestParam(required = false) String action,
+            @RequestParam(required = false) String targetType,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "50") int pageSize) {
-        return adminAuditService.list(action, page, pageSize);
+        return adminAuditService.list(new AuditQuery(
+                query, action, targetType, from, to, page, pageSize));
     }
 }

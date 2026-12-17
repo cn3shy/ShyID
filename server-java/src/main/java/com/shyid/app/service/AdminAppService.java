@@ -2,10 +2,12 @@ package com.shyid.app.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.shyid.app.dto.AppResponse;
+import com.shyid.app.dto.AppJoinRequestResponse;
 import com.shyid.app.dto.ClientResponse;
 import com.shyid.app.dto.CreateAppRequest;
 import com.shyid.app.dto.CreateClientRequest;
 import com.shyid.app.dto.UpdateAppRequest;
+import com.shyid.app.dto.UpdateAppOwnerRequest;
 import com.shyid.app.dto.UpdateClientRequest;
 import com.shyid.app.mapper.AppClientMapper;
 import com.shyid.app.mapper.AppMapper;
@@ -17,6 +19,8 @@ import com.shyid.common.audit.AuditService;
 import com.shyid.common.error.ApiException;
 import com.shyid.user.mapper.UserMapper;
 import com.shyid.user.model.User;
+import com.shyid.user.model.UserRole;
+import com.shyid.user.model.UserStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,6 +41,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -57,18 +62,21 @@ public class AdminAppService {
     private final UserMapper userMapper;
     private final RegisteredClientRepository registeredClientRepository;
     private final AuditService auditService;
+    private final AppJoinRequestService joinRequestService;
 
     public AdminAppService(AppMapper appMapper, AppClientMapper appClientMapper,
                            UserConsentMapper userConsentMapper,
                            UserMapper userMapper,
                            RegisteredClientRepository registeredClientRepository,
-                           AuditService auditService) {
+                           AuditService auditService,
+                           AppJoinRequestService joinRequestService) {
         this.appMapper = appMapper;
         this.appClientMapper = appClientMapper;
         this.userConsentMapper = userConsentMapper;
         this.userMapper = userMapper;
         this.registeredClientRepository = registeredClientRepository;
         this.auditService = auditService;
+        this.joinRequestService = joinRequestService;
     }
 
     @Transactional
@@ -133,14 +141,57 @@ public class AdminAppService {
         if (request.status() != null) {
             app.status = request.status();
         }
+        boolean wasOpenLogin = app.isOpenLogin();
         if (request.openLogin() != null) {
             app.setOpenLogin(request.openLogin());
         }
         app.updatedAt = Instant.now();
         appMapper.updateById(app);
+        if (!wasOpenLogin && app.isOpenLogin()) {
+            joinRequestService.cancelPendingForOpenLogin(app.id, actorId);
+        }
         auditService.record(actorId, "app.updated", "APP", app.id,
                 new AppAuditDetail(app.ownerUserId), null);
         return toResponse(app);
+    }
+
+    @Transactional
+    public AppResponse changeOwner(String appId, UpdateAppOwnerRequest request, String actorId) {
+        App app = requireApp(appId);
+        User newOwner = userMapper.selectById(request.ownerUserId().trim());
+        if (newOwner == null || !UserStatus.ACTIVE.name().equals(newOwner.getStatus())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_app_owner",
+                    "新归属用户不存在或状态不正常");
+        }
+        UserRole role;
+        try {
+            role = UserRole.from(newOwner.getRole());
+        } catch (IllegalArgumentException exception) {
+            role = null;
+        }
+        if (!EnumSet.of(UserRole.DEVELOPER, UserRole.ADMIN, UserRole.OWNER).contains(role)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_app_owner",
+                    "应用只能归属给状态正常的开发者或管理员");
+        }
+        String previousOwnerId = app.ownerUserId;
+        if (Objects.equals(previousOwnerId, newOwner.getId())) {
+            return toResponse(app);
+        }
+        app.ownerUserId = newOwner.getId();
+        app.updatedAt = Instant.now();
+        appMapper.updateById(app);
+        auditService.record(actorId, "app.owner_changed", "APP", app.id,
+                new OwnerAuditDetail(previousOwnerId, app.ownerUserId), null);
+        return toResponse(app);
+    }
+
+    public List<AppJoinRequestResponse> listJoinRequests(String appId) {
+        return joinRequestService.listPending(appId);
+    }
+
+    public AppJoinRequestResponse reviewJoinRequest(String appId, long requestId,
+                                                    String decision, String actorId) {
+        return joinRequestService.review(appId, requestId, decision, actorId);
     }
 
     @Transactional
@@ -411,6 +462,9 @@ public class AdminAppService {
     }
 
     private record AppAuditDetail(String ownerUserId) {
+    }
+
+    private record OwnerAuditDetail(String previousOwnerUserId, String ownerUserId) {
     }
 
     private record ClientAuditDetail(String kind, List<String> scopes) {

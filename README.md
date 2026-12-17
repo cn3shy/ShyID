@@ -8,9 +8,13 @@ ShyID 是一个独立部署的统一用户身份与 OIDC 登录系统。它只�
 
 - 注册、登录、登出、改密、TOTP 两步验证与会话管理
 - 平台角色：`USER`、`DEVELOPER`、`ADMIN`、`OWNER`
-- 开发者自助创建自己的业务应用与 OAuth 客户端
-- 应用身份范围：全部 ShyID 用户，或指定目标应用的活跃成员
-- 应用成员：只作为登录白名单，不再配置应用级身份
+- 开发者自助创建自己的业务应用与 OAuth 客户端，并可选择登录范围为“所有 ShyID”或“成员授权制”
+- 成员授权制支持用户主动申请、应用归属开发者或管理员审批；开发者不能搜索全量 ShyID 用户
+- 管理员可在统一应用工作台集中维护应用、OAuth 客户端、成员、待审批申请和归属人
+- 应用成员只作为登录白名单，不再配置应用级身份
+- 管理员审计支持关键词、对象类型和时间范围检索，并可展开查看操作详情
+- 管理设置使用下拉框、开关与卡片布局，并对设置值执行强类型校验
+- 开发者工作区提供内置接入指南与代码复制
 - OAuth2 / OIDC 授权码 + PKCE、同意页、Refresh Token 轮换与重放检测
 - `PUBLIC` 公开客户端可用于桌面/本机客户端，支持系统浏览器回环登录、Refresh Token 轮换与撤销
 - 受控 Scope 目录：`openid`、`profile:nickname`、`profile:avatar`、`email`
@@ -31,7 +35,7 @@ ShyID 是一个独立部署的统一用户身份与 OIDC 登录系统。它只�
 ```text
 server-java/      后端 API 与 OIDC Provider
 web/              前端 SPA
-init.sql          精简后的身份、OIDC、应用、成员与审计表
+init.sql          精简后的身份、OIDC、应用、成员、加入申请与审计表
 migration.sql     旧库迁移到精简身份体系的 SQL
 .env.example      运行时环境变量清单
 ```
@@ -77,7 +81,7 @@ corepack pnpm --dir web build
 | UserInfo | `/userinfo` |
 | Revocation | `/oauth2/revoke` |
 
-`WEB` 客户端使用 `client_secret_basic`。`PUBLIC` 客户端不持有 secret，必须使用 `S256` PKCE，可通过 `http://127.0.0.1/callback` 这类回环地址让系统浏览器回调本机；请求时可以使用随机端口。`PUBLIC` 客户端在授权码兑换后获得可轮换的 Refresh Token，刷新 Token 与调用 `/oauth2/revoke` 时使用 `none` 认证方法，仅发送 `client_id` 与对应 Token。存量 PUBLIC 客户端部署前需执行 `migrations/v6-public-client-refresh.sql` 补齐 `refresh_token` 授权类型。
+`WEB` 客户端使用 `client_secret_basic`。`PUBLIC` 客户端不持有 secret，必须使用 `S256` PKCE，可通过 `http://127.0.0.1/callback` 这类回环地址让系统浏览器回调本机；请求时可以使用随机端口。`PUBLIC` 客户端在授权码兑换后获得可轮换的 Refresh Token，刷新 Token 与调用 `/oauth2/revoke` 时使用 `none` 认证方法，仅发送 `client_id` 与对应 Token。存量升级时按版本依次执行 `migrations/` 下尚未执行的 SQL，包括 `v4-open-app.sql`、`v5-retire-app-roles.sql`、`v6-public-client-refresh.sql`、`v7-app-join-requests.sql` 与 `v8-audit-search-indexes.sql`。
 
 Token/UserInfo 的通用身份信息：
 

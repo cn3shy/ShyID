@@ -54,10 +54,11 @@ test('owner signs in and uses the unified role navigation', async ({ page }) => 
   await expect(navigation).toBeVisible()
   await expect(navigation.getByText('开发', { exact: true })).toHaveCount(0)
   await expect(navigation.getByRole('link', { name: '管理台' })).toHaveCount(0)
+  await expect(navigation.getByRole('link', { name: '概览', exact: true })).toHaveCount(0)
 
-  await navigation.getByRole('link', { name: '概览', exact: true }).click()
-  await expect(page).toHaveURL(/\/admin\/dashboard$/)
-  await expect(page.getByRole('heading', { name: '概览' })).toBeVisible()
+  await navigation.getByRole('link', { name: '应用', exact: true }).click()
+  await expect(page).toHaveURL(/\/admin\/apps/)
+  await expect(page.getByRole('heading', { name: '应用', exact: true })).toBeVisible()
 
   await navigation.getByRole('link', { name: '用户', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/users$/)

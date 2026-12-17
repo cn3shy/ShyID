@@ -1,10 +1,10 @@
 package com.shyid.app.service;
 
 import com.shyid.app.dto.AppResponse;
+import com.shyid.app.dto.AppJoinRequestResponse;
 import com.shyid.app.dto.ClientResponse;
 import com.shyid.app.dto.CreateAppRequest;
 import com.shyid.app.dto.CreateClientRequest;
-import com.shyid.app.dto.CreateMembershipRequest;
 import com.shyid.app.dto.MembershipResponse;
 import com.shyid.app.dto.UpdateAppRequest;
 import com.shyid.app.dto.UpdateClientRequest;
@@ -18,11 +18,14 @@ public class DeveloperAppService {
 
     private final AdminAppService appService;
     private final AdminMembershipService membershipService;
+    private final AppJoinRequestService joinRequestService;
 
     public DeveloperAppService(AdminAppService appService,
-                               AdminMembershipService membershipService) {
+                               AdminMembershipService membershipService,
+                               AppJoinRequestService joinRequestService) {
         this.appService = appService;
         this.membershipService = membershipService;
+        this.joinRequestService = joinRequestService;
     }
 
     public List<AppResponse> listApps(String ownerId) {
@@ -59,12 +62,6 @@ public class DeveloperAppService {
         return membershipService.listMembers(appId);
     }
 
-    public MembershipResponse addMember(String appId, CreateMembershipRequest request,
-                                        String ownerId, boolean actorIsShyIdOwner) {
-        appService.requireOwnedApp(appId, ownerId);
-        return membershipService.addMember(appId, request, ownerId, actorIsShyIdOwner);
-    }
-
     public MembershipResponse updateMember(String appId, String userId,
                                            UpdateMembershipRequest request, String ownerId,
                                            boolean actorIsShyIdOwner) {
@@ -75,5 +72,16 @@ public class DeveloperAppService {
     public void removeMember(String appId, String userId, String ownerId) {
         appService.requireOwnedApp(appId, ownerId);
         membershipService.removeMember(appId, userId, ownerId);
+    }
+
+    public List<AppJoinRequestResponse> listJoinRequests(String appId, String ownerId) {
+        appService.requireOwnedApp(appId, ownerId);
+        return joinRequestService.listPending(appId);
+    }
+
+    public AppJoinRequestResponse reviewJoinRequest(String appId, long requestId,
+                                                    String decision, String ownerId) {
+        appService.requireOwnedApp(appId, ownerId);
+        return joinRequestService.review(appId, requestId, decision, ownerId);
     }
 }

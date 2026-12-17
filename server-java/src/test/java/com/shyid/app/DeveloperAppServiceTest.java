@@ -4,6 +4,7 @@ import com.shyid.app.dto.UpdateAppRequest;
 import com.shyid.app.dto.CreateAppRequest;
 import com.shyid.app.model.App;
 import com.shyid.app.service.AdminAppService;
+import com.shyid.app.service.AppJoinRequestService;
 import com.shyid.app.service.DeveloperAppService;
 import com.shyid.common.error.ApiException;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,9 @@ import static org.mockito.Mockito.verify;
 class DeveloperAppServiceTest {
 
     private final AdminAppService appService = mock(AdminAppService.class);
-    private final DeveloperAppService service = new DeveloperAppService(appService, null);
+    private final AppJoinRequestService joinRequestService = mock(AppJoinRequestService.class);
+    private final DeveloperAppService service =
+            new DeveloperAppService(appService, null, joinRequestService);
 
     @Test
     void createAppAlwaysUsesNonAdminPath() {

@@ -7,6 +7,7 @@ import com.shyid.app.mapper.AppMapper;
 import com.shyid.app.mapper.UserConsentMapper;
 import com.shyid.app.model.App;
 import com.shyid.app.service.AdminAppService;
+import com.shyid.app.service.AppJoinRequestService;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.error.ApiException;
 import com.shyid.user.mapper.UserMapper;
@@ -40,7 +41,7 @@ class AdminAppServiceClientTest {
     private final AuditService auditService = mock(AuditService.class);
     private final AdminAppService service = new AdminAppService(
             appMapper, appClientMapper, userConsentMapper, userMapper,
-            registeredClientRepository, auditService);
+            registeredClientRepository, auditService, mock(AppJoinRequestService.class));
 
     @BeforeEach
     void setUp() {

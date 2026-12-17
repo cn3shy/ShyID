@@ -56,18 +56,35 @@ const router = createRouter({
               name: 'developer-apps',
               component: () => import('@/views/developer/DeveloperConsoleView.vue'),
             },
+            {
+              path: 'guide',
+              name: 'developer-guide',
+              component: () => import('@/views/developer/DeveloperGuideView.vue'),
+            },
           ],
         },
         {
           path: 'admin',
           meta: { admin: true },
           children: [
-            { path: '', redirect: '/admin/dashboard' },
-            { path: 'dashboard', name: 'admin-dashboard', component: () => import('@/views/admin/DashboardView.vue') },
+            { path: '', redirect: '/admin/apps' },
+            { path: 'dashboard', redirect: '/admin/apps' },
             { path: 'users', name: 'admin-users', component: () => import('@/views/admin/UsersView.vue') },
             { path: 'apps', name: 'admin-apps', component: () => import('@/views/admin/AppsView.vue') },
-            { path: 'members', name: 'admin-members', component: () => import('@/views/admin/MembersView.vue') },
-            { path: 'clients', name: 'admin-clients', component: () => import('@/views/admin/AppClientsView.vue') },
+            {
+              path: 'members',
+              redirect: (to) => ({
+                name: 'admin-apps',
+                query: { ...to.query, tab: 'members' },
+              }),
+            },
+            {
+              path: 'clients',
+              redirect: (to) => ({
+                name: 'admin-apps',
+                query: { ...to.query, tab: 'clients' },
+              }),
+            },
             { path: 'invites', name: 'admin-invites', component: () => import('@/views/admin/InvitesView.vue') },
             { path: 'audit', name: 'admin-audit', component: () => import('@/views/admin/AuditView.vue') },
             { path: 'settings', name: 'admin-settings', component: () => import('@/views/admin/SettingsView.vue') },

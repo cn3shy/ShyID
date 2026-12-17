@@ -215,6 +215,96 @@ h1 {
   font-size: 11px;
 }
 
+.access-denied {
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid rgba(217, 85, 126, .2);
+  border-radius: 15px;
+  background: var(--rose-soft);
+}
+
+.auth-error {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.access-copy,
+.access-foot {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.request-state {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 11px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.request-state strong {
+  display: block;
+  font-size: 14px;
+}
+
+.request-state p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.join-error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.join-request-form {
+  display: grid;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.join-request-form label {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.join-request-form textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 88px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  outline: none;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+}
+
+.join-request-form textarea:focus {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(217, 85, 126, .12);
+}
+
+.privacy-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .actions {
   display: grid;
   gap: 10px;
@@ -305,9 +395,47 @@ button:active { transform: scale(.995); }
       </div>
     </div>
 
-    <div class="auth-error" th:if="${authError}" th:text="${authError}"></div>
+    <section class="access-denied" th:if="${accessDenied}">
+      <div class="auth-error">当前 ShyID 未获此应用授权</div>
+      <p class="access-copy" th:if="${joinDisabled}">
+        当前账号已被这个应用禁止登录，请联系应用管理者重新启用。
+      </p>
+      <div class="request-state" th:if="${joinPending}">
+        <strong>申请等待审批</strong>
+        <p>应用管理者处理后会显示在待审批列表中。审批通过后，请返回原应用重新登录。</p>
+      </div>
+      <div class="request-state" th:if="${joinCooldown}">
+        <strong>申请暂未通过</strong>
+        <p>请在 <span th:text="${joinRetryAt}">24 小时后</span> 后重新提交申请。</p>
+      </div>
+      <div class="join-error" th:if="${joinError}" th:text="${joinError}"></div>
+      <form
+        class="join-request-form"
+        th:if="${joinCanApply}"
+        method="post"
+        th:action="@{/oauth2/consent/join-request}"
+      >
+        <input type="hidden" name="client_id" th:value="${clientId}">
+        <input type="hidden" name="state" th:value="${state}">
+        <input type="hidden" name="scope" th:value="${scopeValue}">
+        <input type="hidden" th:name="${csrfParameterName}" th:value="${csrfToken}">
+        <label for="join-note">申请说明（可选）</label>
+        <textarea
+          id="join-note"
+          name="note"
+          maxlength="280"
+          rows="3"
+          placeholder="可以简单说明为什么需要使用这个应用"
+        ></textarea>
+        <p class="privacy-note">
+          提交后，应用管理者将看到你的 ShyID 用户名、显示名、头像和申请说明，不会看到邮箱或全局角色。
+        </p>
+        <button class="allow" type="submit">申请加入</button>
+      </form>
+      <p class="access-foot">审批通过后，你仍需重新登录并在 ShyID 授权页确认授权。</p>
+    </section>
 
-    <form class="consent-form" method="post" th:action="@{/oauth2/authorize}">
+    <form class="consent-form" method="post" th:action="@{/oauth2/authorize}" th:unless="${accessDenied}">
       <input type="hidden" name="client_id" th:value="${clientId}">
       <input type="hidden" name="state" th:value="${state}">
       <input type="hidden" th:name="${csrfParameterName}" th:value="${csrfToken}">
