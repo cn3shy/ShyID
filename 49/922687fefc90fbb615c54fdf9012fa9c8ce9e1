@@ -1,0 +1,162 @@
+server-java/src/test/java/com/shyid/auth/consent/ConsentControllerTest.java
+  s_ef50e927681cca::t_656a1c604b8b76 17,107,114-116
+  s_ef50e927681cca::t_509f67ef080967 3-6,9-10,14-16,26-29,86-106,108-113,117-136
+  s_ef50e927681cca::t_a674f667bc4ec3 137
+web/package.json
+  s_ef50e927681cca::t_2700e8637ef511 16
+server-java/src/main/java/com/shyid/admin/dto/AuditQuery.java
+  s_ef50e927681cca::t_76e0544f6b5601 3-11
+web/src/views/admin/AuditView.vue
+  s_ef50e927681cca::t_e3d8fb8f3b34ac 2,9-21,27-31,39-63,69-76,86-98,104-147,150-160,163,168,175,177,182,198-236
+  s_ef50e927681cca::t_18ca1ebfac6b7c 178-181
+  s_ef50e927681cca::t_857aa895dd60de 67-68
+server-java/src/main/java/com/shyid/admin/controller/AdminAppController.java
+  s_ef50e927681cca::t_e765a826551ba8 4,11,14,66-73,131-146
+server-java/src/main/java/com/shyid/app/service/AppJoinRequestService.java
+  s_ef50e927681cca::t_ae575c92682dc4 1-105,107-214,216-241,243-321,326-327
+  s_ef50e927681cca::t_65bfde3155ad58 215,242,322-325
+  s_ef50e927681cca::t_dabebbb03c9bb8 106
+server-java/src/main/java/com/shyid/app/service/AdminMembershipService.java
+  s_ef50e927681cca::t_c8b5b3228fc6e9 34,40-41,47,81,101-103
+server-java/src/main/resources/static/css/oauth2-consent.css
+  s_ef50e927681cca::t_d1cfcef9fe8af0 210-214
+  s_ef50e927681cca::t_84fd8707abdf06 201-209,215-290
+server-java/src/main/resources/templates/oauth2/consent.html
+  s_ef50e927681cca::t_b1956ff058fc30 218-226,232-307
+  s_ef50e927681cca::t_e0d42507f8139a 398-438
+  s_ef50e927681cca::t_d1cfcef9fe8af0 227-231
+server-java/src/test/java/com/shyid/app/AdminAppServiceClientTest.java
+  s_ef50e927681cca::t_f3ab1a57c8a88e 10,44
+web/src/api/developer.ts
+  s_ef50e927681cca::t_46d3926dad9d30 6,20,31,75-91
+server-java/src/main/java/com/shyid/auth/consent/ConsentController.java
+  s_ef50e927681cca::t_dfa0420022a356 38,122,141,249,255-256,258
+  s_ef50e927681cca::t_05e9c4e92f8d6d 123,273,277-286
+  s_ef50e927681cca::t_1e2d29fbb7f9bd 143
+  s_ef50e927681cca::t_fcfd1e5b087f76 3-4,17,19,23-24,39,49,53,56,65,68-69,83-93,96-98,107-109,112-121,127-140,142,144-145,248,250-254,259-272,274-275
+init.sql
+  s_ef50e927681cca::t_9977625d2d3d42 120,123-124
+  s_ef50e927681cca::t_eb35c22e4997b5 290-309
+web/src/api/types.ts
+  s_ef50e927681cca::t_4edd2637d49859 2,128-140,160-161,165,170-178
+server-java/src/main/java/com/shyid/auth/oidc/AuthorizationServerConfig.java
+  s_ef50e927681cca::t_3c31de2bb69580 133
+web/src/views/admin/SettingsView.vue
+  s_ef50e927681cca::t_8809fc7c244efe 139
+  s_ef50e927681cca::t_716d3089c93719 37,40-41,57-59,63-65,69-70,72-73,77,126-132
+  s_ef50e927681cca::t_078afd92790825 2,7,9-28,33-36,39,42-43,45-53,56,60-62,66-68,71,75-76,83,91-95,99-109,123-125,133-138,140-180,182-190,196-200,203-285
+server-java/src/main/java/com/shyid/app/model/JoinRequestRow.java
+  s_ef50e927681cca::t_f7dca9f420ecfb 1-26
+server-java/src/main/java/com/shyid/app/service/AdminAppService.java
+  s_ef50e927681cca::t_a7236064c45ec5 10,22-23,44,65,71-72,79,144,150-152,158-185,195-196,467-469
+  s_ef50e927681cca::t_d6fa346239c16f 5,186-194
+web/src/components/apps/AppWorkspaceShell.vue
+  s_ef50e927681cca::t_904854b832ad8d 2-23,25-29,34-67,69,71-77,81-157
+web/e2e/smoke.spec.ts
+  s_ef50e927681cca::t_f3388417d4dd79 57,59-61
+server-java/src/test/java/com/shyid/app/AdminAppServiceOwnerTest.java
+  s_ef50e927681cca::t_97525886cdb60d 69
+  s_ef50e927681cca::t_796a6b042bfcd3 73-100
+  s_ef50e927681cca::t_79bfd0cb9fba47 1,3-5,8,10-13,15,17-19,22,24,26-27,30-68,70-72,103-131
+server-java/src/main/java/com/shyid/app/service/DeveloperAppService.java
+  s_ef50e927681cca::t_24c567e05aaafc 4,21,24-25,28,76-86
+migrations/v7-app-join-requests.sql
+  s_ef50e927681cca::t_eb35c22e4997b5 1-41
+web/e2e/admin-tools.spec.ts
+  s_ef50e927681cca::t_7a62a678c03dbe 61-64
+  s_ef50e927681cca::t_20cebba8bb98a7 13-54,56-60,65-66
+  s_ef50e927681cca::t_acbb4312e80d31 113-119
+  s_ef50e927681cca::t_b8cc1cc615435f 55
+  s_ef50e927681cca::t_09df5182408ed8 1-12,67-112,120-152
+migrations/v8-audit-search-indexes.sql
+  s_ef50e927681cca::t_3908bd7210c35b 1-34
+server-java/src/main/java/com/shyid/app/model/AppJoinRequest.java
+  s_ef50e927681cca::t_f7dca9f420ecfb 1-109
+web/src/views/developer/DeveloperGuideView.vue
+  s_ef50e927681cca::t_18ca1ebfac6b7c 3,22,56-57
+  s_ef50e927681cca::t_23403888860a97 2,5,7-10,13-17,19-20,23-24,26-29,32-49,51-55,58-69,71,73-75,78,82-85,87-91,94,96-106,110-115,121,123-124,127-134,136-149,151-154,156-162,165-369
+web/src/components.d.ts
+  s_ef50e927681cca::t_98b65eaa6081de 14,37
+  s_ef50e927681cca::t_94b5bc32453332 18,28-29
+server-java/src/main/java/com/shyid/app/dto/ReviewJoinRequestRequest.java
+  s_ef50e927681cca::t_f7dca9f420ecfb 1-11
+server-java/src/main/java/com/shyid/app/controller/DeveloperAppController.java
+  s_ef50e927681cca::t_e765a826551ba8 4,9,112-129
+web/src/views/developer/DeveloperConsoleView.vue
+  s_ef50e927681cca::t_064fb943b7ed5a 5-6,16,22-23,26,34,36-37,46,49,58-61,69,81,86-95,103-110,115,141,152,173,227,235-239,245,252,271,278-286,293-295,300-424,433,436-449,458-500,507,526-531,534-535,538-539,542-545,548-549,552,555-557,560-570,572-573,576-582,584
+server-java/src/main/java/com/shyid/common/config/SecurityConfig.java
+  s_ef50e927681cca::t_3c31de2bb69580 82
+web/src/config/navigation.ts
+  s_ef50e927681cca::t_12cdc3fd653829 28-31,58
+server-java/src/test/java/com/shyid/admin/AdminSettingsServiceTest.java
+  s_ef50e927681cca::t_c3d02dbb916642 1-88,91-109,112-120
+  s_ef50e927681cca::t_8b6b26df873618 89-90,110-111
+server-java/src/main/java/com/shyid/admin/service/AdminAuditService.java
+  s_ef50e927681cca::t_76e0544f6b5601 6,9,11-13,16-22,27,29,31,35-38,40-50,52-59,61-77,80-81,83,86-154
+  s_ef50e927681cca::t_2a6716eeaf99c5 39
+server-java/src/main/java/com/shyid/app/dto/AppJoinRequestResponse.java
+  s_ef50e927681cca::t_f7dca9f420ecfb 1-17
+README.md
+  s_ef50e927681cca::t_c56f1d570fcece 11-17,84
+  s_ef50e927681cca::t_c64c618fa60454 38
+web/src/content/shyid-developer-guide.md
+  s_ef50e927681cca::t_667c19e4bebf59 730,754,978
+  s_ef50e927681cca::t_37add45bd643bd 5,1244-1247
+  s_ef50e927681cca::t_cdea9263bf4146 223
+  s_ef50e927681cca::t_acb1f07b2e0ae6 234
+  s_ef50e927681cca::t_914ab1ba5974e5 1-4,6-222,224-233,235-729,731-753,755-977,979-1243,1248-1357
+web/src/components/apps/JoinRequestsPanel.vue
+  s_ef50e927681cca::t_904854b832ad8d 2,5,7,9-12,14-19,21-27,30-33,38-41,43,49-50,53-55,60-61,63-72,74-76,80-82,84,88-93,95-140,142-189
+server-java/src/test/java/com/shyid/admin/AdminAuditServiceTest.java
+  s_ef50e927681cca::t_c3d02dbb916642 1-105,107-159
+  s_ef50e927681cca::t_ed6c5c7def4044 106
+server-java/src/main/java/com/shyid/app/mapper/AppJoinRequestMapper.java
+  s_ef50e927681cca::t_f7dca9f420ecfb 1-57
+web/src/api/admin.ts
+  s_ef50e927681cca::t_82dee9eadae5bc 7-8,72-78,102-118,137-146
+server-java/src/main/java/com/shyid/admin/dto/AuditItem.java
+  s_ef50e927681cca::t_76e0544f6b5601 8-9,13
+server-java/src/main/java/com/shyid/auth/consent/ConsentPageService.java
+  s_ef50e927681cca::t_fcfd1e5b087f76 1,3,7-11,15-18,21-23,25-28,30-53,56-61,64-66
+web/e2e/navigation.spec.ts
+  s_ef50e927681cca::t_f802aca97cdea2 48
+  s_ef50e927681cca::t_0ff7ca4fd6dac7 54
+  s_ef50e927681cca::t_0d2cb5a2a9f644 43,46-47,49,51,53,55-60
+web/src/router/index.ts
+  s_ef50e927681cca::t_12cdc3fd653829 59-63,70-71,74-87
+server-java/src/main/java/com/shyid/app/dto/UpdateAppOwnerRequest.java
+  s_ef50e927681cca::t_f7dca9f420ecfb 1-9
+server-java/src/main/java/com/shyid/admin/service/AdminSettingsService.java
+  s_ef50e927681cca::t_ed6c5c7def4044 16,60,70-73,116-118
+  s_ef50e927681cca::t_dd90ec16a91954 62
+  s_ef50e927681cca::t_614bc36c74dda7 12,17,28-32,55-59,66-69,93,98-99,101,106-115
+server-java/src/test/java/com/shyid/app/DeveloperAppServiceTest.java
+  s_ef50e927681cca::t_f3ab1a57c8a88e 7,23-25
+web/src/views/admin/AppsView.vue
+  s_ef50e927681cca::t_c449bcfaa6a178 2-3,6-7,9-10,12-24,27-32,34-39,48-121,129,132-134,142,145-166,169-172,174,180-181,187-190,193-201,209,220-290,296-326,328-459,464,466,470-493,495-505,507-609,611-629,632,635,638,641,643-654,656-657,664-814,820-827,829-831,833-875,877-898
+  s_ef50e927681cca::t_f059cabfdc6290 327
+server-java/src/test/java/com/shyid/app/AppJoinRequestServiceTest.java
+  s_ef50e927681cca::t_c926cb4075ab56 165
+  s_ef50e927681cca::t_012048a572b278 1-97,110-149,182-245
+  s_ef50e927681cca::t_1fa04093fc40b5 98-109,150-164,166-181
+server-java/src/main/java/com/shyid/admin/controller/AdminAuditController.java
+  s_ef50e927681cca::t_76e0544f6b5601 4,24,26-28,31-32
+web/pnpm-lock.yaml
+  s_ef50e927681cca::t_51b3fd289e550d 200-202,556-558,634-637,757-759,795-801,902-905,963-965,1443-1444,1525-1526,1606-1609,1648-1658,1739-1740,1806-1807
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "49922687fefc90fbb615c54fdf9012fa9c8ce9e1",
+  "prompts": {},
+  "sessions": {
+    "s_ef50e927681cca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28219-9fa9-78c2-896f-078a5098f648",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
