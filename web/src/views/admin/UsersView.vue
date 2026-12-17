@@ -52,6 +52,19 @@ function formatDate(value: string | null): string {
   )
 }
 
+function roleLabel(role: Role): string {
+  switch (role) {
+    case 'OWNER':
+      return '站长'
+    case 'ADMIN':
+      return '管理员'
+    case 'DEVELOPER':
+      return '开发者'
+    default:
+      return 'Shy友'
+  }
+}
+
 async function load() {
   loading.value = true
   try {
@@ -195,6 +208,11 @@ onMounted(load)
         </el-table-column>
         <el-table-column prop="displayName" label="显示名" min-width="120" />
         <el-table-column prop="email" label="邮箱" min-width="180" />
+        <el-table-column label="全局角色" width="110">
+          <template #default="{ row }">
+            <el-tag size="small" effect="plain">{{ roleLabel(row.role) }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" width="95">
           <template #default="{ row }">
             <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'danger'">
