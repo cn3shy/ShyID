@@ -1,0 +1,19 @@
+web/src/views/admin/UsersView.vue
+  s_9394b4c0f72a20::t_404fc66690640f 55-67,211-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "58f10925cbfa8ee31a708e16beec30175cc3333b",
+  "prompts": {},
+  "sessions": {
+    "s_9394b4c0f72a20": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28306-f9ec-7862-ae93-f1a2e2d2a74a",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
