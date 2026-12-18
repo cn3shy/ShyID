@@ -4,6 +4,9 @@ import com.shyid.auth.dto.SessionResponse;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.error.ApiException;
 import com.shyid.common.security.RecentAuthenticationGuard;
+import com.shyid.auth.security.ShyIdAuthenticationDetails;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
@@ -14,6 +17,8 @@ import org.springframework.stereotype.Service;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.List;
+import java.time.Instant;
 
 @Service
 public class SessionService {
@@ -66,9 +71,25 @@ public class SessionService {
 
     private SessionResponse toResponse(Session session, String currentId) {
         Object userAgent = session.getAttribute("shyid.userAgent");
+        Object ipHash = session.getAttribute("shyid.ipHash");
+        Object methods = session.getAttribute(AuthService.AUTH_METHODS_ATTRIBUTE);
+        Object acr = session.getAttribute(AuthService.ACR_ATTRIBUTE);
+        List<String> methodList = methods instanceof List<?> values
+                ? values.stream().map(String::valueOf).toList() : List.of();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (methodList.isEmpty() && session.getId().equals(currentId)
+                && authentication != null
+                && authentication.getDetails() instanceof ShyIdAuthenticationDetails details) {
+            methodList = details.methods();
+            acr = details.acr();
+        }
         return new SessionResponse(session.getId(), session.getCreationTime(),
                 session.getLastAccessedTime(),
                 userAgent instanceof String value ? value : null,
+                ipHash instanceof String value ? value : null,
+                methodList,
+                acr instanceof String value ? value : null,
+                null,
                 session.getId().equals(currentId));
     }
 

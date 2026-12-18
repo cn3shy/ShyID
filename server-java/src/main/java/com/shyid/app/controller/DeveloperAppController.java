@@ -3,6 +3,8 @@ package com.shyid.app.controller;
 import com.shyid.app.dto.AppResponse;
 import com.shyid.app.dto.AppJoinRequestResponse;
 import com.shyid.app.dto.ClientResponse;
+import com.shyid.app.dto.ClientDiagnosticsResponse;
+import com.shyid.app.dto.ClientSecretResponse;
 import com.shyid.app.dto.CreateAppRequest;
 import com.shyid.app.dto.CreateClientRequest;
 import com.shyid.app.dto.MembershipResponse;
@@ -83,6 +85,33 @@ public class DeveloperAppController {
             @PathVariable String clientId,
             @Valid @RequestBody UpdateClientRequest request) {
         return service.updateClient(appId, clientId, request, principal.getUsername());
+    }
+
+    @PostMapping("/{appId}/clients/{clientId}/secrets/rotate")
+    public ResponseEntity<ClientSecretResponse> rotateSecret(
+            @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
+            @PathVariable String appId,
+            @PathVariable String clientId) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(service.rotateClientSecret(appId, clientId, principal.getUsername()));
+    }
+
+    @GetMapping("/{appId}/clients/{clientId}/diagnostics")
+    public ClientDiagnosticsResponse diagnostics(
+            @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
+            @PathVariable String appId,
+            @PathVariable String clientId) {
+        return service.diagnoseClient(appId, clientId, principal.getUsername());
+    }
+
+    @DeleteMapping("/{appId}/clients/{clientId}")
+    public ResponseEntity<Void> archiveClient(
+            @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
+            @PathVariable String appId,
+            @PathVariable String clientId) {
+        service.archiveClient(appId, clientId, principal.getUsername());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{appId}/members")

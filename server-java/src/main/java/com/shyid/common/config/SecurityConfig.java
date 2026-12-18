@@ -5,6 +5,8 @@ import com.shyid.common.security.ApiAccessDeniedHandler;
 import com.shyid.common.security.ApiAuthenticationEntryPoint;
 import com.shyid.common.security.CsrfSession;
 import com.shyid.common.security.NoStoreFilter;
+import com.shyid.common.security.PasswordChangeRequiredFilter;
+import com.shyid.common.security.StepUpAuthorizationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -13,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.web.cors.CorsConfiguration;
@@ -65,6 +68,8 @@ public class SecurityConfig {
                                             CsrfTokenRepository csrfTokenRepository,
                                             CsrfTokenRequestHandler csrfTokenRequestHandler,
                                             AbsoluteSessionTimeoutFilter absoluteSessionTimeoutFilter,
+                                            PasswordChangeRequiredFilter passwordChangeRequiredFilter,
+                                            StepUpAuthorizationFilter stepUpAuthorizationFilter,
                                             NoStoreFilter noStoreFilter,
                                             RequestCache requestCache) throws Exception {
         http.requestCache(cache -> cache.requestCache(requestCache));
@@ -72,6 +77,11 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/healthz", "/api/v1/csrf",
                         "/api/v1/auth/login", "/api/v1/auth/register",
+                        "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset",
+                        "/api/v1/auth/email/confirm",
+                        "/api/v1/auth/mfa/enrollment/setup",
+                        "/api/v1/auth/mfa/enrollment/complete",
+                        "/api/v1/auth/passkey/options", "/api/v1/auth/passkey/login",
                         "/api/v1/auth/providers",
                         "/api/v1/auth/*/start", "/api/v1/auth/*/callback",
                         "/api/v1/avatars/**", "/error").permitAll()
@@ -79,7 +89,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/developer/**")
                 .hasAnyRole("OWNER", "ADMIN", "DEVELOPER")
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("OWNER", "ADMIN")
-                .requestMatchers("/api/**", "/oauth2/consent", "/oauth2/consent/**").authenticated()
+                .requestMatchers("/api/**", "/oauth2/consent", "/oauth2/consent/**",
+                        "/oauth2/device-consent").authenticated()
                 .anyRequest().permitAll());
 
         http.csrf(csrf -> csrf
@@ -116,6 +127,8 @@ public class SecurityConfig {
 
         http.addFilterBefore(absoluteSessionTimeoutFilter, SecurityContextHolderFilter.class);
         http.addFilterBefore(noStoreFilter, SecurityContextHolderFilter.class);
+        http.addFilterBefore(stepUpAuthorizationFilter, org.springframework.security.web.access.intercept.AuthorizationFilter.class);
+        http.addFilterBefore(passwordChangeRequiredFilter, AuthorizationFilter.class);
         return http.build();
     }
 

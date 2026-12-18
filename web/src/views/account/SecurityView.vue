@@ -7,11 +7,16 @@ import { authApi } from '@/api/auth'
 import { identityApi, type BoundIdentity } from '@/api/identity'
 import { apiUrl } from '@/config'
 import { ApiError } from '@/api/http'
+import { passkeysApi } from '@/api/passkeys'
+import type { PasskeyInfo } from '@/api/types'
 
 const mfaEnabled = ref(false)
 const mfaLoading = ref(false)
 const providers = ref<Array<{ id: string; displayName: string }>>([])
 const identities = ref<BoundIdentity[]>([])
+const passkeys = ref<PasskeyInfo[]>([])
+const passkeyLabel = ref('')
+const passkeyLoading = ref(false)
 
 function bindProvider(providerId: string) {
   window.location.assign(apiUrl(`/api/v1/auth/${providerId}/start?intent=bind`))
@@ -55,6 +60,7 @@ onMounted(async () => {
   try {
     providers.value = await identityApi.providers()
     identities.value = await identityApi.myIdentities()
+    passkeys.value = await passkeysApi.list()
   } catch {
     // 身份绑定信息加载失败不影响其他安全功能
   }
@@ -69,6 +75,31 @@ async function load() {
     ElMessage.error(err instanceof ApiError ? err.message : '两步验证状态加载失败。')
   } finally {
     mfaLoading.value = false
+  }
+}
+
+async function addPasskey() {
+  passkeyLoading.value = true
+  try {
+    await passkeysApi.register(passkeyLabel.value.trim() || '我的 Passkey')
+    passkeyLabel.value = ''
+    passkeys.value = await passkeysApi.list()
+    ElMessage.success('Passkey 已添加。')
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : 'Passkey 添加失败。')
+  } finally {
+    passkeyLoading.value = false
+  }
+}
+
+async function removePasskey(credentialId: string) {
+  try {
+    await ElMessageBox.confirm('移除这个 Passkey？', '移除 Passkey', { type: 'warning' })
+    await passkeysApi.remove(credentialId)
+    passkeys.value = await passkeysApi.list()
+    ElMessage.success('Passkey 已移除。')
+  } catch {
+    // cancelled or failed
   }
 }
 
@@ -308,6 +339,36 @@ function downloadRecoveryCodes() {
             <el-button type="primary" @click="recoveryVisible = false">我已保存</el-button>
           </template>
         </el-dialog>
+      </div>
+    </section>
+
+    <section class="security-block">
+      <div class="security-row">
+        <div>
+          <h2>Passkey</h2>
+          <p class="muted small">使用设备指纹、安全密钥或密码管理器免密登录，并具备防钓鱼能力。</p>
+        </div>
+      </div>
+      <div class="mfa-body">
+        <el-form inline @submit.prevent="addPasskey">
+          <el-form-item>
+            <el-input v-model="passkeyLabel" maxlength="64" placeholder="Passkey 名称" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" plain :loading="passkeyLoading" @click="addPasskey">
+              添加 Passkey
+            </el-button>
+          </el-form-item>
+        </el-form>
+        <ul v-if="passkeys.length" class="identity-list">
+          <li v-for="passkey in passkeys" :key="passkey.credentialId" class="identity-item">
+            <span>{{ passkey.label }} · {{ passkey.transports.join(', ') || '设备' }}</span>
+            <el-button size="small" type="danger" plain @click="removePasskey(passkey.credentialId)">
+              移除
+            </el-button>
+          </li>
+        </ul>
+        <p v-else class="muted small">还没有添加 Passkey。</p>
       </div>
     </section>
 

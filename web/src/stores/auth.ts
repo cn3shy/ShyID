@@ -92,6 +92,11 @@ export const useAuthStore = defineStore('auth', () => {
     loaded.value = true
   }
 
+  function setUser(value: Me | null): void {
+    user.value = value
+    loaded.value = value !== null
+  }
+
   return {
     user,
     loaded,
@@ -104,6 +109,7 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     updateProfile,
     reload,
+    setUser,
     changePassword,
   }
 })

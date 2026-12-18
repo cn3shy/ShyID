@@ -16,12 +16,19 @@ public interface UserConsentMapper {
     @Select("""
             SELECT DISTINCT a.id AS appId, a.name AS name, a.logo_url AS logoUrl,
                    a.homepage_url AS homepageUrl, ac.client_id AS clientId, ac.kind AS kind
-              FROM oauth2_authorization_consent c
-              JOIN oauth2_registered_client rc ON rc.id = c.registered_client_id
+                   , auth.access_token_scopes AS scopes
+                   , auth.access_token_issued_at AS authorizedAt
+                   , GREATEST(
+                       IFNULL(auth.access_token_issued_at, TIMESTAMP('1970-01-01')),
+                       IFNULL(auth.refresh_token_issued_at, TIMESTAMP('1970-01-01'))
+                     ) AS lastUsedAt
+              FROM oauth2_authorization auth
+              JOIN oauth2_registered_client rc ON rc.id = a.registered_client_id
               JOIN app_clients ac ON ac.client_id = rc.client_id
-              JOIN apps a ON a.id = ac.app_id
-             WHERE c.principal_name = #{principalName}
-             ORDER BY a.name
+              JOIN apps app ON app.id = ac.app_id
+             WHERE auth.principal_name = #{principalName}
+               AND auth.access_token_scopes IS NOT NULL
+             ORDER BY app.name
             """)
     List<MyAppRow> listByPrincipal(@Param("principalName") String principalName);
 

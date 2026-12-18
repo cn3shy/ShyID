@@ -5,14 +5,20 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import AuthLayout from '@/layouts/AuthLayout.vue'
 import { apiUrl } from '@/config'
 import { identityApi } from '@/api/identity'
+import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import { passkeysApi } from '@/api/passkeys'
+import { refreshCsrf } from '@/api/csrf'
+import QRCode from 'qrcode'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const providers = ref<Array<{ id: string; displayName: string }>>([])
 const formRef = ref<FormInstance>()
+const enrollmentTicket = ref('')
+const recoveryCodes = ref<string[]>([])
 const form = reactive({
   username: '',
   password: '',
@@ -32,7 +38,74 @@ function thirdPartyLogin(providerId: string) {
   window.location.assign(apiUrl(`/api/v1/auth/${providerId}/start?intent=login${redirect}`))
 }
 
+function readFragment(): URLSearchParams {
+  const raw = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1) : ''
+  return new URLSearchParams(raw)
+}
+
+async function startEnrollment(ticket: string) {
+  enrollmentTicket.value = ticket
+  const setup = await authApi.mfaEnrollmentSetup(ticket)
+  qrDataUrl.value = await QRCode.toDataURL(setup.otpauthUri, { width: 180, margin: 1 })
+  setupSecret.value = setup.secret
+  mfaStep.value = true
+  ElMessage.warning('管理员已要求两步验证，请先完成绑定。')
+}
+
+async function completeEnrollment() {
+  if (!enableCode.value.trim()) {
+    ElMessage.warning('请输入验证器上的 6 位数字。')
+    return
+  }
+  submitting.value = true
+  try {
+    const result = await authApi.mfaEnrollmentComplete({
+      mfaTicket: enrollmentTicket.value,
+      code: enableCode.value.trim(),
+    })
+    recoveryCodes.value = result.recoveryCodes
+    handleComplete(result.login)
+    ElMessage.success('两步验证已启用，请保存恢复码。')
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '绑定失败，请重试。')
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function passkeyLogin() {
+  submitting.value = true
+  try {
+    const result = await passkeysApi.login()
+    if (result.user) {
+      auth.setUser(result.user)
+      await refreshCsrf()
+    }
+    handleComplete(result)
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : 'Passkey 登录失败。')
+  } finally {
+    submitting.value = false
+  }
+}
+
+const qrDataUrl = ref('')
+const setupSecret = ref('')
+const enableCode = ref('')
+
 onMounted(async () => {
+  const fragment = readFragment()
+  const enrollTicket = fragment.get('enrollTicket')
+  if (enrollTicket) {
+    try {
+      await startEnrollment(enrollTicket)
+    } catch (err) {
+      ElMessage.error(err instanceof ApiError ? err.message : '无法开始强制绑定。')
+    }
+  } else if (fragment.get('error') === 'phishing_resistant_required') {
+    ElMessage.error('这个应用要求使用 Passkey 登录。')
+  }
   try {
     providers.value = await identityApi.providers()
   } catch {
@@ -90,7 +163,7 @@ async function submit() {
   }
   submitting.value = true
   try {
-    const mfa = mfaStep.value
+    const mfa = mfaStep.value && !enrollmentTicket.value
       ? { mfaTicket: form.mfaTicket, totp: form.totp.trim() }
       : undefined
     const result = await auth.login(form.username, form.password, mfa)
@@ -98,6 +171,10 @@ async function submit() {
       form.mfaTicket = result.mfaTicket
       form.totp = ''
       mfaStep.value = true
+      return
+    }
+    if (result.mfaEnrollmentRequired && result.mfaTicket) {
+      await startEnrollment(result.mfaTicket)
       return
     }
     handleComplete(result)
@@ -155,7 +232,11 @@ async function submit() {
       </template>
 
       <template v-else>
-        <p class="mfa-note">输入两步验证器上的 6 位数字；恢复码也可以在这里使用。</p>
+        <p class="mfa-note">
+          {{ enrollmentTicket ? '扫描二维码后用验证器确认；恢复码只需保存一次。' : '输入两步验证器上的 6 位数字；恢复码也可以在这里使用。' }}
+        </p>
+        <img v-if="enrollmentTicket && qrDataUrl" class="mfa-qr" :src="qrDataUrl" alt="TOTP 二维码" />
+        <p v-if="enrollmentTicket && setupSecret" class="mono secret-value">{{ setupSecret }}</p>
         <el-form-item label="两步验证码" for="totp">
           <el-input
             id="totp"
@@ -181,6 +262,10 @@ async function submit() {
           {{ mfaStep ? '验证并登录' : '登录 ShyID' }}
         </el-button>
 
+        <el-button v-if="enrollmentTicket" :loading="submitting" @click="completeEnrollment">
+          确认绑定并登录
+        </el-button>
+
         <p v-if="!mfaStep" class="field-hint login-hint">
           连续 5 次失败会锁定 15 分钟。
         </p>
@@ -195,6 +280,14 @@ async function submit() {
         </el-button>
       </div>
     </template>
+
+    <el-button class="passkey-button" :loading="submitting" @click="passkeyLogin">
+      使用 Passkey 登录
+    </el-button>
+
+    <p v-if="!mfaStep" class="exchange">
+      <RouterLink to="/forgot-password">忘记密码？</RouterLink>
+    </p>
 
     <p v-if="!mfaStep" class="exchange">
       <span>还没有 ShyID？</span>
@@ -251,5 +344,22 @@ async function submit() {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.passkey-button {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.mfa-qr {
+  width: 160px;
+  height: 160px;
+  background: #fff;
+  border: 1px solid var(--color-line);
+}
+
+.secret-value {
+  word-break: break-all;
+  font-size: 12px;
 }
 </style>

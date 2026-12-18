@@ -1,19 +1,48 @@
 import { del, get, patch, post, postForm } from './http'
-import type { LoginResponse, Me, MfaRecovery, MfaSetup, MfaStatus, RegisterResponse } from './types'
+import type {
+  AccountResult,
+  EmailVerificationResult,
+  LoginResponse,
+  Me,
+  MfaLoginResult,
+  MfaRecovery,
+  MfaSetup,
+  MfaStatus,
+  RegisterResponse,
+} from './types'
 
 export interface MfaLoginInput {
   mfaTicket: string
   totp: string
 }
 
+export interface MfaEnrollmentInput {
+  mfaTicket: string
+  code: string
+}
+
+function hashFragment(): URLSearchParams {
+  const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : ''
+  return new URLSearchParams(raw)
+}
+
 export const authApi = {
   login(username: string, password: string, mfa?: MfaLoginInput) {
+    const fragment = hashFragment()
     return post<LoginResponse>('/api/v1/auth/login', {
       username,
       password,
-      mfaTicket: mfa?.mfaTicket,
-      totp: mfa?.totp,
+      mfaTicket: mfa?.mfaTicket ?? fragment.get('mfaTicket') ?? undefined,
+      totp: mfa?.totp ?? undefined,
     })
+  },
+
+  mfaEnrollmentSetup(mfaTicket: string) {
+    return post<MfaSetup>('/api/v1/auth/mfa/enrollment/setup', { mfaTicket })
+  },
+
+  mfaEnrollmentComplete(input: MfaEnrollmentInput) {
+    return post<MfaLoginResult>('/api/v1/auth/mfa/enrollment/complete', input)
   },
 
   register(input: {
@@ -21,6 +50,7 @@ export const authApi = {
     username: string
     password: string
     displayName?: string
+    email?: string
   }) {
     return post<RegisterResponse>('/api/v1/auth/register', input)
   },
@@ -35,6 +65,26 @@ export const authApi = {
 
   changePassword(currentPassword: string, newPassword: string) {
     return post<void>('/api/v1/me/password', { currentPassword, newPassword })
+  },
+
+  setPassword(newPassword: string) {
+    return post<Me>('/api/v1/me/password/set', { newPassword })
+  },
+
+  requestEmailVerification(email: string) {
+    return post<Me>('/api/v1/me/email/verification', { email })
+  },
+
+  confirmEmail(token: string) {
+    return post<EmailVerificationResult>('/api/v1/auth/email/confirm', { token })
+  },
+
+  forgotPassword(email: string) {
+    return post<AccountResult>('/api/v1/auth/password/forgot', { email })
+  },
+
+  resetPassword(token: string, newPassword: string) {
+    return post<void>('/api/v1/auth/password/reset', { token, newPassword })
   },
 
   updateProfile(input: { displayName?: string; bio?: string | null }) {

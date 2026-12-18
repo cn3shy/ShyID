@@ -21,6 +21,7 @@ shyid:
   encryption-key: ${SHYID_ENCRYPTION_KEY:}
   jwt-private-key: ${SHYID_JWT_PRIVATE_KEY:}
   jwt-private-key-path: ${SHYID_JWT_PRIVATE_KEY_PATH:}
+  jwt-key-directory: ${SHYID_JWT_KEY_DIR:}
   jwt-key-id: ${SHYID_JWT_KEY_ID:}
   github-client-id: ${GITHUB_CLIENT_ID:}
   github-client-secret: ${GITHUB_CLIENT_SECRET:}
@@ -34,3 +35,13 @@ shyid:
   user-absolute-timeout-seconds: 2592000
   admin-idle-timeout-seconds: 1800
   admin-absolute-timeout-seconds: 43200
+  client-secret-grace-hours: ${SHYID_CLIENT_SECRET_GRACE_HOURS:24}
+  email:
+    enabled: ${SHYID_EMAIL_ENABLED:false}
+    from: ${SHYID_EMAIL_FROM:no-reply@shyid.local}
+    from-name: ${SHYID_EMAIL_FROM_NAME:ShyID}
+    dev-log-enabled: ${SHYID_EMAIL_DEV_LOG:false}
+  webauthn:
+    rp-id: ${SHYID_WEBAUTHN_RP_ID:}
+    rp-name: ${SHYID_WEBAUTHN_RP_NAME:ShyID}
+    allowed-origins: ${SHYID_WEBAUTHN_ALLOWED_ORIGINS:${SHYID_WEB_BASE_URL:http://localhost:5173}}

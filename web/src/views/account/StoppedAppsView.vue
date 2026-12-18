@@ -62,6 +62,14 @@ onMounted(load)
               {{ app.homepageUrl }}
             </a>
             <span v-else class="muted small">没有填写主页</span>
+            <div class="scope-row">
+              <el-tag v-for="scope in app.scopes" :key="scope" size="small" effect="plain">
+                {{ scope }}
+              </el-tag>
+            </div>
+            <p v-if="app.lastUsedAt" class="muted small">
+              最近使用：{{ new Date(app.lastUsedAt).toLocaleString('zh-CN') }}
+            </p>
           </div>
           <el-button type="danger" plain size="small" @click="revoke(app)">撤销授权</el-button>
         </li>
@@ -124,6 +132,13 @@ onMounted(load)
 
 .app-name {
   font-weight: 600;
+}
+
+.scope-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
 }
 
 .app-body a {

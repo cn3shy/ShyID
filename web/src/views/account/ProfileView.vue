@@ -8,13 +8,14 @@ import { useAuthStore } from '@/stores/auth'
 const auth = useAuthStore()
 const user = computed(() => auth.user)
 const formRef = ref<FormInstance>()
-const form = reactive({ displayName: '', bio: '' })
+const form = reactive({ displayName: '', bio: '', email: '' })
 const rules: FormRules = {
   displayName: [
     { required: true, message: '请输入显示名', trigger: 'blur' },
     { max: 32, message: '最多 32 个字符', trigger: 'blur' },
   ],
   bio: [{ max: 280, message: '最多 280 个字符', trigger: 'blur' }],
+  email: [{ type: 'email', message: '请输入有效邮箱', trigger: 'blur' }],
 }
 const saving = ref(false)
 const uploading = ref(false)
@@ -25,6 +26,7 @@ watch(
   (value) => {
     form.displayName = value?.displayName ?? ''
     form.bio = value?.bio ?? ''
+    form.email = value?.email ?? ''
   },
   { immediate: true },
 )
@@ -80,6 +82,12 @@ async function save() {
       displayName: form.displayName,
       bio: form.bio.trim() || null,
     })
+    if (form.email.trim() && form.email.trim() !== user.value?.email) {
+      await authApi.requestEmailVerification(form.email.trim())
+      await auth.reload()
+      ElMessage.success('名片已保存，验证邮件已发送。')
+      return
+    }
     ElMessage.success('名片已保存。')
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '名片没有保存成功，请稍后再试。')
@@ -105,6 +113,11 @@ async function save() {
         </div>
       </div>
     </div>
+    <p class="account-email">
+      邮箱：{{ user.email || '未绑定' }}
+      <el-tag v-if="user.emailVerified" size="small" type="success" effect="plain">已验证</el-tag>
+      <el-tag v-else-if="user.email" size="small" type="warning" effect="plain">待验证</el-tag>
+    </p>
     <p v-if="user.bio" class="bio">{{ user.bio }}</p>
   </section>
 
@@ -153,6 +166,11 @@ async function save() {
           maxlength="280"
           show-word-limit
         />
+      </el-form-item>
+
+      <el-form-item label="邮箱" for="email" prop="email">
+        <el-input id="email" v-model="form.email" type="email" maxlength="255" placeholder="留空表示不绑定" />
+        <p class="field-hint">修改邮箱后会发送验证邮件；验证完成前不会生效。</p>
       </el-form-item>
 
       <el-button type="primary" native-type="submit" :loading="saving">保存名片</el-button>
@@ -206,6 +224,21 @@ async function save() {
   max-width: 60ch;
   margin-top: var(--space-3);
   color: var(--color-silt);
+}
+
+.account-email {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--space-3);
+  color: var(--color-silt);
+  font-size: 14px;
+}
+
+.field-hint {
+  margin: 4px 0 0;
+  color: var(--color-silt);
+  font-size: 12px;
 }
 
 .profile-card {

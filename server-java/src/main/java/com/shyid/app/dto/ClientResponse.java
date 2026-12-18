@@ -9,6 +9,17 @@ public record ClientResponse(
         boolean enabled,
         List<String> scopes,
         List<String> redirectUris,
-        String clientSecret
+        String clientSecret,
+        boolean deviceFlowEnabled,
+        boolean requireMfa,
+        List<String> postLogoutRedirectUris,
+        String backchannelLogoutUri,
+        String audience,
+        long accessTokenTtlSeconds,
+        long refreshTokenTtlSeconds,
+        long deviceCodeTtlSeconds,
+        boolean archived,
+        boolean secretRotationPending,
+        java.time.Instant secretGraceExpiresAt
 ) {
 }

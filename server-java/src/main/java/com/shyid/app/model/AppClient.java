@@ -23,6 +23,20 @@ public class AppClient {
 
     public boolean enabled;
 
+    @TableField("device_flow_enabled")
+    public boolean deviceFlowEnabled;
+
+    @TableField("require_mfa")
+    public boolean requireMfa;
+
+    @TableField("backchannel_logout_uri")
+    public String backchannelLogoutUri;
+
+    public String audience;
+
+    @TableField("archived_at")
+    public Instant archivedAt;
+
     @TableField("created_at")
     public Instant createdAt;
 }

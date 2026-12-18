@@ -35,6 +35,9 @@ public class User {
     @TableField("email_verified")
     private boolean emailVerified;
 
+    @TableField("email_verified_at")
+    private Instant emailVerifiedAt;
+
     @TableField("role")
     private String role;
 
@@ -116,6 +119,14 @@ public class User {
 
     public void setEmailVerified(boolean emailVerified) {
         this.emailVerified = emailVerified;
+    }
+
+    public Instant getEmailVerifiedAt() {
+        return emailVerifiedAt;
+    }
+
+    public void setEmailVerifiedAt(Instant emailVerifiedAt) {
+        this.emailVerifiedAt = emailVerifiedAt;
     }
 
     public String getRole() {

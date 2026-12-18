@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS users (
     must_change_password TINYINT(1) NOT NULL DEFAULT 0,
     email VARCHAR(255) NULL,
     email_verified TINYINT(1) NOT NULL DEFAULT 0,
+    email_verified_at DATETIME(6) NULL,
+    email_lower VARCHAR(255) GENERATED ALWAYS AS (LOWER(TRIM(email))) STORED,
     role VARCHAR(16) NOT NULL DEFAULT 'USER',
     status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
     avatar_data MEDIUMBLOB NULL,
@@ -36,6 +38,7 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at DATETIME(6) NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_username_lower (username_lower),
+    UNIQUE KEY uk_users_email_lower (email_lower),
     KEY idx_users_role (role),
     KEY idx_users_status (status),
     KEY idx_users_email (email),
@@ -80,6 +83,53 @@ CREATE TABLE IF NOT EXISTS mfa_recovery_codes (
     UNIQUE KEY uk_mfa_recovery_user_code (user_id, code_hash),
     KEY idx_mfa_recovery_user_used (user_id, used_at),
     CONSTRAINT fk_mfa_recovery_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS account_action_tokens (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id CHAR(36) NULL,
+    purpose VARCHAR(32) NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    target_email VARCHAR(255) NULL,
+    request_ip_hash CHAR(64) NULL,
+    created_at DATETIME(6) NOT NULL,
+    expires_at DATETIME(6) NOT NULL,
+    consumed_at DATETIME(6) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_account_tokens_hash (token_hash),
+    KEY idx_account_tokens_user_purpose (user_id, purpose, created_at),
+    KEY idx_account_tokens_expiry (expires_at),
+    CONSTRAINT fk_account_tokens_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT ck_account_tokens_purpose CHECK (purpose IN (
+        'VERIFY_EMAIL', 'CHANGE_EMAIL', 'RESET_PASSWORD'
+    ))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS user_credentials (
+    credential_id VARBINARY(1024) NOT NULL,
+    user_entity_user_id VARBINARY(64) NOT NULL,
+    public_key BLOB NOT NULL,
+    signature_count BIGINT NOT NULL,
+    uv_initialized TINYINT(1) NOT NULL,
+    backup_eligible TINYINT(1) NOT NULL DEFAULT 0,
+    authenticator_transports VARCHAR(255) NULL,
+    public_key_credential_type VARCHAR(32) NOT NULL DEFAULT 'public-key',
+    backup_state TINYINT(1) NOT NULL DEFAULT 0,
+    attestation_object BLOB NOT NULL,
+    attestation_client_data_json BLOB NOT NULL,
+    created DATETIME(6) NOT NULL,
+    last_used DATETIME(6) NULL,
+    label VARCHAR(255) NULL,
+    PRIMARY KEY (credential_id),
+    KEY idx_user_credentials_user (user_entity_user_id, created)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS user_entities (
+    id VARBINARY(64) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    display_name VARCHAR(255) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_entities_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS user_identities (
@@ -264,12 +314,31 @@ CREATE TABLE IF NOT EXISTS app_clients (
     client_id VARCHAR(100) NOT NULL,
     kind VARCHAR(16) NOT NULL,
     enabled TINYINT(1) NOT NULL DEFAULT 1,
+    device_flow_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    require_mfa TINYINT(1) NOT NULL DEFAULT 0,
+    backchannel_logout_uri VARCHAR(512) NULL,
+    audience VARCHAR(255) NULL,
+    archived_at DATETIME(6) NULL,
     created_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uk_app_clients_client_id (client_id),
     KEY idx_app_clients_app (app_id),
     CONSTRAINT fk_app_clients_app FOREIGN KEY (app_id) REFERENCES apps (id),
     CONSTRAINT ck_app_clients_kind CHECK (kind IN ('WEB', 'PUBLIC'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS app_client_secrets (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    client_id VARCHAR(100) NOT NULL,
+    secret_hash VARCHAR(255) NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    expires_at DATETIME(6) NULL,
+    retired_at DATETIME(6) NULL,
+    PRIMARY KEY (id),
+    KEY idx_client_secrets_client_status (client_id, status),
+    KEY idx_client_secrets_expiry (expires_at),
+    CONSTRAINT ck_client_secrets_status CHECK (status IN ('ACTIVE', 'GRACE', 'RETIRED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS app_memberships (

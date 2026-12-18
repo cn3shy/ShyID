@@ -1,6 +1,7 @@
 package com.shyid.auth.controller;
 
 import com.shyid.auth.dto.SessionResponse;
+import com.shyid.auth.service.UnifiedLogoutService;
 import com.shyid.auth.service.SessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +20,12 @@ import java.util.List;
 public class SessionController {
 
     private final SessionService sessionService;
+    private final UnifiedLogoutService unifiedLogoutService;
 
-    public SessionController(SessionService sessionService) {
+    public SessionController(SessionService sessionService,
+                             UnifiedLogoutService unifiedLogoutService) {
         this.sessionService = sessionService;
+        this.unifiedLogoutService = unifiedLogoutService;
     }
 
     @GetMapping
@@ -42,6 +46,13 @@ public class SessionController {
     public ResponseEntity<Void> revokeAll(@AuthenticationPrincipal org.springframework.security.core.userdetails.User principal,
                                           HttpServletRequest request) {
         sessionService.revokeOthers(principal.getUsername(), request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/logout-all")
+    public ResponseEntity<Void> logoutAll(
+            @AuthenticationPrincipal org.springframework.security.core.userdetails.User principal) {
+        unifiedLogoutService.logoutAll(principal.getUsername(), "user_action");
         return ResponseEntity.noContent().build();
     }
 }

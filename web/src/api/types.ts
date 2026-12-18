@@ -7,6 +7,9 @@ export interface Me {
   displayName: string
   avatarUrl: string | null
   bio: string | null
+  email: string | null
+  emailVerified: boolean
+  passwordSet: boolean
   role: Role
   mustChangePassword: boolean
 }
@@ -16,6 +19,7 @@ export interface LoginResponse {
   returnTo: string | null
   mfaRequired: boolean
   mfaTicket: string | null
+  mfaEnrollmentRequired: boolean
 }
 
 export interface MfaStatus {
@@ -31,6 +35,21 @@ export interface MfaRecovery {
   recoveryCodes: string[]
 }
 
+export interface MfaLoginResult {
+  login: LoginResponse
+  recoveryCodes: string[]
+}
+
+export interface AccountResult {
+  accepted: boolean
+  message: string
+}
+
+export interface EmailVerificationResult {
+  email: string
+  emailVerified: boolean
+}
+
 export interface RegisterResponse {
   id: string
   username: string
@@ -42,6 +61,9 @@ export interface MyApp {
   name: string
   logoUrl: string | null
   homepageUrl: string | null
+  scopes: string[]
+  authorizedAt: string | null
+  lastUsedAt: string | null
 }
 
 export interface SessionInfo {
@@ -49,6 +71,10 @@ export interface SessionInfo {
   createdAt: string
   lastAccessedAt: string
   userAgent: string | null
+  ipHash: string | null
+  methods: string[]
+  acr: string | null
+  expiresAt: string | null
   current: boolean
 }
 
@@ -113,7 +139,39 @@ export interface AdminClient {
   enabled: boolean
   scopes: string[]
   redirectUris: string[]
+  postLogoutRedirectUris: string[]
+  backchannelLogoutUri: string | null
+  deviceFlowEnabled: boolean
+  requireMfa: boolean
+  audience: string | null
+  accessTokenTtlSeconds: number
+  refreshTokenTtlSeconds: number
+  deviceCodeTtlSeconds: number
+  archived: boolean
+  secretRotationPending: boolean
+  secretGraceExpiresAt: string | null
   clientSecret: string | null
+}
+
+export interface ClientSecretResult {
+  clientId: string
+  clientSecret: string
+  previousSecretExpiresAt: string | null
+}
+
+export interface ClientDiagnostics {
+  healthy: boolean
+  checks: string[]
+}
+
+export interface PasskeyInfo {
+  credentialId: string
+  label: string
+  transports: string[]
+  createdAt: string
+  lastUsedAt: string | null
+  backupEligible: boolean
+  backupState: boolean
 }
 
 export interface AdminMember {

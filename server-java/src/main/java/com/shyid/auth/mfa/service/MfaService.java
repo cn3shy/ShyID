@@ -71,12 +71,20 @@ public class MfaService {
         User user = userService.requireById(userId);
         Instant now = Instant.now();
         UserMfa enrollment = new UserMfa();
-        enrollment.setUserId(userId);
-        enrollment.setSecretCipher(aesGcm.encrypt(secret));
-        enrollment.setEnabled(false);
-        enrollment.setCreatedAt(now);
-        enrollment.setUpdatedAt(now);
-        userMfaMapper.insert(enrollment);
+        UserMfa existing = userMfaMapper.selectById(userId);
+        if (existing == null) {
+            enrollment.setUserId(userId);
+            enrollment.setSecretCipher(aesGcm.encrypt(secret));
+            enrollment.setEnabled(false);
+            enrollment.setCreatedAt(now);
+            enrollment.setUpdatedAt(now);
+            userMfaMapper.insert(enrollment);
+        } else {
+            existing.setSecretCipher(aesGcm.encrypt(secret));
+            existing.setEnabled(false);
+            existing.setUpdatedAt(now);
+            userMfaMapper.updateById(existing);
+        }
         auditService.record(userId, "mfa.setup", "USER", userId, null, null);
         String issuer = properties.issuer().replaceFirst("^https?://", "");
         return new MfaSetupResponse(secret,
@@ -137,11 +145,24 @@ public class MfaService {
 
     /** Login-time verification: accepts a TOTP code or a recovery code. */
     public boolean verifyLoginCode(String userId, String rawCode) {
+        return verifyLoginCodeDetailed(userId, rawCode).valid();
+    }
+
+    public MfaVerification verifyLoginCodeDetailed(String userId, String rawCode) {
         UserMfa enrollment = userMfaMapper.selectById(userId);
         if (enrollment == null || !enrollment.isEnabled()) {
-            return false;
+            return MfaVerification.failed();
         }
-        return verifyLoginCode(userId, enrollment, rawCode);
+        String normalized = rawCode == null ? "" : rawCode.trim();
+        if (normalized.matches("\\d{6}")) {
+            boolean ok = verifyTotp(enrollment, normalized);
+            if (!ok) {
+                auditService.record(userId, "mfa.failed", "USER", userId, null, null);
+            }
+            return new MfaVerification(ok, ok ? "otp" : null);
+        }
+        boolean recovery = consumeRecoveryCode(userId, normalized);
+        return new MfaVerification(recovery, recovery ? "recovery" : null);
     }
 
     private boolean verifyLoginCode(String userId, UserMfa enrollment, String rawCode) {
@@ -197,5 +218,11 @@ public class MfaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "mfa_not_enabled", "两步验证尚未启用。");
         }
         return enrollment;
+    }
+
+    public record MfaVerification(boolean valid, String method) {
+        public static MfaVerification failed() {
+            return new MfaVerification(false, null);
+        }
     }
 }

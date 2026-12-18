@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>确认设备登录 · ShyID</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f7f3f2; color: #2f2a2d; font-family: system-ui, sans-serif; }
+    main { width: min(92vw, 560px); padding: 32px; border-radius: 24px; background: #fff; box-shadow: 0 18px 50px rgba(64, 47, 54, .12); }
+    h1 { margin: 8px 0 12px; }
+    .code { font: 700 24px ui-monospace, monospace; letter-spacing: .12em; }
+    ul { padding: 0; list-style: none; }
+    li { padding: 12px 0; border-bottom: 1px solid #eadfe1; }
+    form { margin-top: 22px; }
+    button { padding: 11px 20px; border: 0; border-radius: 999px; cursor: pointer; }
+    .allow { background: #c75475; color: #fff; }
+    .deny { background: #f1e7e9; color: #5b414b; margin-left: 8px; }
+  </style>
+</head>
+<body>
+<main>
+  <p>验证码 <span class="code" th:text="${userCode}">ABCD-EFGH</span></p>
+  <h1>允许「<span th:text="${appName}">应用</span>」登录？</h1>
+  <p th:if="${appDescription}" th:text="${appDescription}"></p>
+  <ul>
+    <li th:each="scope : ${scopes}">
+      <strong th:text="${scope.label}">权限</strong>
+      <span th:text="${scope.description}"></span>
+    </li>
+  </ul>
+  <form method="post" action="/oauth2/device_verification">
+    <input type="hidden" name="client_id" th:value="${clientId}">
+    <input type="hidden" name="state" th:value="${state}">
+    <input type="hidden" name="user_code" th:value="${userCode}">
+    <input type="hidden" name="scope" th:value="${scopeValue}">
+    <input type="hidden" th:name="${csrfParameterName}" th:value="${csrfToken}">
+    <button class="allow" type="submit">允许并继续</button>
+  </form>
+  <form method="post" action="/oauth2/device_verification">
+    <input type="hidden" name="client_id" th:value="${clientId}">
+    <input type="hidden" name="state" th:value="${state}">
+    <input type="hidden" name="user_code" th:value="${userCode}">
+    <input type="hidden" th:name="${csrfParameterName}" th:value="${csrfToken}">
+    <button class="deny" type="submit">拒绝</button>
+  </form>
+</main>
+</body>
+</html>

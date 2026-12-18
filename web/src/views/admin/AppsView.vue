@@ -52,6 +52,10 @@ const clientForm = reactive({
   kind: 'WEB' as 'WEB' | 'PUBLIC',
   redirectUris: '',
   scopes: ['openid', 'profile:nickname', 'profile:avatar'],
+  postLogoutRedirectUris: '',
+  backchannelLogoutUri: '',
+  deviceFlowEnabled: false,
+  requireMfa: false,
 })
 const editingClient = ref<AdminClient | null>(null)
 const editScopes = ref<string[]>([])
@@ -241,6 +245,10 @@ function openCreateClient() {
     kind: 'WEB',
     redirectUris: '',
     scopes: ['openid', 'profile:nickname', 'profile:avatar'],
+    postLogoutRedirectUris: '',
+    backchannelLogoutUri: '',
+    deviceFlowEnabled: false,
+    requireMfa: false,
   })
   clientDialog.value = true
 }
@@ -257,6 +265,10 @@ async function createClient() {
       kind: clientForm.kind,
       redirectUris: splitValues(clientForm.redirectUris),
       scopes: clientForm.scopes,
+      postLogoutRedirectUris: splitValues(clientForm.postLogoutRedirectUris),
+      backchannelLogoutUri: clientForm.backchannelLogoutUri.trim() || null,
+      deviceFlowEnabled: clientForm.deviceFlowEnabled,
+      requireMfa: clientForm.requireMfa,
     })
     clientDialog.value = false
     await loadDetail()
@@ -291,6 +303,39 @@ async function saveScopes() {
     ElMessage.error(err instanceof ApiError ? err.message : '更新权限失败。')
   } finally {
     saving.value = false
+  }
+}
+
+async function rotateSecret(client: AdminClient) {
+  try {
+    const result = await adminApi.rotateClientSecret(selectedAppId.value, client.clientId)
+    await ElMessageBox.alert(result.clientSecret, '新 client secret（只显示一次）', {
+      confirmButtonText: '我已保存',
+    })
+    await loadDetail()
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '轮换失败。')
+  }
+}
+
+async function showDiagnostics(client: AdminClient) {
+  try {
+    const result = await adminApi.clientDiagnostics(selectedAppId.value, client.clientId)
+    await ElMessageBox.alert(result.checks.join('\n'), result.healthy ? '接入检查通过' : '接入检查发现问题')
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '诊断失败。')
+  }
+}
+
+async function archiveClient(client: AdminClient) {
+  try {
+    await ElMessageBox.confirm(`归档「${client.clientName}」并撤销现有授权？`, '归档客户端', {
+      type: 'warning',
+    })
+    await adminApi.archiveClient(selectedAppId.value, client.clientId)
+    await loadDetail()
+  } catch {
+    // cancelled
   }
 }
 
@@ -572,6 +617,13 @@ onMounted(async () => {
                     </el-tag>
                   </template>
                 </el-table-column>
+                <el-table-column label="配置" min-width="200">
+                  <template #default="{ row }">
+                    <el-tag v-if="row.deviceFlowEnabled" size="small">Device Grant</el-tag>
+                    <el-tag v-if="row.requireMfa" size="small" type="warning">强制 MFA</el-tag>
+                    <el-tag v-if="row.secretRotationPending" size="small" type="danger">旧 Secret 宽限中</el-tag>
+                  </template>
+                </el-table-column>
                 <el-table-column label="操作" width="170" fixed="right">
                   <template #default="{ row }">
                     <el-button size="small" @click="openScopes(row as AdminClient)">
@@ -579,6 +631,13 @@ onMounted(async () => {
                     </el-button>
                     <el-button size="small" @click="toggleClient(row as AdminClient)">
                       {{ row.enabled ? '停用' : '启用' }}
+                    </el-button>
+                    <el-button size="small" @click="showDiagnostics(row as AdminClient)">诊断</el-button>
+                    <el-button v-if="(row as AdminClient).kind === 'WEB'" size="small" @click="rotateSecret(row as AdminClient)">
+                      轮换 Secret
+                    </el-button>
+                    <el-button size="small" type="danger" plain @click="archiveClient(row as AdminClient)">
+                      归档
                     </el-button>
                   </template>
                 </el-table-column>
@@ -734,6 +793,18 @@ onMounted(async () => {
               :disabled="scopeDisabled(scope)"
             />
           </el-select>
+        </el-form-item>
+        <el-form-item label="登出回跳地址">
+          <el-input v-model="clientForm.postLogoutRedirectUris" type="textarea" :rows="2" placeholder="可选，每行一个" />
+        </el-form-item>
+        <el-form-item label="Back-Channel Logout">
+          <el-input v-model="clientForm.backchannelLogoutUri" placeholder="https://" />
+        </el-form-item>
+        <el-form-item label="设备授权">
+          <el-switch v-model="clientForm.deviceFlowEnabled" />
+        </el-form-item>
+        <el-form-item label="强制 MFA">
+          <el-switch v-model="clientForm.requireMfa" />
         </el-form-item>
       </el-form>
       <template #footer>

@@ -16,12 +16,19 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.Base64;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 
 final class SigningKeyLoader {
 
     private static final int MIN_RSA_BITS = 2048;
 
     record LoadedKey(RSAKey key, boolean persistent) {
+    }
+
+    record LoadedKeySet(List<RSAKey> keys, RSAKey active, boolean persistent) {
     }
 
     private SigningKeyLoader() {
@@ -46,6 +53,63 @@ final class SigningKeyLoader {
                 : parseBase64(material);
         validateKeySize(parsed);
         return new LoadedKey(withKeyId(parsed, configuredKeyId), true);
+    }
+
+    static LoadedKeySet loadSet(String inlineKey, String keyPath, String keyDirectory,
+                                String configuredKeyId)
+            throws IOException, GeneralSecurityException, JOSEException {
+        String directory = keyDirectory == null ? "" : keyDirectory.trim();
+        if (directory.isEmpty()) {
+            LoadedKey loaded = load(inlineKey, keyPath, configuredKeyId);
+            return new LoadedKeySet(List.of(loaded.key()), loaded.key(), loaded.persistent());
+        }
+        if ((inlineKey != null && !inlineKey.isBlank())
+                || (keyPath != null && !keyPath.isBlank())) {
+            throw new IllegalArgumentException(
+                    "SHYID_JWT_KEY_DIR 与单密钥配置只能选择一种");
+        }
+
+        List<Path> files;
+        try (var stream = Files.list(Path.of(directory))) {
+            files = stream.filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString()
+                            .toLowerCase(Locale.ROOT).endsWith(".pem"))
+                    .sorted(Comparator.comparing(path -> path.getFileName().toString()))
+                    .toList();
+        }
+        if (files.isEmpty()) {
+            throw new IllegalArgumentException("JWT 密钥目录中没有 PEM 私钥文件");
+        }
+
+        List<RSAKey> keys = new ArrayList<>();
+        for (Path file : files) {
+            RSAKey parsed = parsePem(Files.readString(file, StandardCharsets.UTF_8));
+            validateKeySize(parsed);
+            String filename = file.getFileName().toString();
+            String fileKeyId = filename.substring(0, filename.length() - 4);
+            keys.add(withKeyId(parsed, fileKeyId));
+        }
+
+        String activeKeyId = configuredKeyId == null ? "" : configuredKeyId.trim();
+        RSAKey active;
+        if (activeKeyId.isEmpty()) {
+            if (keys.size() > 1) {
+                throw new IllegalArgumentException(
+                        "多把 JWT 密钥必须通过 SHYID_JWT_KEY_ID 指定当前签名密钥");
+            }
+            active = keys.getFirst();
+        } else {
+            active = keys.stream()
+                    .filter(key -> activeKeyId.equals(key.getKeyID()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "JWT 密钥目录中不存在当前签名密钥：" + activeKeyId));
+        }
+
+        List<RSAKey> ordered = new ArrayList<>(keys.size());
+        ordered.add(active);
+        keys.stream().filter(key -> !key.equals(active)).forEach(ordered::add);
+        return new LoadedKeySet(List.copyOf(ordered), active, true);
     }
 
     private static RSAKey parsePem(String material) throws GeneralSecurityException {
