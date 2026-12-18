@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>验证你的 ShyID 邮箱</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f7f3f2;color:#30282b;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif;">
+  <div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;color:transparent;">
+    请在 <span th:text="${expiryMinutes}">30</span> 分钟内完成 ShyID 邮箱验证。
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#f7f3f2;">
+    <tr>
+      <td align="center" style="padding:36px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #eee4e7;border-radius:24px;border-collapse:separate;overflow:hidden;box-shadow:0 16px 44px rgba(84,54,66,0.10);">
+          <tr>
+            <td style="padding:28px 36px 10px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="44" height="44" align="center" valign="middle" style="width:44px;height:44px;border-radius:13px;background-color:#c75475;color:#ffffff;font-size:22px;font-weight:800;line-height:44px;">
+                    S
+                  </td>
+                  <td style="padding-left:12px;vertical-align:middle;">
+                    <div style="font-size:18px;font-weight:750;line-height:1.25;letter-spacing:0.3px;color:#30282b;">ShyID</div>
+                    <div style="padding-top:3px;font-size:12px;line-height:1.35;color:#8d7b82;">统一身份与安全登录</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:20px 36px 8px;">
+              <span style="display:inline-block;padding:6px 11px;border-radius:999px;background-color:#fff0f4;color:#b54265;font-size:12px;font-weight:700;line-height:1;letter-spacing:0.5px;">
+                邮箱验证
+              </span>
+              <h1 style="margin:18px 0 12px;font-size:28px;font-weight:760;line-height:1.35;letter-spacing:-0.3px;color:#30282b;">
+                验证你的邮箱地址
+              </h1>
+              <p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#594a50;">
+                你好：
+              </p>
+              <p style="margin:0;font-size:15px;line-height:1.8;color:#594a50;">
+                你正在为 ShyID 账号
+                <strong style="color:#30282b;">@<span th:text="${username}">username</span></strong>
+                绑定并验证此邮箱。点击下方按钮即可完成验证。
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding:24px 36px 22px;">
+              <a th:href="${verificationUrl}"
+                 href="https://example.com/verify-email"
+                 target="_blank"
+                 rel="noopener"
+                 style="display:inline-block;min-width:184px;padding:14px 28px;border-radius:12px;background-color:#c75475;color:#ffffff;font-size:15px;font-weight:700;line-height:1.4;text-align:center;text-decoration:none;box-shadow:0 8px 20px rgba(199,84,117,0.24);">
+                验证邮箱
+              </a>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 36px 22px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#faf7f7;border:1px solid #eee4e7;border-radius:14px;">
+                <tr>
+                  <td style="padding:16px 18px;">
+                    <div style="margin-bottom:7px;font-size:12px;font-weight:700;line-height:1.5;color:#75636a;">
+                      按钮无法打开？请复制以下链接到浏览器：
+                    </div>
+                    <a th:href="${verificationUrl}"
+                       th:text="${verificationUrl}"
+                       href="https://example.com/verify-email"
+                       target="_blank"
+                       rel="noopener"
+                       style="font-size:12px;line-height:1.65;color:#a43c5b;text-decoration:underline;word-break:break-all;">
+                      https://example.com/verify-email
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 36px 24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#fff8e9;border:1px solid #f4e5c3;border-radius:14px;">
+                <tr>
+                  <td width="38" valign="top" style="width:38px;padding:15px 0 15px 16px;font-size:20px;line-height:1.2;color:#b77a17;">
+                    &#9203;
+                  </td>
+                  <td style="padding:14px 16px 14px 8px;font-size:13px;line-height:1.65;color:#765b2c;">
+                    <strong style="color:#5e461e;">链接 <span th:text="${expiryMinutes}">30</span> 分钟内有效</strong><br>
+                    链接仅可使用一次，过期后请在安全中心重新发送。
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 36px 30px;">
+              <p style="margin:0;font-size:13px;line-height:1.75;color:#7d6c72;">
+                如果这不是你本人操作，请忽略这封邮件，你的账号与邮箱不会发生变化。
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:20px 36px;background-color:#faf7f7;border-top:1px solid #eee4e7;">
+              <p style="margin:0 0 5px;font-size:12px;line-height:1.65;color:#8d7b82;">
+                这是一封系统自动发送的验证邮件，请勿直接回复。
+              </p>
+              <p style="margin:0;font-size:12px;line-height:1.65;color:#8d7b82;">
+                &copy; ShyID &middot; 保护每一个 Shy 的身份与安全
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

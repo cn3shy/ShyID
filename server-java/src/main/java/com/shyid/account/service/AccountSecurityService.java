@@ -106,14 +106,8 @@ public class AccountSecurityService {
         tokenMapper.expirePending(userId, CHANGE_EMAIL, now);
         String rawToken = issueToken(userId, purpose, email, ipHash, EMAIL_TOKEN_TTL, now);
         String link = properties.webBaseUrl() + "/verify-email#token=" + rawToken;
-        mailSender.sendRequired(email, "验证你的 ShyID 邮箱",
-                """
-                你正在为 ShyID 账号 @%s 验证邮箱。
-
-                请在 30 分钟内打开以下链接：
-                %s
-
-                如果不是你本人操作，请忽略这封邮件。""".formatted(user.getUsername(), link));
+        mailSender.sendEmailVerification(email, user.getUsername(), link,
+                EMAIL_TOKEN_TTL.toMinutes());
         auditService.record(userId, "email.verification_requested", "USER", userId,
                 null, ipHash);
         return userService.toMe(user);

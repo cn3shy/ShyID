@@ -120,9 +120,11 @@ public record ShyIdProperties(
             if (from == null || from.isBlank()) {
                 from = "no-reply@shyid.local";
             }
+            from = from.trim();
             if (fromName == null || fromName.isBlank()) {
                 fromName = "ShyID";
             }
+            fromName = fromName.trim();
         }
     }
 
