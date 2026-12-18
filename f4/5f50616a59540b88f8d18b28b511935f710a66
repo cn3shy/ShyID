@@ -1,0 +1,247 @@
+server-java/src/main/java/com/shyid/app/dto/ClientDiagnosticsResponse.java
+  s_a29b5a3bf9ff99::t_7e16c44a1cbffd 1-9
+server-java/src/main/java/com/shyid/user/mapper/UserMapper.java
+  s_a29b5a3bf9ff99::t_0947e31d951f12 14-16
+server-java/src/main/java/com/shyid/auth/service/UnifiedOidcLogoutHandler.java
+  s_a29b5a3bf9ff99::t_9ac29081be6082 1-44
+web/src/views/account/SessionsView.vue
+  s_a29b5a3bf9ff99::t_5422384dda7544 41-51,100-117,125,144-147
+server-java/src/main/java/com/shyid/account/dto/EmailTokenRequest.java
+  s_a29b5a3bf9ff99::t_641bcc1e3a408a 1-9
+server-java/src/main/java/com/shyid/auth/oidc/GraceClientSecretAuthenticationProvider.java
+  s_a29b5a3bf9ff99::t_f8835f60f6cd60 98-103,105-107
+  s_a29b5a3bf9ff99::t_4fcad5eeec4cfc 1-97,108-143
+  s_a29b5a3bf9ff99::t_a3c60672d77d37 104
+server-java/src/main/java/com/shyid/app/dto/MyAppResponse.java
+  s_a29b5a3bf9ff99::t_a47495387c8264 7-10
+server-java/src/main/java/com/shyid/app/mapper/UserConsentMapper.java
+  s_a29b5a3bf9ff99::t_81ee8e0a49b58f 25,29-31
+  s_a29b5a3bf9ff99::t_c490708a2647c5 19-24
+  s_a29b5a3bf9ff99::t_c9105bc9d294f7 26,28
+web/src/views/account/SecurityView.vue
+  s_a29b5a3bf9ff99::t_47ad13d11c9ef0 10-11,17-19,63,81-105,345-372
+  s_a29b5a3bf9ff99::t_405ad05a6cbe5f 373-374
+server-java/src/main/java/com/shyid/app/model/AppClientSecret.java
+  s_a29b5a3bf9ff99::t_efc3d1f26972fa 1-32
+web/src/api/developer.ts
+  s_a29b5a3bf9ff99::t_7ad168f491a21c 7-8,11-25,62-69,77,84-101
+server-java/src/main/java/com/shyid/app/dto/ClientSecretResponse.java
+  s_a29b5a3bf9ff99::t_7e16c44a1cbffd 1-10
+web/src/views/account/ProfileView.vue
+  s_a29b5a3bf9ff99::t_4d726f0cdc6df7 11,18,29,85-90,116-120,171-175,229-243
+init.sql
+  s_a29b5a3bf9ff99::t_37273c10a02456 28-29,41,88-126,317-321,330-343
+  s_a29b5a3bf9ff99::t_d1c557af4a7e79 127-134
+web/src/api/types.ts
+  s_a29b5a3bf9ff99::t_723a9d942e1cb2 10-12,22,38-52,64-66,74-77,142-152,156-176
+server-java/src/main/java/com/shyid/auth/passkey/service/PasskeyService.java
+  s_a29b5a3bf9ff99::t_3e4bd5590cb569 1-117,119-192,194-217,219-245,247-282,289-290
+  s_a29b5a3bf9ff99::t_63d57a0de56dc9 118,193,218,246,283-288
+server-java/src/main/java/com/shyid/auth/passkey/controller/PasskeyController.java
+  s_a29b5a3bf9ff99::t_b02d9b47171b58 1-83
+web/src/api/passkeys.ts
+  s_a29b5a3bf9ff99::t_98dbd70f778e34 69-95,106,111,127,132
+  s_a29b5a3bf9ff99::t_7223aee9ea0747 1-68,96-105,107-110,112-126,128-131,133-141
+web/src/views/admin/AppsView.vue
+  s_a29b5a3bf9ff99::t_74acb93d876c5b 55-58,248-251,268-271,309-341,620-626,635-641,797-808
+server-java/src/main/java/com/shyid/user/service/UserService.java
+  s_a29b5a3bf9ff99::t_ff4480a75e9115 159-161
+web/src/api/sessions.ts
+  s_a29b5a3bf9ff99::t_93c12cb4d13dca 16-19
+web/src/stores/auth.ts
+  s_a29b5a3bf9ff99::t_b9631dd7ef6860 95-99,112
+server-java/src/main/java/com/shyid/auth/consent/DeviceConsentController.java
+  s_a29b5a3bf9ff99::t_82923df2b7966f 1-78
+server-java/src/main/java/com/shyid/user/model/User.java
+  s_a29b5a3bf9ff99::t_06b32dde68f0ca 38-40,124-131
+server-java/src/main/java/com/shyid/auth/dto/SessionResponse.java
+  s_a29b5a3bf9ff99::t_a75d1774126e12 4,11-14
+web/src/views/auth/ResetPasswordView.vue
+  s_a29b5a3bf9ff99::t_093923b822b9ec 1-61
+server-java/src/main/java/com/shyid/auth/mfa/service/MfaService.java
+  s_a29b5a3bf9ff99::t_0c9088454b99e0 74-87,148-151,154-162,164-165,222-227
+server-java/src/main/java/com/shyid/auth/passkey/dto/PasskeyResponse.java
+  s_a29b5a3bf9ff99::t_6264028d0ce8ef 1-15
+server-java/src/main/java/com/shyid/app/dto/ClientResponse.java
+  s_a29b5a3bf9ff99::t_7e16c44a1cbffd 12-23
+server-java/src/main/java/com/shyid/account/dto/SetPasswordRequest.java
+  s_a29b5a3bf9ff99::t_641bcc1e3a408a 1-9
+server-java/src/main/java/com/shyid/account/dto/EmailVerificationResponse.java
+  s_a29b5a3bf9ff99::t_641bcc1e3a408a 1-7
+web/src/api/admin.ts
+  s_a29b5a3bf9ff99::t_98dbd70f778e34 92-99
+  s_a29b5a3bf9ff99::t_7ad168f491a21c 8-9,105-118,125-142
+server-java/src/main/java/com/shyid/auth/passkey/dto/PasskeyLoginRequest.java
+  s_a29b5a3bf9ff99::t_6264028d0ce8ef 1-3,5-6,8-9
+  s_a29b5a3bf9ff99::t_96aebc5a745856 4,7
+server-java/src/main/java/com/shyid/app/service/MyAppService.java
+  s_a29b5a3bf9ff99::t_a47495387c8264 14,41-43,45-46
+  s_a29b5a3bf9ff99::t_994ac4bfa4423f 27-28,32-33,35
+  s_a29b5a3bf9ff99::t_36d77330f612fd 6,9,24,26,31,59-61
+  s_a29b5a3bf9ff99::t_8f464475d0de55 34
+server-java/src/main/java/com/shyid/auth/dto/MeResponse.java
+  s_a29b5a3bf9ff99::t_ff4480a75e9115 9-11
+server-java/src/main/java/com/shyid/account/controller/SecurityCenterController.java
+  s_a29b5a3bf9ff99::t_b29a7dded3c2cc 4,22
+  s_a29b5a3bf9ff99::t_0f0a0f402c71ee 1-3,5-21,23-27
+web/src/views/auth/LoginView.vue
+  s_a29b5a3bf9ff99::t_68f96c147b4766 12-13
+  s_a29b5a3bf9ff99::t_98dbd70f778e34 8
+  s_a29b5a3bf9ff99::t_8ad28eb5062b9d 11,20-21,41-96,98-108,166,176-179,235-239,265-268,284-291,348-364
+web/src/router/index.ts
+  s_a29b5a3bf9ff99::t_2ac7c924941ff1 19-36
+server-java/src/main/java/com/shyid/identity/service/InboundAuthService.java
+  s_a29b5a3bf9ff99::t_13f485074dd6fc 6,61,70-71,80,152-154,157,164-166,169
+  s_a29b5a3bf9ff99::t_0d7f5bfcfb5930 151,163
+server-java/src/main/java/com/shyid/account/dto/EmailChangeRequest.java
+  s_a29b5a3bf9ff99::t_641bcc1e3a408a 1-10
+web/src/views/developer/DeveloperConsoleView.vue
+  s_a29b5a3bf9ff99::t_8d4e38e55a36ca 44-47,99-102,184-187,227-259,413-419,428-434,575-586
+server-java/src/main/java/com/shyid/app/dto/UpdateClientRequest.java
+  s_a29b5a3bf9ff99::t_7e16c44a1cbffd 9-19
+server-java/src/main/java/com/shyid/account/service/SecurityCenterService.java
+  s_a29b5a3bf9ff99::t_0f0a0f402c71ee 1-2,4-37,39,51-62
+  s_a29b5a3bf9ff99::t_b29a7dded3c2cc 3,38,40-50
+server-java/src/main/java/com/shyid/auth/passkey/UserEntityRepository.java
+  s_a29b5a3bf9ff99::t_6264028d0ce8ef 1-54
+web/src/api/auth.ts
+  s_a29b5a3bf9ff99::t_cc5ce573b7823b 2-12,19-28,31,35-36,40-47,53,70-89
+server-java/src/main/java/com/shyid/common/config/SecurityConfig.java
+  s_a29b5a3bf9ff99::t_053b4d1308dafc 8,18,71,80-84,131
+  s_a29b5a3bf9ff99::t_8edf38c7d4b1eb 72,130
+  s_a29b5a3bf9ff99::t_82923df2b7966f 92-93
+  s_a29b5a3bf9ff99::t_459e4b56f38bb5 9
+server-java/src/main/java/com/shyid/app/mapper/AppClientSecretMapper.java
+  s_a29b5a3bf9ff99::t_efc3d1f26972fa 1-60
+server-java/src/main/java/com/shyid/auth/dto/MfaLoginResponse.java
+  s_a29b5a3bf9ff99::t_ff53c5df3cd81e 1-9
+web/src/views/auth/VerifyEmailView.vue
+  s_a29b5a3bf9ff99::t_411750b7951d9b 8,11
+  s_a29b5a3bf9ff99::t_093923b822b9ec 1-7,9-10,12-54
+README.md
+  s_a29b5a3bf9ff99::t_f7721dcbc2b6ff 22-26,43,87
+server-java/src/main/java/com/shyid/app/model/AppClient.java
+  s_a29b5a3bf9ff99::t_efc3d1f26972fa 26-39
+server-java/src/main/java/com/shyid/auth/passkey/config/WebAuthnConfig.java
+  s_a29b5a3bf9ff99::t_6264028d0ce8ef 1-71
+server-java/src/main/resources/application.yml
+  s_a29b5a3bf9ff99::t_521f87e4363eca 24,38-47
+server-java/src/main/java/com/shyid/auth/service/AuthService.java
+  s_a29b5a3bf9ff99::t_95500b1f8b17eb 202-203,208
+  s_a29b5a3bf9ff99::t_a3c60672d77d37 478,480-482
+  s_a29b5a3bf9ff99::t_e50ddb42063652 6-7,9-10,43,45-48,50,57-58,61-65,75,87,98,121,129-139,141-143,148-178,184-187,189-201,204-207,209-222,227-241,243,253,255-257,259-263,265,268,271-279,281-287,295-298,300-317,326-380,393-394,420-421,449,453,465-477,487-489,493-495
+  s_a29b5a3bf9ff99::t_0c2e51a3932d9a 77,88-89,100,425-429
+  s_a29b5a3bf9ff99::t_95aa35616fea6f 479,483-486
+  s_a29b5a3bf9ff99::t_f773b1d4e7659c 18,122-126,146-147,179-183,188,381-392
+server-java/src/main/java/com/shyid/app/controller/DeveloperAppController.java
+  s_a29b5a3bf9ff99::t_6a85618c11ee63 6-7,90-116
+.env.example
+  s_a29b5a3bf9ff99::t_52e1d1cb04d935 28-30,38-58
+server-java/src/main/java/com/shyid/auth/passkey/dto/PasskeyRegistrationRequest.java
+  s_a29b5a3bf9ff99::t_6264028d0ce8ef 1-4,6-8,10-12
+  s_a29b5a3bf9ff99::t_96aebc5a745856 5,9
+server-java/src/main/java/com/shyid/auth/security/ShyIdAuthenticationDetails.java
+  s_a29b5a3bf9ff99::t_a51159f32ccd2c 1-31
+server-java/src/main/java/com/shyid/account/dto/ResetPasswordRequest.java
+  s_a29b5a3bf9ff99::t_641bcc1e3a408a 1-10
+server-java/src/main/java/com/shyid/common/security/PasswordChangeRequiredFilter.java
+  s_a29b5a3bf9ff99::t_048b6a2d70a852 1-90
+web/src/content/shyid-developer-guide.md
+  s_a29b5a3bf9ff99::t_42f5eb2bd1d275 1290
+server-java/src/main/java/com/shyid/common/security/StepUpAuthorizationFilter.java
+  s_a29b5a3bf9ff99::t_1ef6df2401b2d8 1-168
+server-java/src/main/java/com/shyid/auth/security/AuthenticationPolicyService.java
+  s_a29b5a3bf9ff99::t_a51159f32ccd2c 1-39
+server-java/src/main/java/com/shyid/auth/dto/LoginResponse.java
+  s_a29b5a3bf9ff99::t_ff53c5df3cd81e 10-11,14,18-22
+server-java/src/main/java/com/shyid/auth/dto/MfaTicketRequest.java
+  s_a29b5a3bf9ff99::t_ff53c5df3cd81e 1-9
+server-java/src/main/java/com/shyid/account/dto/AccountResult.java
+  s_a29b5a3bf9ff99::t_641bcc1e3a408a 1-7
+server-java/src/main/java/com/shyid/auth/dto/MfaEnrollmentCompleteRequest.java
+  s_a29b5a3bf9ff99::t_ff53c5df3cd81e 1-10
+server-java/src/main/java/com/shyid/app/service/AdminAppService.java
+  s_a29b5a3bf9ff99::t_55fc1f59b03a02 6,8,15,20,23,29,31,73-74,76,82-84,92-95,97-104,330,355,460-461,627-628,687-688,754-755
+  s_a29b5a3bf9ff99::t_8f464475d0de55 96
+  s_a29b5a3bf9ff99::t_bd551cf4863f80 226,232-239,244-248,253,256,262-264,280-283,286-288,317-329,331-349,353-354,356-373,380-459
+  s_a29b5a3bf9ff99::t_9dbd5696f2687c 482,488-535,564-578,581,583-585,588-595,600-626,629-642,681-686,724-740,744-753
+server-java/src/main/java/com/shyid/app/dto/CreateClientRequest.java
+  s_a29b5a3bf9ff99::t_7e16c44a1cbffd 13-21,23-27
+server-java/src/main/java/com/shyid/account/mapper/AccountActionTokenMapper.java
+  s_a29b5a3bf9ff99::t_34dfc2306ee05c 1-43
+server-java/src/main/java/com/shyid/auth/controller/AuthController.java
+  s_a29b5a3bf9ff99::t_3417e5b94f91b7 7-9,12,69-83
+server-java/src/main/java/com/shyid/app/service/DeveloperAppService.java
+  s_a29b5a3bf9ff99::t_8b5ed32a6e1585 6-7,62-78
+server-java/pom.xml
+  s_a29b5a3bf9ff99::t_dabee5a986dcf8 47-50,90-93
+server-java/src/main/java/com/shyid/auth/controller/SessionController.java
+  s_a29b5a3bf9ff99::t_193d4f487179ae 4,23,25-26,28,51-57
+server-java/src/main/java/com/shyid/auth/oidc/AuthorizationServerConfig.java
+  s_a29b5a3bf9ff99::t_5342a92bdd3393 17,55,97,126-129,139-142,190
+  s_a29b5a3bf9ff99::t_596ce7576567b9 275-276
+  s_a29b5a3bf9ff99::t_02b6a3ed257b4b 95,106,117-118
+  s_a29b5a3bf9ff99::t_32afc54a828cb5 183-187
+  s_a29b5a3bf9ff99::t_3edb630f801865 14,51,56-57,98,149-151,285-294
+  s_a29b5a3bf9ff99::t_3bcf06605449d3 4,44,210-211,268-270,277-278,281-284,295
+  s_a29b5a3bf9ff99::t_761f39604ede18 10,52,96,104-105,107-108
+  s_a29b5a3bf9ff99::t_b42c828f3538f0 63
+server-java/src/main/java/com/shyid/account/controller/AccountSecurityController.java
+  s_a29b5a3bf9ff99::t_641bcc1e3a408a 1-83
+server-java/src/main/java/com/shyid/auth/service/UnifiedLogoutService.java
+  s_a29b5a3bf9ff99::t_02991a45ed328f 1-61,68-132
+  s_a29b5a3bf9ff99::t_99ec11d0341ba3 62-67
+server-java/src/main/java/com/shyid/auth/service/SessionService.java
+  s_a29b5a3bf9ff99::t_16c83b2dbcc782 8-9
+  s_a29b5a3bf9ff99::t_a75d1774126e12 7,20-21,74-85,89-91
+  s_a29b5a3bf9ff99::t_596ce7576567b9 92
+server-java/src/main/java/com/shyid/admin/controller/AdminAppController.java
+  s_a29b5a3bf9ff99::t_6a85618c11ee63 6-7,102-127
+server-java/src/main/java/com/shyid/auth/oidc/SigningKeyLoader.java
+  s_a29b5a3bf9ff99::t_c740e17bfe83ad 19-22,31-33,58-113
+  s_a29b5a3bf9ff99::t_3e5e85e5b83fa6 114
+server-java/src/main/java/com/shyid/account/dto/SecurityOverview.java
+  s_a29b5a3bf9ff99::t_b29a7dded3c2cc 1-15
+server-java/src/main/resources/templates/oauth2/device-consent.html
+  s_a29b5a3bf9ff99::t_82923df2b7966f 1-48
+server-java/src/main/java/com/shyid/common/config/ShyIdProperties.java
+  s_a29b5a3bf9ff99::t_0c662922e69caa 5,25,35-38,75-106,116-130
+web/src/views/auth/ForgotPasswordView.vue
+  s_a29b5a3bf9ff99::t_093923b822b9ec 1-48
+server-java/src/main/java/com/shyid/auth/passkey/dto/PasskeyCredentialRequest.java
+  s_a29b5a3bf9ff99::t_6264028d0ce8ef 1-21
+server-java/src/main/java/com/shyid/app/model/MyAppRow.java
+  s_a29b5a3bf9ff99::t_a47495387c8264 13-18
+server-java/src/main/java/com/shyid/account/service/AccountSecurityService.java
+  s_a29b5a3bf9ff99::t_641bcc1e3a408a 1-8,10-51,53-63,65-74,76-215,217-323
+  s_a29b5a3bf9ff99::t_44ffc9ce3ef04a 9,52,64,75,216
+server-java/src/main/java/com/shyid/account/dto/ForgotPasswordRequest.java
+  s_a29b5a3bf9ff99::t_641bcc1e3a408a 1-10
+server-java/src/main/java/com/shyid/auth/oidc/OidcClaimsService.java
+  s_a29b5a3bf9ff99::t_5f816efb2160c3 10,15,29,72-73,98-132
+server-java/src/main/java/com/shyid/common/mail/AccountMailSender.java
+  s_a29b5a3bf9ff99::t_32ff932be4a28e 1-66
+server-java/src/main/java/com/shyid/account/model/AccountActionToken.java
+  s_a29b5a3bf9ff99::t_34dfc2306ee05c 1-110
+server-java/src/main/java/com/shyid/app/service/ClientAuthenticationPolicyService.java
+  s_a29b5a3bf9ff99::t_1ef6df2401b2d8 1-20
+web/src/views/account/StoppedAppsView.vue
+  s_a29b5a3bf9ff99::t_cee9afa59c3b4f 65-72,137-141
+  s_a29b5a3bf9ff99::t_ec92640912a953 142-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f45f50616a59540b88f8d18b28b511935f710a66",
+  "prompts": {},
+  "sessions": {
+    "s_a29b5a3bf9ff99": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2873f-1c4f-79a3-a0c8-437b7dbe996f",
+        "model": "group/self-dsf"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
