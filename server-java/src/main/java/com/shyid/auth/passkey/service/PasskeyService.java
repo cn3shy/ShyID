@@ -2,6 +2,7 @@ package com.shyid.auth.passkey.service;
 
 import com.shyid.auth.dto.LoginResponse;
 import com.shyid.auth.mfa.service.MfaService;
+import com.shyid.auth.security.AuthenticationPolicyService;
 import com.shyid.auth.passkey.dto.PasskeyCredentialRequest;
 import com.shyid.auth.passkey.dto.PasskeyLoginRequest;
 import com.shyid.auth.passkey.dto.PasskeyRegistrationRequest;
@@ -63,6 +64,7 @@ public class PasskeyService {
     private final UserIdentityMapper identityMapper;
     private final AuthService authService;
     private final AuditService auditService;
+    private final AuthenticationPolicyService policyService;
 
     public PasskeyService(WebAuthnRelyingPartyOperations relyingParty,
                           UserCredentialRepository credentialRepository,
@@ -72,7 +74,8 @@ public class PasskeyService {
                           MfaService mfaService,
                           UserIdentityMapper identityMapper,
                           AuthService authService,
-                          AuditService auditService) {
+                          AuditService auditService,
+                          AuthenticationPolicyService policyService) {
         this.relyingParty = relyingParty;
         this.credentialRepository = credentialRepository;
         this.creationOptions = creationOptions;
@@ -82,6 +85,7 @@ public class PasskeyService {
         this.identityMapper = identityMapper;
         this.authService = authService;
         this.auditService = auditService;
+        this.policyService = policyService;
     }
 
     public List<PasskeyResponse> list(String userId) {
@@ -173,6 +177,7 @@ public class PasskeyService {
 
     public PublicKeyCredentialRequestOptions startLogin(HttpServletRequest request,
                                                         HttpServletResponse response) {
+        requireLoginEnabled();
         Authentication anonymous = new AnonymousAuthenticationToken("shyid-passkey",
                 "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
         PublicKeyCredentialRequestOptions options =
@@ -185,6 +190,7 @@ public class PasskeyService {
     public LoginResponse completeLogin(PasskeyLoginRequest request,
                                        HttpServletRequest servletRequest,
                                        HttpServletResponse servletResponse) {
+        requireLoginEnabled();
         PublicKeyCredentialRequestOptions options = requestOptions.load(servletRequest);
         if (options == null) {
             throw failed("Passkey 登录会话已过期，请重新开始。");
@@ -280,6 +286,13 @@ public class PasskeyService {
 
     private ApiException failed(String message) {
         return new ApiException(HttpStatus.BAD_REQUEST, "passkey_failed", message);
+    }
+
+    private void requireLoginEnabled() {
+        if (!policyService.passkeyLoginEnabled()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "passkey_login_disabled",
+                    "管理员已关闭 Passkey 登录。");
+        }
     }
 
     private record ParsedCredential(

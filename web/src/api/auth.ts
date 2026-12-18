@@ -1,6 +1,7 @@
 import { del, get, patch, post, postForm } from './http'
 import type {
   AccountResult,
+  AuthConfig,
   EmailVerificationResult,
   LoginResponse,
   Me,
@@ -27,6 +28,10 @@ function hashFragment(): URLSearchParams {
 }
 
 export const authApi = {
+  config() {
+    return get<AuthConfig>('/api/v1/auth/config')
+  },
+
   login(username: string, password: string, mfa?: MfaLoginInput) {
     const fragment = hashFragment()
     return post<LoginResponse>('/api/v1/auth/login', {

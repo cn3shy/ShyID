@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.shyid.admin.mapper.SettingMapper;
 import com.shyid.admin.model.Setting;
 import com.shyid.auth.mfa.service.MfaService;
+import com.shyid.auth.security.AuthenticationPolicyService;
 import com.shyid.auth.passkey.service.PasskeyService;
 import com.shyid.common.crypto.HashUtil;
 import com.shyid.identity.mapper.UserIdentityMapper;
@@ -23,16 +24,19 @@ public class SecurityCenterService {
     private final PasskeyService passkeyService;
     private final UserIdentityMapper identityMapper;
     private final SettingMapper settingMapper;
+    private final AuthenticationPolicyService policyService;
 
     public SecurityCenterService(UserService userService, MfaService mfaService,
                                  PasskeyService passkeyService,
                                  UserIdentityMapper identityMapper,
-                                 SettingMapper settingMapper) {
+                                 SettingMapper settingMapper,
+                                 AuthenticationPolicyService policyService) {
         this.userService = userService;
         this.mfaService = mfaService;
         this.passkeyService = passkeyService;
         this.identityMapper = identityMapper;
         this.settingMapper = settingMapper;
+        this.policyService = policyService;
     }
 
     public SecurityOverview overview(String userId, HttpServletRequest request) {
@@ -43,6 +47,7 @@ public class SecurityCenterService {
                 user.getPasswordHash() != null && !user.getPasswordHash().isBlank(),
                 mfaService.isEnabled(userId),
                 adminMfaRequired(),
+                policyService.passkeyLoginEnabled(),
                 passkeyService.list(userId).size(),
                 identityMapper.selectList(new QueryWrapper<UserIdentity>()
                         .eq("user_id", userId)).stream().map(UserIdentity::getProvider).toList(),

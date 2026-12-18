@@ -25,6 +25,7 @@ import org.springframework.security.oauth2.server.authorization.token.JwtEncodin
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -110,7 +111,7 @@ public class OidcClaimsService {
             details = detailsOf(current);
         }
         if (details != null) {
-            claims.claim("auth_time", details.authenticatedAt().getEpochSecond());
+            claims.claim("auth_time", Date.from(details.authenticatedAt()));
             claims.claim("acr", details.acr());
             claims.claim("amr", List.copyOf(details.methods()));
             if (details.sessionId() != null && !details.sessionId().isBlank()) {

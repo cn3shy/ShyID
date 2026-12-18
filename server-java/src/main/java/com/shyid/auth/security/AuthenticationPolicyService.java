@@ -36,4 +36,16 @@ public class AuthenticationPolicyService {
             return true;
         }
     }
+
+    public boolean passkeyLoginEnabled() {
+        try {
+            Setting setting = settingMapper.selectById("passkey.loginEnabled");
+            if (setting == null || setting.value == null) {
+                return true;
+            }
+            return !"false".equalsIgnoreCase(setting.value.trim());
+        } catch (RuntimeException exception) {
+            return true;
+        }
+    }
 }

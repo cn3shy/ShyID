@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import AuthLayout from '@/layouts/AuthLayout.vue'
+import OtpInput from '@/components/OtpInput.vue'
 import { apiUrl } from '@/config'
 import { identityApi } from '@/api/identity'
 import { authApi } from '@/api/auth'
@@ -19,6 +20,9 @@ const providers = ref<Array<{ id: string; displayName: string }>>([])
 const formRef = ref<FormInstance>()
 const enrollmentTicket = ref('')
 const recoveryCodes = ref<string[]>([])
+const passkeyLoginEnabled = ref(true)
+const useRecoveryCode = ref(false)
+const otpRef = ref<InstanceType<typeof OtpInput> | null>(null)
 const form = reactive({
   username: '',
   password: '',
@@ -46,32 +50,87 @@ function readFragment(): URLSearchParams {
 
 async function startEnrollment(ticket: string) {
   enrollmentTicket.value = ticket
-  const setup = await authApi.mfaEnrollmentSetup(ticket)
-  qrDataUrl.value = await QRCode.toDataURL(setup.otpauthUri, { width: 180, margin: 1 })
-  setupSecret.value = setup.secret
-  mfaStep.value = true
-  ElMessage.warning('管理员已要求两步验证，请先完成绑定。')
+  if (!qrDataUrl.value || !setupSecret.value) {
+    const setup = await authApi.mfaEnrollmentSetup(ticket)
+    qrDataUrl.value = await QRCode.toDataURL(setup.otpauthUri, { width: 180, margin: 1 })
+    setupSecret.value = setup.secret
+  }
+  if (!mfaStep.value) {
+    useRecoveryCode.value = false
+    form.totp = ''
+    mfaStep.value = true
+    ElMessage.warning('管理员已要求两步验证，请先完成绑定。')
+    focusOtp()
+  }
 }
 
 async function completeEnrollment() {
-  if (!enableCode.value.trim()) {
+  if (submitting.value) {
+    return
+  }
+  const code = form.totp.trim()
+  if (!/^\d{6}$/.test(code)) {
     ElMessage.warning('请输入验证器上的 6 位数字。')
+    return
+  }
+  if (!enrollmentTicket.value) {
+    ElMessage.error('绑定会话已失效，请返回重新登录。')
     return
   }
   submitting.value = true
   try {
     const result = await authApi.mfaEnrollmentComplete({
       mfaTicket: enrollmentTicket.value,
-      code: enableCode.value.trim(),
+      code,
     })
     recoveryCodes.value = result.recoveryCodes
+    if (result.login.user) {
+      auth.setUser(result.login.user)
+      await refreshCsrf()
+    }
     handleComplete(result.login)
     ElMessage.success('两步验证已启用，请保存恢复码。')
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '绑定失败，请重试。')
+    form.totp = ''
+    focusOtp()
   } finally {
     submitting.value = false
   }
+}
+
+function resetMfaState() {
+  mfaStep.value = false
+  enrollmentTicket.value = ''
+  form.mfaTicket = ''
+  form.totp = ''
+  useRecoveryCode.value = false
+  qrDataUrl.value = ''
+  setupSecret.value = ''
+  recoveryCodes.value = []
+}
+
+function focusOtp() {
+  void nextTick(() => otpRef.value?.focusFirst())
+}
+
+function toggleRecoveryMode() {
+  useRecoveryCode.value = !useRecoveryCode.value
+  form.totp = ''
+  if (!useRecoveryCode.value) {
+    focusOtp()
+  }
+}
+
+function handleOtpComplete() {
+  if (submitting.value) {
+    return
+  }
+  if (enrollmentTicket.value) {
+    void completeEnrollment()
+    return
+  }
+  void submit()
 }
 
 async function passkeyLogin() {
@@ -92,9 +151,14 @@ async function passkeyLogin() {
 
 const qrDataUrl = ref('')
 const setupSecret = ref('')
-const enableCode = ref('')
 
 onMounted(async () => {
+  try {
+    const config = await authApi.config()
+    passkeyLoginEnabled.value = config.passkeyLoginEnabled
+  } catch {
+    passkeyLoginEnabled.value = true
+  }
   const fragment = readFragment()
   const enrollTicket = fragment.get('enrollTicket')
   if (enrollTicket) {
@@ -157,20 +221,26 @@ function handleComplete(result: {
 }
 
 async function submit() {
+  if (enrollmentTicket.value) {
+    await completeEnrollment()
+    return
+  }
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) {
     return
   }
   submitting.value = true
   try {
-    const mfa = mfaStep.value && !enrollmentTicket.value
+    const mfa = mfaStep.value
       ? { mfaTicket: form.mfaTicket, totp: form.totp.trim() }
       : undefined
     const result = await auth.login(form.username, form.password, mfa)
     if (result.mfaRequired && result.mfaTicket) {
       form.mfaTicket = result.mfaTicket
       form.totp = ''
+      useRecoveryCode.value = false
       mfaStep.value = true
+      focusOtp()
       return
     }
     if (result.mfaEnrollmentRequired && result.mfaTicket) {
@@ -180,11 +250,13 @@ async function submit() {
     handleComplete(result)
   } catch (err) {
     if (err instanceof ApiError && err.code === 'mfa_challenge_invalid') {
-      mfaStep.value = false
-      form.mfaTicket = ''
-      form.totp = ''
+      resetMfaState()
       ElMessage.error(err.message)
     } else {
+      if (mfaStep.value && !useRecoveryCode.value) {
+        form.totp = ''
+        focusOtp()
+      }
       ElMessage.error(err instanceof ApiError ? err.message : '登录没有成功，请稍后再试。')
     }
   } finally {
@@ -233,36 +305,60 @@ async function submit() {
 
       <template v-else>
         <p class="mfa-note">
-          {{ enrollmentTicket ? '扫描二维码后用验证器确认；恢复码只需保存一次。' : '输入两步验证器上的 6 位数字；恢复码也可以在这里使用。' }}
+          {{ enrollmentTicket
+            ? '扫描二维码后输入验证器上的 6 位数字，将自动确认绑定。'
+            : useRecoveryCode
+              ? '输入恢复码后点击“验证并登录”。'
+              : '输入验证器上的 6 位数字，填满后自动验证。' }}
         </p>
         <img v-if="enrollmentTicket && qrDataUrl" class="mfa-qr" :src="qrDataUrl" alt="TOTP 二维码" />
         <p v-if="enrollmentTicket && setupSecret" class="mono secret-value">{{ setupSecret }}</p>
-        <el-form-item label="两步验证码" for="totp">
-          <el-input
-            id="totp"
+        <el-form-item v-if="enrollmentTicket || !useRecoveryCode" label="两步验证码">
+          <OtpInput
+            ref="otpRef"
             v-model="form.totp"
-            autocomplete="one-time-code"
-            inputmode="numeric"
-            maxlength="16"
-            placeholder="6 位数字或恢复码"
+            :disabled="submitting"
+            autofocus
+            @complete="handleOtpComplete"
           />
         </el-form-item>
-        <el-button link type="primary" @click="mfaStep = false; form.mfaTicket = ''">
-          返回重新登录
-        </el-button>
+        <el-form-item v-else label="恢复码" for="recovery-code">
+          <el-input
+            id="recovery-code"
+            v-model="form.totp"
+            autocomplete="off"
+            maxlength="32"
+            placeholder="例如 abcd-efgh-ijkl-mnop"
+          />
+        </el-form-item>
+        <div class="mfa-links">
+          <el-button v-if="!enrollmentTicket" link type="primary" @click="toggleRecoveryMode">
+            {{ useRecoveryCode ? '使用验证器验证码' : '使用恢复码' }}
+          </el-button>
+          <el-button link type="primary" @click="resetMfaState">
+            返回重新登录
+          </el-button>
+        </div>
       </template>
 
       <div class="login-actions">
         <el-button
+          v-if="!enrollmentTicket"
           class="auth-submit"
           type="primary"
           native-type="submit"
           :loading="submitting"
+          :disabled="mfaStep && !useRecoveryCode && form.totp.length !== 6"
         >
           {{ mfaStep ? '验证并登录' : '登录 ShyID' }}
         </el-button>
 
-        <el-button v-if="enrollmentTicket" :loading="submitting" @click="completeEnrollment">
+        <el-button
+          v-if="enrollmentTicket"
+          :loading="submitting"
+          :disabled="form.totp.length !== 6"
+          @click="completeEnrollment"
+        >
           确认绑定并登录
         </el-button>
 
@@ -281,7 +377,7 @@ async function submit() {
       </div>
     </template>
 
-    <el-button class="passkey-button" :loading="submitting" @click="passkeyLogin">
+    <el-button v-if="passkeyLoginEnabled" class="passkey-button" :loading="submitting" @click="passkeyLogin">
       使用 Passkey 登录
     </el-button>
 
@@ -321,6 +417,12 @@ async function submit() {
   margin-bottom: var(--space-3);
   color: var(--color-silt);
   font-size: 13px;
+}
+
+.mfa-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .idp-divider {

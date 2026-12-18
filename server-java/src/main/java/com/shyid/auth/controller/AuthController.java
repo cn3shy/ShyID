@@ -1,5 +1,6 @@
 package com.shyid.auth.controller;
 
+import com.shyid.auth.dto.AuthConfigResponse;
 import com.shyid.auth.dto.ChangePasswordRequest;
 import com.shyid.auth.dto.LoginRequest;
 import com.shyid.auth.dto.LoginResponse;
@@ -10,6 +11,7 @@ import com.shyid.auth.dto.MfaTicketRequest;
 import com.shyid.auth.dto.RegisterRequest;
 import com.shyid.auth.dto.UpdateProfileRequest;
 import com.shyid.auth.mfa.dto.MfaSetupResponse;
+import com.shyid.auth.security.AuthenticationPolicyService;
 import com.shyid.auth.service.AuthService;
 import com.shyid.common.crypto.HashUtil;
 import com.shyid.user.dto.RegisterResponse;
@@ -37,12 +39,20 @@ public class AuthController {
     private final AuthService authService;
     private final UserService userService;
     private final AvatarService avatarService;
+    private final AuthenticationPolicyService policyService;
 
     public AuthController(AuthService authService, UserService userService,
-                          AvatarService avatarService) {
+                          AvatarService avatarService,
+                          AuthenticationPolicyService policyService) {
         this.authService = authService;
         this.userService = userService;
         this.avatarService = avatarService;
+        this.policyService = policyService;
+    }
+
+    @GetMapping("/auth/config")
+    public AuthConfigResponse config() {
+        return new AuthConfigResponse(policyService.passkeyLoginEnabled());
     }
 
     @PostMapping("/auth/login")

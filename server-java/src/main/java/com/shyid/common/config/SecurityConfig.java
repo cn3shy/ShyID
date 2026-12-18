@@ -76,6 +76,7 @@ public class SecurityConfig {
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()));
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/healthz", "/api/v1/csrf",
+                        "/api/v1/auth/config",
                         "/api/v1/auth/login", "/api/v1/auth/register",
                         "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset",
                         "/api/v1/auth/email/confirm",

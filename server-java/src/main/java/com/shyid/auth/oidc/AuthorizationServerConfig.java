@@ -11,6 +11,7 @@ import com.shyid.app.mapper.AppClientSecretMapper;
 import com.shyid.app.service.IdentityScopeService;
 import com.shyid.auth.oidc.OidcClaimsService;
 import com.shyid.auth.oidc.IdentityScopeAuthorizationValidator;
+import com.shyid.auth.security.ShyIdAuthenticationDetails;
 import com.shyid.auth.service.UnifiedOidcLogoutHandler;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.config.ShyIdProperties;
@@ -26,6 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
+import org.springframework.security.jackson.SecurityJacksonModules;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationConsentService;
@@ -56,11 +58,15 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.CompositeLogoutHandler;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import tools.jackson.databind.JacksonModule;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
 import javax.sql.DataSource;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Minimal OAuth2 Authorization Server wiring for S1-M1-03. The register-client
@@ -227,9 +233,27 @@ public class AuthorizationServerConfig {
                                                      RegisteredClientRepository registeredClientRepository,
                                                      AuditService auditService) {
         JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        JdbcOAuth2AuthorizationService delegate =
+                new JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository);
+        delegate.setAuthorizationRowMapper(
+                new JdbcOAuth2AuthorizationService.JsonMapperOAuth2AuthorizationRowMapper(
+                        registeredClientRepository, authorizationJsonMapper()));
         return new RefreshTokenFamilyAuthorizationService(
-                new JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository),
-                jdbcTemplate, auditService);
+                delegate, jdbcTemplate, auditService);
+    }
+
+    private static JsonMapper authorizationJsonMapper() {
+        BasicPolymorphicTypeValidator.Builder typeValidator =
+                BasicPolymorphicTypeValidator.builder()
+                        .allowIfSubType(ShyIdAuthenticationDetails.class)
+                        .allowIfSubType(Long.class)
+                        .allowIfSubType(Pattern.compile(
+                                "^java\\.util\\.ImmutableCollections\\$List(12|N)$"));
+        List<JacksonModule> modules = SecurityJacksonModules.getModules(
+                JdbcOAuth2AuthorizationService.class.getClassLoader(), typeValidator);
+        return JsonMapper.builder()
+                .addModules(modules)
+                .build();
     }
 
     @Bean

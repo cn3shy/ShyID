@@ -8,6 +8,7 @@ public record SecurityOverview(
         boolean passwordSet,
         boolean totpEnabled,
         boolean adminMfaRequired,
+        boolean passkeyLoginEnabled,
         int passkeys,
         List<String> identities,
         String requestIpHash

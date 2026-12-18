@@ -58,6 +58,7 @@ public class AuthService {
     public static final String ACR_ATTRIBUTE = "shyid.acr";
 
     private static final String MFA_TICKET_PREFIX = "shyid:mfa:ticket:";
+    private static final String MFA_ENROLLMENT_PREFIX = "shyid:mfa:enrollment:";
     private static final Duration MFA_TICKET_TTL = Duration.ofMinutes(10);
     private static final String SINGLE_FACTOR_ACR = "urn:shyid:acr:single_factor";
     private static final String MFA_ACR = "urn:shyid:acr:mfa";
@@ -156,16 +157,28 @@ public class AuthService {
     public MfaSetupResponse setupForcedEnrollment(String ticketValue) {
         TicketData ticket = inspectTicket(ticketValue, "enroll");
         requireActive(ticket.userId());
-        return mfaService.setup(ticket.userId());
+        String cached = redisTemplate.opsForValue().get(MFA_ENROLLMENT_PREFIX + ticket.userId());
+        if (cached != null && !cached.isBlank()) {
+            String[] parts = cached.split("\\n", -1);
+            if (parts.length == 2) {
+                return new MfaSetupResponse(parts[0], parts[1]);
+            }
+        }
+        MfaSetupResponse setup = mfaService.setup(ticket.userId());
+        redisTemplate.opsForValue().set(MFA_ENROLLMENT_PREFIX + ticket.userId(),
+                setup.secret() + "\n" + setup.otpauthUri(), MFA_TICKET_TTL);
+        return setup;
     }
 
     public MfaLoginResponse completeForcedEnrollment(String ticketValue, String code,
                                                      HttpServletRequest request,
                                                      HttpServletResponse response) {
         String ipHash = ipHash(request.getRemoteAddr());
-        TicketData ticket = redeemTicket(ticketValue, "enroll", null);
+        TicketData ticket = inspectTicket(ticketValue, "enroll");
         User user = requireActive(ticket.userId());
         List<String> recoveryCodes = mfaService.enable(user.getId(), code);
+        redeemTicket(ticketValue, "enroll", user.getId());
+        redisTemplate.delete(MFA_ENROLLMENT_PREFIX + user.getId());
         List<String> methods = appendMethod(ticket.methods(), "otp");
         LoginResponse login = completeSession(user, authenticationFor(user), request, response,
                 methods, ticket.returnTo(), ipHash);

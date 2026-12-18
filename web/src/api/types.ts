@@ -22,6 +22,10 @@ export interface LoginResponse {
   mfaEnrollmentRequired: boolean
 }
 
+export interface AuthConfig {
+  passkeyLoginEnabled: boolean
+}
+
 export interface MfaStatus {
   enabled: boolean
 }
