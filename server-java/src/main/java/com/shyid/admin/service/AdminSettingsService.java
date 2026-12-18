@@ -23,7 +23,8 @@ public class AdminSettingsService {
 
     private static final Set<String> ALLOWED_KEYS = Set.of(
             "registration.mode",
-            "mfa.adminRequired"
+            "mfa.adminRequired",
+            "passkey.loginEnabled"
     );
     private static final Set<String> REGISTRATION_MODES = Set.of(
             "OPEN",
@@ -111,6 +112,9 @@ public class AdminSettingsService {
         } else if ("mfa.adminRequired".equals(key) && !node.isBoolean()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_setting",
                     "管理员强制 TOTP 必须是布尔值");
+        } else if ("passkey.loginEnabled".equals(key) && !node.isBoolean()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_setting",
+                    "Passkey 登录开关必须是布尔值");
         }
         return normalized;
     }

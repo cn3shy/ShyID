@@ -19,6 +19,11 @@ ShyID 是一个独立部署的统一用户身份与 OIDC 登录系统。它只�
 - `PUBLIC` 公开客户端可用于桌面/本机客户端，支持系统浏览器回环登录、Refresh Token 轮换与撤销
 - 受控 Scope 目录：`openid`、`profile:nickname`、`profile:avatar`、`email`
 - GitHub / 通用 OIDC 入站登录
+- 邮箱验证、换绑、找回密码与首次设置密码
+- Passkey/WebAuthn 登录、管理员强制 MFA、Step-up 认证与 `acr/amr/auth_time`
+- RP-Initiated Logout、Back-Channel Logout 与“退出全部应用”
+- OAuth 回调/登出地址管理、Secret 双密钥轮换、客户端诊断、Device Authorization Grant
+- 多公钥 JWKS，支持签名密钥无停机轮换
 - 安全基线：HttpOnly 会话 Cookie、CSRF、CORS 白名单、CSP、HSTS、登录限流与审计
 
 ## 技术栈
@@ -35,8 +40,7 @@ ShyID 是一个独立部署的统一用户身份与 OIDC 登录系统。它只�
 ```text
 server-java/      后端 API 与 OIDC Provider
 web/              前端 SPA
-init.sql          精简后的身份、OIDC、应用、成员、加入申请与审计表
-migration.sql     旧库迁移到精简身份体系的 SQL
+init.sql          最终版身份、OIDC、Passkey、应用、成员与审计表
 .env.example      运行时环境变量清单
 ```
 
@@ -46,7 +50,6 @@ migration.sql     旧库迁移到精简身份体系的 SQL
 
 ```bash
 mysql -u root -p < init.sql
-mysql -u root -p shyid < migration.sql
 export DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=shyid DB_USER=shyid DB_PASSWORD=...
 export REDIS_HOST=127.0.0.1 REDIS_PORT=6379 REDIS_PASSWORD=...
 export SHYID_BASE_URL=https://api.example.com
@@ -81,7 +84,7 @@ corepack pnpm --dir web build
 | UserInfo | `/userinfo` |
 | Revocation | `/oauth2/revoke` |
 
-`WEB` 客户端使用 `client_secret_basic`。`PUBLIC` 客户端不持有 secret，必须使用 `S256` PKCE，可通过 `http://127.0.0.1/callback` 这类回环地址让系统浏览器回调本机；请求时可以使用随机端口。`PUBLIC` 客户端在授权码兑换后获得可轮换的 Refresh Token，刷新 Token 与调用 `/oauth2/revoke` 时使用 `none` 认证方法，仅发送 `client_id` 与对应 Token。存量升级时按版本依次执行 `migrations/` 下尚未执行的 SQL，包括 `v4-open-app.sql`、`v5-retire-app-roles.sql`、`v6-public-client-refresh.sql`、`v7-app-join-requests.sql` 与 `v8-audit-search-indexes.sql`。
+`WEB` 客户端使用 `client_secret_basic`。`PUBLIC` 客户端不持有 secret，必须使用 `S256` PKCE，可通过 `http://127.0.0.1/callback` 这类回环地址让系统浏览器回调本机；请求时可以使用随机端口。`PUBLIC` 客户端在授权码兑换后获得可轮换的 Refresh Token，刷新 Token 与调用 `/oauth2/revoke` 时使用 `none` 认证方法，仅发送 `client_id` 与对应 Token。仓库只维护最终版 `init.sql`；已有数据库升级 SQL 单独生成，不纳入仓库。
 
 Token/UserInfo 的通用身份信息：
 

@@ -38,6 +38,17 @@ function shortAgent(value: string | null): string {
   return value.slice(0, 48)
 }
 
+function methodLabel(method: string): string {
+  const labels: Record<string, string> = {
+    pwd: '密码',
+    federated: '第三方登录',
+    otp: '两步验证',
+    recovery: '恢复码',
+    passkey: 'Passkey',
+  }
+  return labels[method] ?? method
+}
+
 async function load() {
   loading.value = true
   try {
@@ -86,6 +97,24 @@ async function revokeOthers() {
   }
 }
 
+async function logoutAll() {
+  try {
+    await ElMessageBox.confirm(
+      '退出所有 ShyID 会话，并撤销所有应用的授权 Token？',
+      '退出全部应用',
+      { type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await sessionsApi.logoutAll()
+    window.location.href = '/login'
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '退出失败，请稍后再试。')
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -93,6 +122,7 @@ onMounted(load)
   <PageHeader title="登录设备" description="这些设备正在使用你的 ShyID。">
     <template #actions>
       <el-button @click="revokeOthers">撤销其他设备</el-button>
+      <el-button type="danger" plain @click="logoutAll">退出全部应用</el-button>
     </template>
   </PageHeader>
 
@@ -110,6 +140,10 @@ onMounted(load)
             <p class="muted small">
               登录于 {{ formatTime(session.createdAt) }} · 最近活动
               {{ formatTime(session.lastAccessedAt) }}
+            </p>
+            <p class="muted small">
+              方式：{{ session.methods.map(methodLabel).join(' + ') || '未知' }}
+              <span v-if="session.acr"> · {{ session.acr }}</span>
             </p>
           </div>
           <el-button

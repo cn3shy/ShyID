@@ -3,6 +3,7 @@ package com.shyid.identity.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.shyid.admin.mapper.SettingMapper;
 import com.shyid.admin.model.Setting;
+import com.shyid.auth.service.AuthService;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.config.ShyIdProperties;
 import com.shyid.common.crypto.HashUtil;
@@ -57,6 +58,7 @@ public class InboundAuthService {
     private final StringRedisTemplate redis;
     private final AuditService auditService;
     private final SecurityContextRepository securityContextRepository;
+    private final AuthService authService;
 
     public InboundAuthService(List<InboundAuthProvider> providers,
                               UserIdentityMapper identityMapper,
@@ -65,7 +67,8 @@ public class InboundAuthService {
                               ShyIdProperties properties,
                               StringRedisTemplate redis,
                               AuditService auditService,
-                              SecurityContextRepository securityContextRepository) {
+                              SecurityContextRepository securityContextRepository,
+                              AuthService authService) {
         this.providers = providers;
         this.identityMapper = identityMapper;
         this.userService = userService;
@@ -74,6 +77,7 @@ public class InboundAuthService {
         this.redis = redis;
         this.auditService = auditService;
         this.securityContextRepository = securityContextRepository;
+        this.authService = authService;
     }
 
     public List<Map.Entry<String, String>> availableProviders() {
@@ -144,19 +148,25 @@ public class InboundAuthService {
         if (existing != null) {
             User user = userService.requireById(existing.getUserId());
             requireActive(user);
-            establishSession(user, request, response);
+            String redirect = authService.inboundChallengeRedirect(user, request);
+            if (redirect == null) {
+                authService.completeExternalSession(user, request, response, "/me");
+            }
             auditService.record(user.getId(), "identity.login", "USER_IDENTITY",
                     String.valueOf(existing.getId()), null, ipHash(request));
-            return properties.webBaseUrl() + "/me";
+            return redirect == null ? properties.webBaseUrl() + "/me" : redirect;
         }
 
         if ("OPEN".equals(registrationMode())) {
             User user = autoRegister(providerId, external, now);
             UserIdentity identity = upsert(null, user.getId(), providerId, external, now);
-            establishSession(user, request, response);
+            String redirect = authService.inboundChallengeRedirect(user, request);
+            if (redirect == null) {
+                authService.completeExternalSession(user, request, response, "/me");
+            }
             auditService.record(user.getId(), "identity.autoregistered", "USER_IDENTITY",
                     String.valueOf(identity.getId()), null, ipHash(request));
-            return properties.webBaseUrl() + "/me";
+            return redirect == null ? properties.webBaseUrl() + "/me" : redirect;
         }
 
         // INVITE_ONLY / CLOSED: never create accounts silently.
@@ -255,33 +265,6 @@ public class InboundAuthService {
         user.setUpdatedAt(now);
         userService.insertExternal(user);
         return user;
-    }
-
-    private void establishSession(User user, HttpServletRequest request,
-                                  HttpServletResponse response) {
-        var principal = userService.toSecurityUser(user);
-        var authentication = UsernamePasswordAuthenticationToken
-                .authenticated(principal, null, principal.getAuthorities());
-        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-        HttpSession session = request.getSession(true);
-        request.changeSessionId();
-        boolean admin = UserRole.from(user.getRole()).isAdmin();
-        long idle = admin ? properties.adminIdleTimeoutSeconds()
-                : properties.userIdleTimeoutSeconds();
-        long absolute = admin ? properties.adminAbsoluteTimeoutSeconds()
-                : properties.userAbsoluteTimeoutSeconds();
-        session.setMaxInactiveInterval((int) Math.min(idle, Integer.MAX_VALUE));
-        session.setAttribute(AbsoluteSessionTimeoutFilter.ABSOLUTE_TIMEOUT_ATTRIBUTE, absolute);
-        session.setAttribute(
-                com.shyid.auth.service.AuthService.LAST_AUTHENTICATION_ATTRIBUTE,
-                System.currentTimeMillis());
-        session.setAttribute("shyid.ipHash", ipHash(request));
-        session.removeAttribute(CsrfSession.ATTRIBUTE);
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(authentication);
-        SecurityContextHolder.setContext(context);
-        securityContextRepository.saveContext(context, request, response);
-        userService.updateLastLogin(user.getId());
     }
 
     private static String ipHash(HttpServletRequest request) {

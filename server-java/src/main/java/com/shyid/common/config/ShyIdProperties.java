@@ -2,6 +2,7 @@ package com.shyid.common.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,6 +22,7 @@ public record ShyIdProperties(
         String encryptionKey,
         String jwtPrivateKey,
         String jwtPrivateKeyPath,
+        String jwtKeyDirectory,
         String jwtKeyId,
         String githubClientId,
         String githubClientSecret,
@@ -30,7 +32,10 @@ public record ShyIdProperties(
         long userIdleTimeoutSeconds,
         long userAbsoluteTimeoutSeconds,
         long adminIdleTimeoutSeconds,
-        long adminAbsoluteTimeoutSeconds
+        long adminAbsoluteTimeoutSeconds,
+        int clientSecretGraceHours,
+        Email email,
+        WebAuthn webAuthn
 ) {
 
     public ShyIdProperties {
@@ -67,6 +72,38 @@ public record ShyIdProperties(
         if (adminAbsoluteTimeoutSeconds <= 0) {
             adminAbsoluteTimeoutSeconds = 12L * 60 * 60;
         }
+        if (clientSecretGraceHours <= 0) {
+            clientSecretGraceHours = 24;
+        }
+        if (email == null) {
+            email = new Email(false, "no-reply@shyid.local", "ShyID", false);
+        }
+        String defaultHost = hostOf(webBaseUrl);
+        if (webAuthn == null) {
+            webAuthn = new WebAuthn(defaultHost, "ShyID", List.of(webBaseUrl));
+        } else {
+            if (webAuthn.rpId() == null || webAuthn.rpId().isBlank()) {
+                webAuthn = new WebAuthn(defaultHost, webAuthn.rpName(),
+                        webAuthn.allowedOrigins());
+            }
+            if (webAuthn.rpName() == null || webAuthn.rpName().isBlank()) {
+                webAuthn = new WebAuthn(webAuthn.rpId(), "ShyID",
+                        webAuthn.allowedOrigins());
+            }
+            if (webAuthn.allowedOrigins() == null || webAuthn.allowedOrigins().isEmpty()) {
+                webAuthn = new WebAuthn(webAuthn.rpId(), webAuthn.rpName(),
+                        List.of(webBaseUrl));
+            }
+        }
+    }
+
+    private static String hostOf(String url) {
+        try {
+            String host = URI.create(url).getHost();
+            return host == null || host.isBlank() ? "localhost" : host;
+        } catch (IllegalArgumentException exception) {
+            return "localhost";
+        }
     }
 
     public record Owner(String username, String password) {
@@ -75,5 +112,20 @@ public record ShyIdProperties(
                 username = "owner";
             }
         }
+    }
+
+    public record Email(boolean enabled, String from, String fromName,
+                        boolean devLogEnabled) {
+        public Email {
+            if (from == null || from.isBlank()) {
+                from = "no-reply@shyid.local";
+            }
+            if (fromName == null || fromName.isBlank()) {
+                fromName = "ShyID";
+            }
+        }
+    }
+
+    public record WebAuthn(String rpId, String rpName, List<String> allowedOrigins) {
     }
 }

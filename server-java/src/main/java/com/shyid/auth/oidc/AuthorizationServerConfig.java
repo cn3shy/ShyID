@@ -1,16 +1,21 @@
 package com.shyid.auth.oidc;
 
 import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.shyid.app.mapper.AppClientMapper;
 import com.shyid.app.mapper.AppMapper;
+import com.shyid.app.mapper.AppClientSecretMapper;
 import com.shyid.app.service.IdentityScopeService;
 import com.shyid.auth.oidc.OidcClaimsService;
 import com.shyid.auth.oidc.IdentityScopeAuthorizationValidator;
+import com.shyid.auth.security.ShyIdAuthenticationDetails;
+import com.shyid.auth.service.UnifiedOidcLogoutHandler;
 import com.shyid.common.audit.AuditService;
 import com.shyid.common.config.ShyIdProperties;
+import com.shyid.common.security.StepUpAuthorizationFilter;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.context.annotation.Bean;
@@ -22,6 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
+import org.springframework.security.jackson.SecurityJacksonModules;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationConsentService;
@@ -37,19 +43,30 @@ import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.OAuth2Token;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.server.authorization.token.DelegatingOAuth2TokenGenerator;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.JwtGenerator;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2AccessTokenGenerator;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
+import org.springframework.security.oauth2.server.authorization.oidc.web.authentication.OidcLogoutAuthenticationSuccessHandler;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.oauth2.server.authorization.web.authentication.OAuth2ErrorAuthenticationFailureHandler;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.logout.CompositeLogoutHandler;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import tools.jackson.databind.JacksonModule;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
 import javax.sql.DataSource;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Minimal OAuth2 Authorization Server wiring for S1-M1-03. The register-client
@@ -81,11 +98,20 @@ public class AuthorizationServerConfig {
             OidcClaimsService oidcClaimsService,
             AuthorizationServerSettings authorizationServerSettings,
             RegisteredClientRepository registeredClientRepository,
+            OAuth2AuthorizationService authorizationService,
+            AppClientSecretMapper appClientSecretMapper,
+            StepUpAuthorizationFilter stepUpAuthorizationFilter,
+            OidcLogoutAuthenticationSuccessHandler oidcLogoutSuccessHandler,
             OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator) throws Exception {
         PublicClientRefreshAuthenticationConverter publicClientRefreshAuthenticationConverter =
                 new PublicClientRefreshAuthenticationConverter(authorizationServerSettings);
         PublicClientRefreshAuthenticationProvider publicClientRefreshAuthenticationProvider =
                 new PublicClientRefreshAuthenticationProvider(registeredClientRepository);
+        GraceClientSecretAuthenticationProvider graceClientSecretAuthenticationProvider =
+                new GraceClientSecretAuthenticationProvider(registeredClientRepository,
+                        authorizationService,
+                        appClientSecretMapper,
+                        PasswordEncoderFactories.createDelegatingPasswordEncoder());
         OAuth2AuthorizationServerConfigurer authorizationServerConfigurer =
                 new OAuth2AuthorizationServerConfigurer();
         http.securityMatcher(authorizationServerConfigurer.getEndpointsMatcher())
@@ -94,6 +120,8 @@ public class AuthorizationServerConfig {
                         .clientAuthentication(clientAuthentication -> clientAuthentication
                                 .authenticationConverters(converters ->
                                         converters.add(publicClientRefreshAuthenticationConverter))
+                                .authenticationProviders(providers ->
+                                        providers.add(0, graceClientSecretAuthenticationProvider))
                                 .authenticationProvider(publicClientRefreshAuthenticationProvider))
                         .authorizationServerMetadataEndpoint(metadata -> metadata
                                 .authorizationServerMetadataCustomizer(builder -> {
@@ -101,6 +129,10 @@ public class AuthorizationServerConfig {
                                             ClientAuthenticationMethod.NONE.getValue());
                                     builder.tokenRevocationEndpointAuthenticationMethod(
                                             ClientAuthenticationMethod.NONE.getValue());
+                                    builder.claim("acr_values_supported", List.of(
+                                            StepUpAuthorizationFilter.ACR_SINGLE_FACTOR,
+                                            StepUpAuthorizationFilter.ACR_MFA,
+                                            StepUpAuthorizationFilter.ACR_PHISHING_RESISTANT));
                                     OAuthScopeCatalog.definitions().forEach(scope -> builder.scope(scope.code()));
                                 }))
                         .oidc(oidc -> oidc
@@ -110,13 +142,19 @@ public class AuthorizationServerConfig {
                                                     ClientAuthenticationMethod.NONE.getValue());
                                             builder.tokenRevocationEndpointAuthenticationMethod(
                                                     ClientAuthenticationMethod.NONE.getValue());
+                                            builder.claim("acr_values_supported", List.of(
+                                                    StepUpAuthorizationFilter.ACR_SINGLE_FACTOR,
+                                                    StepUpAuthorizationFilter.ACR_MFA,
+                                                    StepUpAuthorizationFilter.ACR_PHISHING_RESISTANT));
                                             OAuthScopeCatalog.definitions().stream()
                                                     .map(OAuthScopeCatalog.ScopeDefinition::code)
                                                     .filter(code -> !"openid".equals(code))
                                                     .forEach(builder::scope);
                                         }))
                                 .userInfoEndpoint(userInfo -> userInfo
-                                        .userInfoMapper(oidcClaimsService.userInfoMapper())))
+                                        .userInfoMapper(oidcClaimsService.userInfoMapper()))
+                                .logoutEndpoint(logout -> logout
+                                        .logoutResponseHandler(oidcLogoutSuccessHandler)))
                         .authorizationEndpoint(endpoint -> endpoint.consentPage("/oauth2/consent")
                                 .authenticationProvider(identityScopeAuthorizationValidator)
                                 .errorResponseHandler((request, response, exception) -> {
@@ -148,9 +186,14 @@ public class AuthorizationServerConfig {
                                     }
                                     new OAuth2ErrorAuthenticationFailureHandler()
                                             .onAuthenticationFailure(request, response, exception);
-                                })));
+                                }))
+                        .deviceAuthorizationEndpoint(endpoint ->
+                                endpoint.verificationUri(properties.webBaseUrl() + "/device"))
+                        .deviceVerificationEndpoint(endpoint ->
+                                endpoint.consentPage("/oauth2/device-consent")));
         http.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository));
         http.requestCache(cache -> cache.requestCache(requestCache));
+        http.addFilterBefore(stepUpAuthorizationFilter, AuthorizationFilter.class);
         http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
         http.exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
                 new com.shyid.common.security.WebLoginEntryPoint(
@@ -170,8 +213,8 @@ public class AuthorizationServerConfig {
 
     @Bean
     OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator(
-            JWKSource<SecurityContext> jwkSource, OidcClaimsService oidcClaimsService) {
-        JwtGenerator jwtGenerator = new JwtGenerator(new NimbusJwtEncoder(jwkSource));
+            JwtEncoder jwtEncoder, OidcClaimsService oidcClaimsService) {
+        JwtGenerator jwtGenerator = new JwtGenerator(jwtEncoder);
         jwtGenerator.setJwtCustomizer(
                 ShyIdTokenCustomizers.jwtCustomizer(oidcClaimsService.tokenCustomizer()));
         OAuth2AccessTokenGenerator accessTokenGenerator = new OAuth2AccessTokenGenerator();
@@ -190,9 +233,27 @@ public class AuthorizationServerConfig {
                                                      RegisteredClientRepository registeredClientRepository,
                                                      AuditService auditService) {
         JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        JdbcOAuth2AuthorizationService delegate =
+                new JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository);
+        delegate.setAuthorizationRowMapper(
+                new JdbcOAuth2AuthorizationService.JsonMapperOAuth2AuthorizationRowMapper(
+                        registeredClientRepository, authorizationJsonMapper()));
         return new RefreshTokenFamilyAuthorizationService(
-                new JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository),
-                jdbcTemplate, auditService);
+                delegate, jdbcTemplate, auditService);
+    }
+
+    private static JsonMapper authorizationJsonMapper() {
+        BasicPolymorphicTypeValidator.Builder typeValidator =
+                BasicPolymorphicTypeValidator.builder()
+                        .allowIfSubType(ShyIdAuthenticationDetails.class)
+                        .allowIfSubType(Long.class)
+                        .allowIfSubType(Pattern.compile(
+                                "^java\\.util\\.ImmutableCollections\\$List(12|N)$"));
+        List<JacksonModule> modules = SecurityJacksonModules.getModules(
+                JdbcOAuth2AuthorizationService.class.getClassLoader(), typeValidator);
+        return JsonMapper.builder()
+                .addModules(modules)
+                .build();
     }
 
     @Bean
@@ -228,14 +289,32 @@ public class AuthorizationServerConfig {
 
     @Bean
     JWKSource<SecurityContext> jwkSource(ShyIdProperties properties) throws Exception {
-        SigningKeyLoader.LoadedKey loaded = SigningKeyLoader.load(
-                properties.jwtPrivateKey(), properties.jwtPrivateKeyPath(), properties.jwtKeyId());
+        SigningKeyLoader.LoadedKeySet loaded = SigningKeyLoader.loadSet(
+                properties.jwtPrivateKey(), properties.jwtPrivateKeyPath(),
+                properties.jwtKeyDirectory(), properties.jwtKeyId());
         if (!loaded.persistent()) {
             LOGGER.warn("未配置持久化 JWT 签名密钥，本次启动使用临时 RSA 密钥；"
                     + "重启后旧 Token 将无法验签。请配置 SHYID_JWT_PRIVATE_KEY_PATH。");
         }
-        RSAKey rsaKey = loaded.key();
-        JWKSet jwkSet = new JWKSet(rsaKey);
+        LOGGER.info("JWT 当前签名密钥为 " + loaded.active().getKeyID()
+                + "，JWKS 共发布 " + loaded.keys().size() + " 把公钥");
+        List<JWK> keys = loaded.keys().stream().map(key -> (JWK) key).toList();
+        JWKSet jwkSet = new JWKSet(keys);
         return (jwkSelector, context) -> jwkSelector.select(jwkSet);
+    }
+
+    @Bean
+    JwtEncoder jwtEncoder(JWKSource<SecurityContext> jwkSource) {
+        return new NimbusJwtEncoder(jwkSource);
+    }
+
+    @Bean
+    OidcLogoutAuthenticationSuccessHandler oidcLogoutSuccessHandler(
+            UnifiedOidcLogoutHandler unifiedOidcLogoutHandler) {
+        OidcLogoutAuthenticationSuccessHandler handler =
+                new OidcLogoutAuthenticationSuccessHandler();
+        handler.setLogoutHandler(new CompositeLogoutHandler(
+                unifiedOidcLogoutHandler, new SecurityContextLogoutHandler()));
+        return handler;
     }
 }

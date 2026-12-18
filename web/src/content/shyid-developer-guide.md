@@ -1240,11 +1240,6 @@ openssl rand -base64 32
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pem
 
 mysql -u root -p < init.sql
-mysql -u root -p shyid < migration.sql
-
-# 存量升级时，再按版本执行尚未应用的迁移：
-mysql -u root -p shyid < migrations/v7-app-join-requests.sql
-mysql -u root -p shyid < migrations/v8-audit-search-indexes.sql
 
 export DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=shyid DB_USER=shyid DB_PASSWORD=...
 export REDIS_HOST=127.0.0.1 REDIS_PORT=6379 REDIS_PASSWORD=...
@@ -1292,7 +1287,7 @@ OIDC_ALLOW_INSECURE=true
 安全提醒：
 
 - `OIDC_ALLOW_INSECURE=true` 只能用于本地开发；
-- `migration.sql` 是旧库迁移脚本，可能删除旧模块表，已有数据必须先备份并按迁移说明执行；
+- 仓库只维护最终版 `init.sql`；已有数据库升级 SQL 单独生成，执行前必须先备份；
 - 不要把 `.env`、数据库密码、`SHYID_ENCRYPTION_KEY`、JWT 私钥提交到仓库；
 - 本地应用 `demo` 下的客户端 `shyid-demo` 和 Secret `demo-secret` 只用于源码自测，不要照抄到业务系统。
 

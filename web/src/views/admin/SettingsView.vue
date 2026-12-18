@@ -32,14 +32,17 @@ const loading = ref(false)
 const saving = ref(false)
 const registrationMode = ref<RegistrationMode>('INVITE_ONLY')
 const mfaAdminRequired = ref(false)
+const passkeyLoginEnabled = ref(true)
 const savedRegistrationMode = ref<RegistrationMode>('INVITE_ONLY')
 const savedMfaAdminRequired = ref(false)
+const savedPasskeyLoginEnabled = ref(true)
 const needsNormalization = ref(false)
 
 const dirty = computed(() =>
   needsNormalization.value
   || registrationMode.value !== savedRegistrationMode.value
-  || mfaAdminRequired.value !== savedMfaAdminRequired.value,
+  || mfaAdminRequired.value !== savedMfaAdminRequired.value
+  || passkeyLoginEnabled.value !== savedPasskeyLoginEnabled.value,
 )
 
 function parseJson(valueJson: string | undefined): unknown {
@@ -74,6 +77,15 @@ function applyItems(nextItems: SettingItem[]) {
   }
   mfaAdminRequired.value = mfaEnabled
   savedMfaAdminRequired.value = mfaEnabled
+
+  const passkeyItem = nextItems.find((item) => item.key === 'passkey.loginEnabled')
+  const passkeyValue = parseJson(passkeyItem?.valueJson)
+  const passkeyEnabled = typeof passkeyValue === 'boolean' ? passkeyValue : true
+  if (passkeyItem && typeof passkeyValue !== 'boolean') {
+    invalidStoredValue = true
+  }
+  passkeyLoginEnabled.value = passkeyEnabled
+  savedPasskeyLoginEnabled.value = passkeyEnabled
   needsNormalization.value = invalidStoredValue
 }
 
@@ -91,6 +103,7 @@ async function load() {
 function reset() {
   registrationMode.value = savedRegistrationMode.value
   mfaAdminRequired.value = savedMfaAdminRequired.value
+  passkeyLoginEnabled.value = savedPasskeyLoginEnabled.value
 }
 
 async function save() {
@@ -104,6 +117,10 @@ async function save() {
       {
         key: 'mfa.adminRequired',
         valueJson: JSON.stringify(mfaAdminRequired.value),
+      },
+      {
+        key: 'passkey.loginEnabled',
+        valueJson: JSON.stringify(passkeyLoginEnabled.value),
       },
     ])
     applyItems(saved)
@@ -160,25 +177,33 @@ onMounted(load)
           <div class="setting-copy">
             <div class="setting-title">
               <h2>管理员强制 TOTP</h2>
-              <el-tag size="small" type="warning" effect="plain">尚未接入</el-tag>
             </div>
-            <p>登录流程尚未消费该开关；当前只保留配置值，不会实际上改变管理员登录要求。</p>
+            <p>开启后，管理员登录时必须启用 TOTP 两步验证。</p>
           </div>
           <el-switch
             v-model="mfaAdminRequired"
             class="setting-control"
-            disabled
             active-text="开启"
             inactive-text="关闭"
             inline-prompt
           />
         </div>
-        <el-alert
-          title="待强制 TOTP 登录与首次绑定流程接入后，此开关才会生效。"
-          type="warning"
-          :closable="false"
-          show-icon
-        />
+      </section>
+
+      <section class="page-card settings-card">
+        <div class="setting-row">
+          <div class="setting-copy">
+            <h2>Passkey 登录</h2>
+            <p>关闭后，登录页不再显示 Passkey 登录入口，并拒绝 Passkey 登录请求；已添加的 Passkey 仍可在安全中心管理。</p>
+          </div>
+          <el-switch
+            v-model="passkeyLoginEnabled"
+            class="setting-control"
+            active-text="开启"
+            inactive-text="关闭"
+            inline-prompt
+          />
+        </div>
       </section>
 
       <div class="settings-actions">

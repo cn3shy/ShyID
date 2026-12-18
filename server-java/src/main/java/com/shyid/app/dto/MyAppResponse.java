@@ -4,6 +4,9 @@ public record MyAppResponse(
         String appId,
         String name,
         String logoUrl,
-        String homepageUrl
+        String homepageUrl,
+        java.util.List<String> scopes,
+        java.time.Instant authorizedAt,
+        java.time.Instant lastUsedAt
 ) {
 }

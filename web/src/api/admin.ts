@@ -5,6 +5,8 @@ import type {
   AdminInvite,
   AdminUser,
   AppJoinRequest,
+  ClientDiagnostics,
+  ClientSecretResult,
   AuditQuery,
   AuditItem,
   CreatedInvite,
@@ -87,15 +89,54 @@ export const adminApi = {
       kind: string
       redirectUris?: string[]
       scopes?: string[]
+      postLogoutRedirectUris?: string[]
+      backchannelLogoutUri?: string | null
+      deviceFlowEnabled?: boolean
+      requireMfa?: boolean
+      audience?: string | null
+      accessTokenTtlSeconds?: number
+      refreshTokenTtlSeconds?: number
+      deviceCodeTtlSeconds?: number
     },
   ) {
     return post<AdminClient>(`/api/v1/admin/apps/${encodeURIComponent(appId)}/clients`, body)
   },
 
-  updateClient(appId: string, clientId: string, body: { enabled?: boolean; scopes?: string[] }) {
+  updateClient(appId: string, clientId: string, body: {
+    enabled?: boolean
+    scopes?: string[]
+    clientName?: string
+    redirectUris?: string[]
+    postLogoutRedirectUris?: string[]
+    backchannelLogoutUri?: string | null
+    deviceFlowEnabled?: boolean
+    requireMfa?: boolean
+    audience?: string | null
+    accessTokenTtlSeconds?: number
+    refreshTokenTtlSeconds?: number
+    deviceCodeTtlSeconds?: number
+  }) {
     return patch<AdminClient>(
       `/api/v1/admin/apps/${encodeURIComponent(appId)}/clients/${encodeURIComponent(clientId)}`,
       body,
+    )
+  },
+
+  rotateClientSecret(appId: string, clientId: string) {
+    return post<ClientSecretResult>(
+      `/api/v1/admin/apps/${encodeURIComponent(appId)}/clients/${encodeURIComponent(clientId)}/secrets/rotate`,
+    )
+  },
+
+  clientDiagnostics(appId: string, clientId: string) {
+    return get<ClientDiagnostics>(
+      `/api/v1/admin/apps/${encodeURIComponent(appId)}/clients/${encodeURIComponent(clientId)}/diagnostics`,
+    )
+  },
+
+  archiveClient(appId: string, clientId: string) {
+    return del<void>(
+      `/api/v1/admin/apps/${encodeURIComponent(appId)}/clients/${encodeURIComponent(clientId)}`,
     )
   },
 

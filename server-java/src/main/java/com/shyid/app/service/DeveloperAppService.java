@@ -3,6 +3,8 @@ package com.shyid.app.service;
 import com.shyid.app.dto.AppResponse;
 import com.shyid.app.dto.AppJoinRequestResponse;
 import com.shyid.app.dto.ClientResponse;
+import com.shyid.app.dto.ClientDiagnosticsResponse;
+import com.shyid.app.dto.ClientSecretResponse;
 import com.shyid.app.dto.CreateAppRequest;
 import com.shyid.app.dto.CreateClientRequest;
 import com.shyid.app.dto.MembershipResponse;
@@ -55,6 +57,23 @@ public class DeveloperAppService {
                                        UpdateClientRequest request, String ownerId) {
         appService.requireOwnedApp(appId, ownerId);
         return appService.updateClient(appId, clientId, request, ownerId);
+    }
+
+    public ClientSecretResponse rotateClientSecret(String appId, String clientId,
+                                                   String ownerId) {
+        appService.requireOwnedApp(appId, ownerId);
+        return appService.rotateClientSecret(appId, clientId, ownerId);
+    }
+
+    public void archiveClient(String appId, String clientId, String ownerId) {
+        appService.requireOwnedApp(appId, ownerId);
+        appService.archiveClient(appId, clientId, ownerId);
+    }
+
+    public ClientDiagnosticsResponse diagnoseClient(String appId, String clientId,
+                                                    String ownerId) {
+        appService.requireOwnedApp(appId, ownerId);
+        return appService.diagnoseClient(appId, clientId);
     }
 
     public List<MembershipResponse> listMembers(String appId, String ownerId) {

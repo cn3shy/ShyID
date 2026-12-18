@@ -13,4 +13,8 @@ export const sessionsApi = {
   revokeAllOthers() {
     return post<void>('/api/v1/sessions/revoke-all')
   },
+
+  logoutAll() {
+    return post<void>('/api/v1/sessions/logout-all')
+  },
 }

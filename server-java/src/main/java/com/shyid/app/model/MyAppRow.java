@@ -10,6 +10,12 @@ public class MyAppRow {
 
     public String homepageUrl;
 
+    public String scopes;
+
+    public java.time.Instant authorizedAt;
+
+    public java.time.Instant lastUsedAt;
+
     public String clientId;
 
     public String kind;

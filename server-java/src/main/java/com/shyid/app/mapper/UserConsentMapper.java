@@ -14,12 +14,26 @@ import java.util.List;
 public interface UserConsentMapper {
 
     @Select("""
-            SELECT DISTINCT a.id AS appId, a.name AS name, a.logo_url AS logoUrl,
-                   a.homepage_url AS homepageUrl, ac.client_id AS clientId, ac.kind AS kind
+            SELECT a.id AS appId, a.name AS name, a.logo_url AS logoUrl,
+                   a.homepage_url AS homepageUrl, ac.client_id AS clientId, ac.kind AS kind,
+                   REPLACE(REPLACE(c.authorities, 'SCOPE_', ''), ',', ' ') AS scopes,
+                   auth.authorizedAt AS authorizedAt,
+                   auth.lastUsedAt AS lastUsedAt
               FROM oauth2_authorization_consent c
               JOIN oauth2_registered_client rc ON rc.id = c.registered_client_id
               JOIN app_clients ac ON ac.client_id = rc.client_id
               JOIN apps a ON a.id = ac.app_id
+              LEFT JOIN (
+                  SELECT registered_client_id, principal_name,
+                         MAX(access_token_issued_at) AS authorizedAt,
+                         NULLIF(MAX(GREATEST(
+                             IFNULL(access_token_issued_at, TIMESTAMP('1970-01-01')),
+                             IFNULL(refresh_token_issued_at, TIMESTAMP('1970-01-01'))
+                         )), TIMESTAMP('1970-01-01')) AS lastUsedAt
+                    FROM oauth2_authorization
+                   GROUP BY registered_client_id, principal_name
+              ) auth ON auth.registered_client_id = c.registered_client_id
+                    AND auth.principal_name = c.principal_name
              WHERE c.principal_name = #{principalName}
              ORDER BY a.name
             """)

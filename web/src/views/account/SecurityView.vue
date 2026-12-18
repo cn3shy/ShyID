@@ -1,17 +1,61 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import QRCode from 'qrcode'
 import PageHeader from '@/components/PageHeader.vue'
+import OtpInput from '@/components/OtpInput.vue'
 import { authApi } from '@/api/auth'
 import { identityApi, type BoundIdentity } from '@/api/identity'
 import { apiUrl } from '@/config'
 import { ApiError } from '@/api/http'
+import { passkeysApi } from '@/api/passkeys'
+import type { PasskeyInfo } from '@/api/types'
+import { useAuthStore } from '@/stores/auth'
 
+const auth = useAuthStore()
 const mfaEnabled = ref(false)
 const mfaLoading = ref(false)
 const providers = ref<Array<{ id: string; displayName: string }>>([])
 const identities = ref<BoundIdentity[]>([])
+const passkeys = ref<PasskeyInfo[]>([])
+const passkeyLabel = ref('')
+const passkeyLoading = ref(false)
+const emailInput = ref('')
+const emailSending = ref(false)
+const pendingEmail = ref('')
+
+async function submitEmail() {
+  if (emailSending.value) {
+    return
+  }
+  const email = emailInput.value.trim()
+  if (!email) {
+    ElMessage.warning('请输入邮箱地址。')
+    return
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    ElMessage.warning('请输入有效的邮箱地址。')
+    return
+  }
+  if (
+    auth.user?.emailVerified &&
+    email.toLowerCase() === (auth.user.email ?? '').toLowerCase()
+  ) {
+    ElMessage.info('这个邮箱已经验证并绑定到当前账号。')
+    return
+  }
+  emailSending.value = true
+  try {
+    await authApi.requestEmailVerification(email)
+    pendingEmail.value = email
+    emailInput.value = ''
+    ElMessage.success('验证邮件已发送，请查收。')
+  } catch (err) {
+    ElMessage.error(err instanceof ApiError ? err.message : '验证邮件发送失败，请稍后再试。')
+  } finally {
+    emailSending.value = false
+  }
+}
 
 function bindProvider(providerId: string) {
   window.location.assign(apiUrl(`/api/v1/auth/${providerId}/start?intent=bind`))
@@ -34,14 +78,18 @@ const setupSecret = ref('')
 const enableCode = ref('')
 const enableLoading = ref(false)
 const recoveryCodes = ref<string[]>([])
+const enableOtpRef = ref<InstanceType<typeof OtpInput> | null>(null)
 
 // disable flow state
 const disableForm = reactive({ password: '', code: '' })
 const disableLoading = ref(false)
+const disableUseRecovery = ref(false)
+const disableOtpRef = ref<InstanceType<typeof OtpInput> | null>(null)
 
 const recoveryVisible = ref(false)
 const regenerateCode = ref('')
 const regenerateLoading = ref(false)
+const regenerateOtpRef = ref<InstanceType<typeof OtpInput> | null>(null)
 
 onMounted(async () => {
   try {
@@ -55,6 +103,7 @@ onMounted(async () => {
   try {
     providers.value = await identityApi.providers()
     identities.value = await identityApi.myIdentities()
+    passkeys.value = await passkeysApi.list()
   } catch {
     // 身份绑定信息加载失败不影响其他安全功能
   }
@@ -72,19 +121,49 @@ async function load() {
   }
 }
 
+async function addPasskey() {
+  passkeyLoading.value = true
+  try {
+    await passkeysApi.register(passkeyLabel.value.trim() || '我的 Passkey')
+    passkeyLabel.value = ''
+    passkeys.value = await passkeysApi.list()
+    ElMessage.success('Passkey 已添加。')
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : 'Passkey 添加失败。')
+  } finally {
+    passkeyLoading.value = false
+  }
+}
+
+async function removePasskey(credentialId: string) {
+  try {
+    await ElMessageBox.confirm('移除这个 Passkey？', '移除 Passkey', { type: 'warning' })
+    await passkeysApi.remove(credentialId)
+    passkeys.value = await passkeysApi.list()
+    ElMessage.success('Passkey 已移除。')
+  } catch {
+    // cancelled or failed
+  }
+}
+
 async function startSetup() {
   try {
     const setup = await authApi.mfaSetup()
     setupSecret.value = setup.secret
     qrDataUrl.value = await QRCode.toDataURL(setup.otpauthUri, { width: 180, margin: 1 })
+    enableCode.value = ''
     setupStep.value = 'scan'
+    void nextTick(() => enableOtpRef.value?.focusFirst())
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '生成密钥失败，请稍后再试。')
   }
 }
 
 async function confirmEnable() {
-  if (!enableCode.value.trim()) {
+  if (enableLoading.value) {
+    return
+  }
+  if (!/^\d{6}$/.test(enableCode.value)) {
     ElMessage.warning('请输入验证器上的 6 位数字。')
     return
   }
@@ -96,6 +175,8 @@ async function confirmEnable() {
     mfaEnabled.value = true
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '验证码不正确。')
+    enableCode.value = ''
+    void nextTick(() => enableOtpRef.value?.focusFirst())
   } finally {
     enableLoading.value = false
   }
@@ -119,28 +200,43 @@ async function finishSetup() {
 }
 
 async function disableMfa() {
-  const valid = disableForm.password && disableForm.code.trim()
-  if (!valid) {
+  if (disableLoading.value) {
+    return
+  }
+  const code = disableForm.code.trim()
+  if (!disableForm.password || !code) {
     ElMessage.warning('需要密码和当前验证码。')
+    return
+  }
+  if (!disableUseRecovery.value && !/^\d{6}$/.test(code)) {
+    ElMessage.warning('请输入 6 位验证码。')
     return
   }
   disableLoading.value = true
   try {
-    await authApi.mfaDisable(disableForm.password, disableForm.code.trim())
+    await authApi.mfaDisable(disableForm.password, code)
     ElMessage.success('两步验证已关闭。')
     disableForm.password = ''
     disableForm.code = ''
+    disableUseRecovery.value = false
     mfaEnabled.value = false
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '关闭失败，请检查输入。')
+    if (!disableUseRecovery.value) {
+      disableForm.code = ''
+      void nextTick(() => disableOtpRef.value?.focusFirst())
+    }
   } finally {
     disableLoading.value = false
   }
 }
 
 async function regenerate() {
-  if (!regenerateCode.value.trim()) {
-    ElMessage.warning('请输入当前验证码。')
+  if (regenerateLoading.value) {
+    return
+  }
+  if (!/^\d{6}$/.test(regenerateCode.value)) {
+    ElMessage.warning('请输入当前 6 位验证码。')
     return
   }
   regenerateLoading.value = true
@@ -151,6 +247,8 @@ async function regenerate() {
     regenerateCode.value = ''
   } catch (err) {
     ElMessage.error(err instanceof ApiError ? err.message : '验证码不正确。')
+    regenerateCode.value = ''
+    void nextTick(() => regenerateOtpRef.value?.focusFirst())
   } finally {
     regenerateLoading.value = false
   }
@@ -162,6 +260,25 @@ function showRecoveryAgain() {
     return
   }
   ElMessage.info('先在上方输入当前验证码，生成新的恢复码。')
+}
+
+function toggleDisableRecovery() {
+  disableUseRecovery.value = !disableUseRecovery.value
+  disableForm.code = ''
+  if (!disableUseRecovery.value) {
+    void nextTick(() => disableOtpRef.value?.focusFirst())
+  }
+}
+
+function handleDisableOtpComplete() {
+  if (disableLoading.value) {
+    return
+  }
+  if (!disableForm.password) {
+    ElMessage.warning('请先输入当前密码，再输入验证码。')
+    return
+  }
+  void disableMfa()
 }
 
 function downloadRecoveryCodes() {
@@ -176,9 +293,61 @@ function downloadRecoveryCodes() {
 </script>
 
 <template>
-  <PageHeader title="安全" description="管理密码、两步验证和登录设备。" />
+  <PageHeader title="安全" description="管理邮箱、密码、两步验证和登录设备。" />
 
   <div class="page-card security-card">
+    <section class="security-block">
+      <div class="security-row">
+        <div>
+          <h2>邮箱</h2>
+          <p class="muted small">用于接收安全通知和找回密码，修改后需完成邮件验证才会生效。</p>
+        </div>
+        <el-tag v-if="auth.user?.emailVerified" type="success" effect="plain">已验证</el-tag>
+        <el-tag v-else-if="auth.user?.email" type="warning" effect="plain">待验证</el-tag>
+        <el-tag v-else type="info" effect="plain">未绑定</el-tag>
+      </div>
+      <div class="mfa-body email-body">
+        <p class="email-current">
+          当前邮箱：
+          <span v-if="auth.user?.email" class="mono">{{ auth.user.email }}</span>
+          <span v-else class="muted">未绑定</span>
+        </p>
+        <el-form class="email-form" inline @submit.prevent="submitEmail">
+          <el-form-item>
+            <el-input
+              v-model="emailInput"
+              type="email"
+              maxlength="255"
+              autocomplete="email"
+              :placeholder="auth.user?.email ? '输入新的邮箱地址' : '输入要绑定的邮箱地址'"
+              style="width: 260px"
+              @keyup.enter="submitEmail"
+            />
+          </el-form-item>
+          <el-form-item>
+            <el-button
+              type="primary"
+              plain
+              :loading="emailSending"
+              :disabled="!emailInput.trim()"
+              @click="submitEmail"
+            >
+              {{ auth.user?.email ? '更换邮箱' : '绑定邮箱' }}
+            </el-button>
+          </el-form-item>
+        </el-form>
+        <p class="field-hint">点击后会向该邮箱发送验证链接，30 分钟内有效；完成验证前不会生效。</p>
+        <el-alert
+          v-if="pendingEmail"
+          class="email-pending"
+          type="success"
+          :closable="false"
+          show-icon
+          :title="`验证邮件已发送至 ${pendingEmail}，请查收并在 30 分钟内点击邮件内链接完成验证。`"
+        />
+      </div>
+    </section>
+
     <section class="security-row">
       <div>
         <h2>密码</h2>
@@ -218,16 +387,21 @@ function downloadRecoveryCodes() {
           </div>
           <el-form inline @submit.prevent="confirmEnable">
             <el-form-item label="验证码">
-              <el-input
+              <OtpInput
+                ref="enableOtpRef"
                 v-model="enableCode"
-                inputmode="numeric"
-                maxlength="6"
-                placeholder="6 位数字"
-                style="width: 140px"
+                :disabled="enableLoading"
+                autofocus
+                @complete="confirmEnable"
               />
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" :loading="enableLoading" @click="confirmEnable">
+              <el-button
+                type="primary"
+                :loading="enableLoading"
+                :disabled="enableCode.length !== 6"
+                @click="confirmEnable"
+              >
                 确认启用
               </el-button>
             </el-form-item>
@@ -259,17 +433,34 @@ function downloadRecoveryCodes() {
                     style="width: 180px"
                   />
                 </el-form-item>
-                <el-form-item>
+                <el-form-item v-if="disableUseRecovery">
                   <el-input
                     v-model="disableForm.code"
-                    maxlength="16"
-                    placeholder="当前验证码或恢复码"
-                    style="width: 180px"
+                    maxlength="32"
+                    placeholder="当前恢复码"
+                    style="width: 220px"
+                  />
+                </el-form-item>
+                <el-form-item v-else>
+                  <OtpInput
+                    ref="disableOtpRef"
+                    v-model="disableForm.code"
+                    :disabled="disableLoading"
+                    @complete="handleDisableOtpComplete"
                   />
                 </el-form-item>
                 <el-form-item>
-                  <el-button type="danger" plain :loading="disableLoading" @click="disableMfa">
+                  <el-button
+                    type="danger"
+                    plain
+                    :loading="disableLoading"
+                    :disabled="!disableUseRecovery && disableForm.code.length !== 6"
+                    @click="disableMfa"
+                  >
                     关闭
+                  </el-button>
+                  <el-button link type="primary" @click="toggleDisableRecovery">
+                    {{ disableUseRecovery ? '使用验证器验证码' : '使用恢复码' }}
                   </el-button>
                 </el-form-item>
               </el-form>
@@ -279,15 +470,19 @@ function downloadRecoveryCodes() {
               <p class="muted small">旧码会被作废，生成一组新的恢复码。</p>
               <el-form inline @submit.prevent="regenerate">
                 <el-form-item>
-                  <el-input
+                  <OtpInput
+                    ref="regenerateOtpRef"
                     v-model="regenerateCode"
-                    maxlength="16"
-                    placeholder="当前验证码"
-                    style="width: 160px"
+                    :disabled="regenerateLoading"
+                    @complete="regenerate"
                   />
                 </el-form-item>
                 <el-form-item>
-                  <el-button :loading="regenerateLoading" @click="regenerate">
+                  <el-button
+                    :loading="regenerateLoading"
+                    :disabled="regenerateCode.length !== 6"
+                    @click="regenerate"
+                  >
                     重新生成
                   </el-button>
                 </el-form-item>
@@ -308,6 +503,36 @@ function downloadRecoveryCodes() {
             <el-button type="primary" @click="recoveryVisible = false">我已保存</el-button>
           </template>
         </el-dialog>
+      </div>
+    </section>
+
+    <section class="security-block">
+      <div class="security-row">
+        <div>
+          <h2>Passkey</h2>
+          <p class="muted small">使用设备指纹、安全密钥或密码管理器免密登录，并具备防钓鱼能力。</p>
+        </div>
+      </div>
+      <div class="mfa-body">
+        <el-form inline @submit.prevent="addPasskey">
+          <el-form-item>
+            <el-input v-model="passkeyLabel" maxlength="64" placeholder="Passkey 名称" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" plain :loading="passkeyLoading" @click="addPasskey">
+              添加 Passkey
+            </el-button>
+          </el-form-item>
+        </el-form>
+        <ul v-if="passkeys.length" class="identity-list">
+          <li v-for="passkey in passkeys" :key="passkey.credentialId" class="identity-item">
+            <span>{{ passkey.label }} · {{ passkey.transports.join(', ') || '设备' }}</span>
+            <el-button size="small" type="danger" plain @click="removePasskey(passkey.credentialId)">
+              移除
+            </el-button>
+          </li>
+        </ul>
+        <p v-else class="muted small">还没有添加 Passkey。</p>
       </div>
     </section>
 
@@ -463,5 +688,29 @@ function downloadRecoveryCodes() {
   margin-bottom: var(--space-2);
   font-size: 15px;
   font-weight: 600;
+}
+
+.email-body {
+  padding-top: 0;
+}
+
+.email-current {
+  margin: 0 0 var(--space-3);
+  color: var(--color-silt);
+  font-size: 14px;
+}
+
+.email-form :deep(.el-form-item) {
+  margin-bottom: var(--space-2);
+}
+
+.field-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--color-silt);
+  font-size: 12px;
+}
+
+.email-pending {
+  margin-top: var(--space-2);
 }
 </style>

@@ -156,7 +156,9 @@ public class UserService {
 
     public MeResponse toMe(User user) {
         return new MeResponse(user.getId(), user.getUsername(), user.getDisplayName(),
-                user.getAvatarUrl(), user.getBio(), user.getRole(), user.isMustChangePassword());
+                user.getAvatarUrl(), user.getBio(), user.getEmail(), user.isEmailVerified(),
+                user.getPasswordHash() != null && !user.getPasswordHash().isBlank(),
+                user.getRole(), user.isMustChangePassword());
     }
 
     private void validateUsername(String username) {

@@ -7,10 +7,12 @@ import com.shyid.app.model.AppClient;
 import com.shyid.app.service.IdentityScopeService;
 import com.shyid.common.config.ShyIdProperties;
 import com.shyid.common.error.ApiException;
+import com.shyid.auth.security.ShyIdAuthenticationDetails;
 import com.shyid.user.mapper.UserMapper;
 import com.shyid.user.model.User;
 import com.shyid.user.model.UserStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
@@ -23,7 +25,9 @@ import org.springframework.security.oauth2.server.authorization.token.JwtEncodin
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -66,6 +70,8 @@ public class OidcClaimsService {
                 return;
             }
             requireActive(user);
+            addAuthenticationClaims(context.getClaims(), principal,
+                    context.getAuthorization());
             IdentityScopeService.ScopeAccess access = requireScope(app, user.getId());
             String role = effectiveRole(access,
                     context.getAuthorization() == null ? null
@@ -88,6 +94,41 @@ public class OidcClaimsService {
                 context.getClaims().claim("role", role);
             }
         };
+    }
+
+    private void addAuthenticationClaims(org.springframework.security.oauth2.jwt.JwtClaimsSet.Builder claims,
+                                         Authentication principal,
+                                         OAuth2Authorization authorization) {
+        ShyIdAuthenticationDetails details = detailsOf(principal);
+        if (details == null && authorization != null) {
+            Object stored = authorization.getAttribute(java.security.Principal.class.getName());
+            if (stored instanceof Authentication auth) {
+                details = detailsOf(auth);
+            }
+        }
+        Authentication current = SecurityContextHolder.getContext().getAuthentication();
+        if (details == null && current != null) {
+            details = detailsOf(current);
+        }
+        if (details != null) {
+            claims.claim("auth_time", Date.from(details.authenticatedAt()));
+            claims.claim("acr", details.acr());
+            claims.claim("amr", List.copyOf(details.methods()));
+            if (details.sessionId() != null && !details.sessionId().isBlank()) {
+                claims.claim("sid", details.sessionId());
+            }
+            return;
+        }
+        claims.claim("acr", "urn:shyid:acr:single_factor");
+        claims.claim("amr", List.of("pwd"));
+    }
+
+    private static ShyIdAuthenticationDetails detailsOf(Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+        Object details = authentication.getDetails();
+        return details instanceof ShyIdAuthenticationDetails value ? value : null;
     }
 
     public java.util.function.Function<OidcUserInfoAuthenticationContext, OidcUserInfo> userInfoMapper() {

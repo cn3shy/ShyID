@@ -11,4 +11,7 @@ public interface UserMapper extends BaseMapper<User> {
 
     @Select("SELECT * FROM users WHERE username_lower = LOWER(#{username}) LIMIT 1")
     User findByUsername(@Param("username") String username);
+
+    @Select("SELECT * FROM users WHERE email_lower = LOWER(TRIM(#{email})) LIMIT 1")
+    User findByEmail(@Param("email") String email);
 }
